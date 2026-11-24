@@ -192,7 +192,29 @@ function _toLocalPoint(id, px, py, rot = _rotationOf(id)) {
 function _renderSelectionMode() {
   const soleId = SelectionLocal.soleHeldId();
   Overlay.setSelectionMode(soleId, soleId ? SelectionLocal.activeMode().mode : null);
+  _syncRummagePointer(App.getRummageModeId());
   UI.onModeChanged();
+}
+
+// While a container is in rummage mode its contained toys take pointer
+// events, so a press reports whatever is painted topmost under it: a
+// contained toy, or a visible part of the container itself. Done with a
+// stylesheet scoped to that container, since the toys' own DOM is watched
+// for changes and shouldn't be marked up for a purely local state.
+function _syncRummagePointer(id) {
+  let style = document.getElementById('rummage-pointer-events');
+  if (!id) { style?.remove(); return; }
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'rummage-pointer-events';
+    document.head.appendChild(style);
+  }
+  const scope = `[data-id="${CSS.escape(id)}"]`;
+  // The faint snap-position markers paint above the contents but aren't
+  // something a person means to press.
+  style.textContent =
+    `${scope} .tt_contents .toy { pointer-events: auto; }\n` +
+    `${scope} > svg > [class*="tt_positions"] { pointer-events: none; }`;
 }
 
 // Soft-lock tick — periodically evaluates computeTickActions() and applies
@@ -1509,17 +1531,6 @@ const App = {
 
   // The id of the sole selection while it is in rummage mode, else null.
   getRummageModeId: () => (SelectionLocal.activeMode()?.mode === 'sel-rummage') ? SelectionLocal.activeMode().id : null,
-
-  // Whether the client point lies over one of id's contained toys. Contained
-  // toys take no pointer events, so a press on one reports the container.
-  rummageOverContents: (id, clientX, clientY) => {
-    const toys = _svgEl?.querySelector(`[data-id="${id}"]`)?.querySelectorAll('.tt_contents .toy') ?? [];
-    for (const toy of toys) {
-      const r = toy.getBoundingClientRect();
-      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return true;
-    }
-    return false;
-  },
 
   // True only once id has been cycled into a mode with actual drag
   // handles -- sel-move/sel-action have none, so this isn't just "is

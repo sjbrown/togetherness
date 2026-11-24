@@ -256,9 +256,9 @@ function onPointerDown(e) {
     // completely; no move/select gesture starts for it.
     // Rummage mode takes every press ahead of ordinary hit-testing, so the
     // sole selection can't be moved. A press on the dim outside the border
-    // pans, or on release without a pan leaves the mode; a press that lands
-    // on the container itself, and not on a toy it contains, leaves it on
-    // release. Any other press inside the border does nothing.
+    // pans, or on release without a pan leaves the mode; a press on a
+    // visible part of the container itself, rather than on a toy it
+    // contains, leaves it on release. Any other press does nothing.
     const rummageId = App.getRummageModeId();
     if (rummageId) {
       const ref = { id: rummageId, sx: e.clientX, sy: e.clientY, moved: false };
@@ -267,8 +267,7 @@ function onPointerDown(e) {
         ToolMode._moveRef = { ...ref, rummageExit: rummageId };
         ToolMode._startView = { ..._view };
       } else {
-        const exits = hitId === rummageId && !App.rummageOverContents(rummageId, e.clientX, e.clientY);
-        ToolMode._gesture = exits ? 'rummage-tap' : 'rummage-inert';
+        ToolMode._gesture = hitId === rummageId ? 'rummage-tap' : 'rummage-inert';
         ToolMode._moveRef = ref;
       }
       return;

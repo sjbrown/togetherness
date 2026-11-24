@@ -117,3 +117,59 @@ test.describe('rummage mode pointer behaviour', () => {
     await browser.close();
   });
 });
+
+// A pile of five cards in rummage mode; the cards reach down over the
+// count badge, which is painted above them.
+async function pileInRummage(page) {
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+  const box = await page.locator('#canvas').boundingBox();
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(() => window.UI.pillTap('single_poker_card'));
+    await page.waitForTimeout(100);
+    await page.mouse.move(box.x + 80 + i * 110, box.y + 90);
+    await page.mouse.down(); await page.mouse.up();
+  }
+  const ids = await page.locator('[data-toy-type="single_poker_card"]').evaluateAll(els => els.map(e => e.dataset.id));
+  expect(ids).toHaveLength(5);
+  await page.evaluate((ids) => document.dispatchEvent(new CustomEvent('toy:add', {
+    detail: { toyType: 'poker_card_pile', x: 500, y: 450, initArgs: ids, retval: {} },
+  })), ids);
+  const pile = page.locator('[data-toy-type="poker_card_pile"]');
+  await expect(pile).toHaveCount(1, { timeout: 5000 });
+  const pileId = await pile.getAttribute('data-id');
+  await page.evaluate((id) => {
+    window.UI.pillTap('select');
+    window.App.select(id);
+    window.App.nextSelectionMode(id);
+  }, pileId);
+  expect(await activeMode(page)).toBe(true);
+  const centre = (sel) => page.locator(sel).first().evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  return {
+    badge: await centre(`[data-id="${pileId}"] .pile_summary`),
+    topCard: await centre(`[data-id="${pileId}"] .tt_contents > .toy:last-child`),
+  };
+}
+
+test.describe('rummage mode on a card pile', () => {
+  test('a press on the count badge, painted over the cards, leaves rummage mode', async () => {
+    const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const { badge } = await pileInRummage(page);
+    await click(page, badge.x, badge.y);
+    expect(await activeMode(page)).toBe(false);
+    await browser.close();
+  });
+
+  test('a press on a card stays in rummage mode', async () => {
+    const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const { topCard } = await pileInRummage(page);
+    await click(page, topCard.x, topCard.y);
+    expect(await activeMode(page)).toBe(true);
+    await browser.close();
+  });
+});

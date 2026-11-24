@@ -1272,7 +1272,6 @@ describe('rummage mode', () => {
       getActiveLayer: () => 'toys',
       getRummageModeId: () => 'tray-1',
       getSelectedIds: () => ['tray-1'],
-      rummageOverContents: () => false,
       nextSelectionMode: (id) => calls.cycled.push(id),
       select: (id) => calls.selected.push(id),
       startDrag: (id) => calls.dragged.push(id),
@@ -1311,8 +1310,8 @@ describe('rummage mode', () => {
   })
 
   test('a tap on a toy inside the container does not leave the mode', () => {
-    const { calls, stage } = setup({ rummageOverContents: () => true })
-    tapOn(stage, makeHitEl('tray-1', 'toys'))
+    const { calls, stage } = setup()
+    tapOn(stage, makeHitEl('die-1', 'toys'))
     expect(calls.cycled).toEqual([])
   })
 
