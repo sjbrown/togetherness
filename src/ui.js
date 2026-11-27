@@ -18,6 +18,7 @@
  */
 
 import { icon } from './icons.js';
+import { gradientVector } from './entity_gradient.js';
 import * as Debug from './debug_panel.js';
 import * as Trace from './trace.js';
 import { networkStatusBarHTML } from './external_services_status.js';
@@ -75,12 +76,12 @@ export const UIData = {
   activeTool:           'select',
   mruTools:             [], // most-recently-used tool names, newest first
   selectionActive:      false,
-  radialOpen:           false,
   multiSelectionActive: false,
   selectedCount:        0,
   panelOpen:            null,
   histSelected:         null, // op id of the expanded History row
   menuOpen:             false,
+  radialOpen:           false,
   toolOptsOpen:         false,
   projectName: 'Togetherness Table',
   user:        { name: 'anon-????' },
@@ -100,9 +101,21 @@ export function init(appBus) {
     if (!inMenu && UIData.menuOpen) closeMenu();
     const inOpts = $('#toolOpts')?.contains(e.target) || $('#pill')?.contains(e.target);
     if (!inOpts && UIData.toolOptsOpen) hideToolOpts();
+    // A standing radial menu gives way to the menu and the panel.
+    if (UIData.radialOpen && e.target.closest?.('#menuBtn, #menuItems, #panel')) App.closeRadialMenu();
   }, { capture: true });
   renderPill();
   updateInfoBar();
+}
+
+// -- Radial menu ---------------------------------------------------------------
+// While a radial menu is showing, bowstring or standing, the pill is an
+// input mode indicator, which also keeps a placement tool from being picked
+// up under it.
+export function onRadialMenu(open) {
+  UIData.radialOpen = open;
+  if (open) hideToolOpts();
+  renderPill();
 }
 
 // -- Drag boxes ----------------------------------------------------------------
@@ -374,6 +387,7 @@ export function renderPill() {
   const rummaging = UIData.selectionActive && (App.getRummageModeId?.() ?? null) !== null;
   const radialOpen = UIData.radialOpen;
   pill.classList.toggle('toy-menu', ltype === 'toys' && !rummaging && !radialOpen);
+  pill.classList.toggle('radial-open', radialOpen);
   pill.innerHTML = pillHTML({
     rummaging,
     radialOpen,
@@ -427,12 +441,6 @@ export function onToolChanged(toolName) {
     toast(`${def?.label ?? toolName} tool`, 'info');
   }
 }
-export function onRadialChanged(open) {
-  if (UIData.radialOpen === open) return;
-  UIData.radialOpen = open;
-  renderPill();
-}
-
 // A mode change on the same selection (see App's _renderSelectionMode).
 export function onModeChanged() {
   renderPill();
@@ -1284,6 +1292,27 @@ function avatarSVG(p, { size = 32, tip = false } = {}) {
     <circle cx="16" cy="16" r="16" fill="${fill}"></circle>
     <text x="16" y="21" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${initial}</text>
   </svg>`;
+}
+// Tab icon: the player's avatar as a self-contained SVG (the page's
+// <linearGradient id="grad-..."> defs aren't visible from a data URI).
+export function setFavicon(user) {
+  const g = user.gradient;
+  let fill = user.color;
+  let defs = '';
+  if (g?.c1 && g?.c2) {
+    const v = gradientVector(g.angle);
+    defs = `<defs><linearGradient id="g" x1="${v.x1}" y1="${v.y1}" x2="${v.x2}" y2="${v.y2}"><stop offset="0" stop-color="${g.c1}"/><stop offset="1" stop-color="${g.c2}"/></linearGradient></defs>`;
+    fill = 'url(#g)';
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${defs}<circle cx="16" cy="16" r="16" fill="${fill}"/><text x="16" y="22" text-anchor="middle" font-size="18" font-weight="700" font-family="sans-serif" fill="#fff">${escapeHtml(user.name[0].toUpperCase())}</text></svg>`;
+  let link = document.querySelector('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.type = 'image/svg+xml';
+  link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 function meRowHTML(user) {
   return `<div class="peer-row me-row">${avatarSVG(user)}<div><div style="font-size:14px">${user.name}</div><div style="font-size:12px;color:var(--text-3)">${user.id}</div></div><a class="me-edit-btn" href="home.html" title="Edit profile" aria-label="Edit profile">${icon('edit', { size: 16 })}</a></div>`;

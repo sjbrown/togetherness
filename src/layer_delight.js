@@ -430,7 +430,6 @@ export function moveBowstring(e, canvasPoint) {
 function updateRadial() {
   const { radial, moved, origin, current, scale } = _active;
   if (!radial || moved < CLICK_THRESHOLD) return;
-  if (!radial.shown) App.setRadialOpen?.(true);
   Radial.show(radial);
   Radial.setPick(radial, Radial.pickAt(radial.spokes, (current.x - origin.x) * scale, (current.y - origin.y) * scale));
 }
@@ -523,7 +522,7 @@ export function endBowstring(e) {
   if (pick) {
     Radial.launchChosen(a.radial, _layerEl, { ...a.current }, snapDurationFor(pull), Radial.cubicBezier(...SNAP_EASE));
   }
-  if (a.radial) { Radial.close(a.radial); App.setRadialOpen?.(false); }
+  if (a.radial) Radial.close(a.radial);
   snapBack(pull, () => {
     teardown();
     App.fireBowstring(a.elId, { charged: true, pull, ...target });
@@ -602,7 +601,6 @@ function teardown() {
   destroyDelights();
   _active.group.remove();
   _active = null;
-  App.setRadialOpen?.(false);
   App.broadcastBowstring(null);
   // One last render with no state, so the overlay's charge indicators
   // (which only exist for as long as getBowstringState() is non-null)
