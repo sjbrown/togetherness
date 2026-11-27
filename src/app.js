@@ -1638,6 +1638,9 @@ const App = {
     _awareness.setLocalStateField('bowstring', payload);
   },
 
+  // Whether a radial menu is on screen (layer_delight.js opens and closes it).
+  setRadialOpen: (open) => UI.onRadialChanged(open),
+
   moveBowstring: (e, canvasPoint) => Delight.moveBowstring(e, canvasPoint),
   endBowstring:  (e)              => Delight.endBowstring(e),
 

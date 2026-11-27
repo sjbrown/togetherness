@@ -1150,6 +1150,7 @@ describe('pillHTML — rummage mode', () => {
     expect(btns).toHaveLength(1)
     expect(btns[0].disabled).toBe(true)
     expect(btns[0].textContent).toBe('Rummage')
+    expect(btns[0].classList.contains('input_mode_indicator')).toBe(true)
     expect(div.querySelector('.toy-menu-item')).toBeNull()
   })
 
@@ -1160,5 +1161,28 @@ describe('pillHTML — rummage mode', () => {
     })
     expect(html).toContain('toy-menu-item')
     expect(html).not.toContain('Rummage')
+  })
+})
+
+describe('pillHTML — radial menu open', () => {
+  test('replaces the pill with one disabled "Radial menu" input_mode_indicator', () => {
+    const html = pillHTML({
+      selectionActive: true, radialOpen: true, activeTool: 'select', tools: MOCK_TOOLS,
+      ltype: 'toys', id: 't1', toyMenuActions: [{ label: 'Roll All', namespace: 'tray', key: 'Roll All' }],
+    })
+    const div = document.createElement('div')
+    div.innerHTML = html
+    const btns = div.querySelectorAll('button')
+    expect(btns).toHaveLength(1)
+    expect(btns[0].disabled).toBe(true)
+    expect(btns[0].textContent).toBe('Radial menu')
+    expect(btns[0].classList.contains('input_mode_indicator')).toBe(true)
+    expect(div.querySelector('.toy-menu-item')).toBeNull()
+  })
+
+  test('wins over rummage mode, and clears when the menu closes', () => {
+    const data = { selectionActive: true, rummaging: true, activeTool: 'select', tools: MOCK_TOOLS, ltype: 'toys', id: 't1', toyMenuActions: [] }
+    expect(pillHTML({ ...data, radialOpen: true })).toContain('Radial menu')
+    expect(pillHTML({ ...data, radialOpen: false })).toContain('Rummage')
   })
 })

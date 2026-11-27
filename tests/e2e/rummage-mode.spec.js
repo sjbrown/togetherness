@@ -173,3 +173,34 @@ test.describe('rummage mode on a card pile', () => {
     await browser.close();
   });
 });
+
+test('an open radial menu replaces the pill with an input mode indicator', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+  const box = await page.locator('#canvas').boundingBox();
+  await page.evaluate(() => window.UI.pillTap('bag'));
+  await page.waitForTimeout(100);
+  await page.mouse.move(box.x + 400, box.y + 300);
+  await page.mouse.down(); await page.mouse.up();
+  const bag = page.locator('[data-toy-type="bag"]');
+  await expect(bag).toHaveCount(1, { timeout: 5000 });
+  await page.evaluate(() => { window.UI.pillTap('select'); window.App.select(document.querySelector('[data-toy-type="bag"]').dataset.id); });
+
+  const handle = page.locator('#selection_local .bowstring').first();
+  await expect(handle).toHaveCount(1);
+  const h = await handle.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await expect(page.locator('#pill .toy-menu-item').first()).toBeVisible();
+
+  await page.mouse.move(h.x, h.y);
+  await page.mouse.down();
+  await page.mouse.move(h.x - 60, h.y - 60, { steps: 8 });
+  const indicator = page.locator('#pill .input_mode_indicator');
+  await expect(indicator).toHaveText('Radial menu');
+  await expect(indicator).toBeDisabled();
+
+  await page.mouse.up();
+  await expect(page.locator('#pill .input_mode_indicator')).toHaveCount(0, { timeout: 5000 });
+  await browser.close();
+});

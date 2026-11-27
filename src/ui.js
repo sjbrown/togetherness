@@ -75,6 +75,7 @@ export const UIData = {
   activeTool:           'select',
   mruTools:             [], // most-recently-used tool names, newest first
   selectionActive:      false,
+  radialOpen:           false,
   multiSelectionActive: false,
   selectedCount:        0,
   panelOpen:            null,
@@ -214,7 +215,7 @@ export function closeMenu() {
 /**
  * pillHTML(data) -- PURE. Dispatches to one of three pure sub-renderers
  * based on selection state; see each for its own data contract.
- *   data = { selectionActive, multiSelectionActive, selectedCount, activeTool, rummaging,
+ *   data = { selectionActive, multiSelectionActive, selectedCount, activeTool, rummaging, radialOpen,
  *            tools:ToolDef[], mruTools, layer, maxOthers, ltype, id, toyMenuActions }
  *   ltype is the sole selection's layer type ('drawing'|'toys'|'boun_pos'|null),
  *   id is its elId, and toyMenuActions is its App.getToyMenuActions() result —
@@ -223,8 +224,9 @@ export function closeMenu() {
  *   see noSelectionPillHTML.
  */
 export function pillHTML(data) {
+  if (data.radialOpen) return inputModeIndicatorHTML('Radial menu');
   if (data.multiSelectionActive) return multiSelectPillHTML(data);
-  if (data.selectionActive && data.rummaging) return rummagePillHTML();
+  if (data.selectionActive && data.rummaging) return inputModeIndicatorHTML('Rummage');
   if (data.selectionActive)      return singleSelectPillHTML(data);
   return noSelectionPillHTML(data);
 }
@@ -238,11 +240,11 @@ function multiSelectPillHTML(data) {
 }
 
 /**
- * rummagePillHTML() -- PURE. The whole pill while the sole selection is in
- * rummage mode: one inert label.
+ * inputModeIndicatorHTML(label) -- PURE. The whole pill while an input mode
+ * (rummage mode, an open radial menu) has taken over: one inert label.
  */
-function rummagePillHTML() {
-  return '<button class="rummage-btn" disabled>Rummage</button>';
+function inputModeIndicatorHTML(label) {
+  return `<button class="input_mode_indicator" disabled>${label}</button>`;
 }
 
 /**
@@ -370,9 +372,11 @@ export function renderPill() {
   if (!pill) return;
   const ltype = UIData.selectionActive ? (App.getSelectedLtype?.() ?? null) : null;
   const rummaging = UIData.selectionActive && (App.getRummageModeId?.() ?? null) !== null;
-  pill.classList.toggle('toy-menu', ltype === 'toys' && !rummaging);
+  const radialOpen = UIData.radialOpen;
+  pill.classList.toggle('toy-menu', ltype === 'toys' && !rummaging && !radialOpen);
   pill.innerHTML = pillHTML({
     rummaging,
+    radialOpen,
     selectionActive:      UIData.selectionActive,
     multiSelectionActive: UIData.multiSelectionActive,
     selectedCount:        UIData.selectedCount,
@@ -423,6 +427,12 @@ export function onToolChanged(toolName) {
     toast(`${def?.label ?? toolName} tool`, 'info');
   }
 }
+export function onRadialChanged(open) {
+  if (UIData.radialOpen === open) return;
+  UIData.radialOpen = open;
+  renderPill();
+}
+
 // A mode change on the same selection (see App's _renderSelectionMode).
 export function onModeChanged() {
   renderPill();
