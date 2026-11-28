@@ -34,6 +34,12 @@
     </linearGradient>
     <radialGradient data-die="d10" xlink:href="#d10_linearGradient831" id="d10_radialGradient833" cx="52" cy="52" fx="52" fy="52" r="30" gradientTransform="matrix(1,0,0,0.89646717,0,4.335196)" gradientUnits="userSpaceOnUse" />
     <radialGradient data-die="d10" xlink:href="#d10_linearGradient831" id="d10_radialGradient883" cx="-167.12856" cy="40.083916" fx="-167.12856" fy="40.083916" r="26.634365" gradientTransform="matrix(1,0,0,1.3508056,220,-14.061661)" gradientUnits="userSpaceOnUse" />
+    <linearGradient data-die="d12" id="d12_linearGradient831">
+      <stop style="stop-color:#444444;stop-opacity:0.0;" offset="0" id="d12_stop827" />
+      <stop style="stop-color:#444444;stop-opacity:0.1;" offset="0.6" id="d12_stop828" />
+      <stop style="stop-color:#000000;stop-opacity:0.6;" offset="1" id="d12_stop829" />
+    </linearGradient>
+    <radialGradient data-die="d12" xlink:href="#d12_linearGradient831" id="d12_radialGradient833" cx="52.87" cy="51" fx="52.87" fy="51" r="34" gradientUnits="userSpaceOnUse" />
     <linearGradient data-die="d20" id="d20_linearGradient831">
       <stop style="stop-color:#444444;stop-opacity:0.0;" offset="0" id="d20_stop827" />
       <stop style="stop-color:#444444;stop-opacity:0.1;" offset="0.5" id="d20_stop828" />
@@ -169,17 +175,13 @@ var polyhedron = {
       </g>
   </g>
   <g data-die="d12" inkscape:groupmode="layer" inkscape:label="d12" display="none">
-    <g class="shadow"><path style="fill:#000000;fill-opacity:0.50196081;stroke:none;stroke-width:1.34599996;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 7.3224856,65.198188 -0.132414,3.81214 19.2533554,22.956832 23.603245,7.80455 27.76934,-10.26882 14.551679,-22.375076 0.07906,-1.929626 z" id="d12_path824-3" />
+    <g class="shadow"><path style="fill:#000000;fill-opacity:0.35;stroke:none" transform="translate(0,4)" d="M 52.87,6.00 Q 65.39,10.38 76.97,17.82 Q 87.63,26.54 95.67,37.09 Q 95.37,50.36 91.87,63.67 Q 86.88,76.50 79.32,87.41 Q 66.61,91.22 52.87,92.01 Q 39.13,91.22 26.42,87.41 Q 18.86,76.50 13.87,63.67 Q 10.37,50.36 10.07,37.09 Q 18.11,26.54 28.77,17.82 Q 40.35,10.38 52.87,6.00 Z" id="d12_path_shadow" class="object_shadow" />
       </g>
-    <g class="draggable tt_colored" filter="url(#app-filter-colorize)"><path style="fill:#dedede;fill-opacity:1;stroke:none;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 50.948515,2.0593029 20.933293,11.918849 6.7498327,35.745612 5.7045643,64.957375 25.661108,87.913872 50.125703,95.719564 78.908044,85.450333 93.992046,63.074913 95.22492,34.219287 78.117397,10.684399 Z" id="d12_path890" />
-        <path style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 37.742691,74.936929 69.751114,75.14079 78.517749,85.537763 49.975215,95.730889 25.714054,87.984114 Z" id="d12_path33-5" />
-        <path style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 37.742691,74.936929 25.306306,42.930524 6.9575259,36.203056 5.9217288,65.198188 25.714054,87.984114 Z" id="d12_path37-5" />
-        <path id="d12_path35-3" d="m 69.751114,75.14079 10.686559,-32.782606 14.26234,-7.668093 -1.220878,28.6384 -14.961386,22.209272 z" style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
-        <path style="fill:none;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 51.606208,23.359723 50.790712,2.7696163 21.024918,12.555013 6.9575259,36.203056 25.306306,42.930524 Z" id="d12_path27-6" />
-        <path id="d12_path29-7" d="M 51.606208,23.359723 50.790712,2.7696163 77.735839,11.329253 94.700013,34.690091 80.437673,42.358184 Z" style="fill:none;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
-        <path style="fill:#e4e4e4;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 51.606713,23.359433 80.437808,42.360131 69.75008,75.14158 37.742691,74.936929 25.305993,42.931557 Z" id="d12_path877" />
+    <g class="draggable tt_colored" filter="url(#app-filter-colorize)"><path style="fill:#c8c8c8;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 52.87,6.00 Q 65.39,10.38 76.97,17.82 Q 87.63,26.54 95.67,37.09 Q 95.37,50.36 91.87,63.67 Q 86.88,76.50 79.32,87.41 Q 66.61,91.22 52.87,92.01 Q 39.13,91.22 26.42,87.41 Q 18.86,76.50 13.87,63.67 Q 10.37,50.36 10.07,37.09 Q 18.11,26.54 28.77,17.82 Q 40.35,10.38 52.87,6.00 Z" id="d12_silhouette" />
+        <path style="fill:none;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 52.87,17.99 L 52.87,6.00 M 84.27,40.80 L 95.67,37.09 M 72.27,77.71 L 79.32,87.41 M 33.47,77.71 L 26.42,87.41 M 21.47,40.80 L 10.07,37.09" id="d12_spokes" />
+        <path style="fill:#e6e6e6;fill-opacity:1;stroke:url(#d12_radialGradient833);stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 52.87,17.99 Q 69.63,27.94 84.27,40.80 Q 79.98,59.81 72.27,77.71 Q 52.87,79.51 33.47,77.71 Q 25.76,59.81 21.47,40.80 Q 36.11,27.94 52.87,17.99 Z" id="d12_face" />
         </g>
-    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:37.33333206px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="50.46" y="65.104675" class="value_text"><tspan x="50.46" y="65.104675" style="font-size:37.33333206px;text-align:center;text-anchor:middle" class="value">12</tspan></text>
+    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:37.33333206px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="64.5" class="value_text"><tspan x="52.87" y="64.5" style="font-size:37.33333206px;text-align:center;text-anchor:middle" class="value">12</tspan></text>
       </g>
   </g>
   <g data-die="dn" inkscape:groupmode="layer" inkscape:label="dn" display="none">
