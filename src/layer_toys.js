@@ -1450,6 +1450,20 @@ export const TOOLS = [
       { kind: 'bool', key: 'start_shuffled', label: 'Start shuffled', show: ['add'] },
     ],
   },
+  {
+    name:    'polyhedron',
+    toyType: 'polyhedron',
+    file: 'polyhedron.svg',
+    label: 'Polyhedron',
+    iconUrl: 'toy/polyhedron.svg',
+    layer:   'toys',
+    defaults: { fill: '#f8f8e5', numFaces: 20, showNumFaces: true },
+    options: [
+      { kind: 'color-hsl', key: 'fill', label: 'Die color', show: ['add', 'edit', 'addQuick'] },
+      { kind: 'number', key: 'numFaces', label: 'Faces', min: 2, max: 100, step: 1, show: ['add'] },
+      { kind: 'bool', key: 'showNumFaces', label: 'Show face count', show: ['add'] },
+    ],
+  },
 ];
 export const TOY_TYPES = {
   dice_d6: TOOLS[0],
@@ -1461,6 +1475,7 @@ export const TOY_TYPES = {
   token_glass: TOOLS[6],
   single_poker_card: TOOLS[7],
   poker_deck: TOOLS[8],
+  polyhedron: TOOLS[9],
   poker_card_pile: {
     name:    'poker_card_pile',
     toyType: 'poker_card_pile',
