@@ -17,6 +17,7 @@ import {
   handleCursor,
   resizeCorners,
   setPivotPreview,
+  setRummageHot,
   startDragPlaceholder,
   updateLocalDragGhost,
   endDragPlaceholder,
@@ -612,6 +613,17 @@ describe("'sel-rummage' stitched border", () => {
     expect(pattern.getAttribute('patternTransform')).toBe('rotate(45)')
     expect(pattern.getAttribute('width')).toBe('6')
     expect(pattern.querySelector('line').getAttribute('stroke-width')).toBe('1')
+  })
+
+  test('the hatch lights up while a dragged toy is outside, and dims again after', () => {
+    enter('sel-rummage')
+    const hatch = () => ring().querySelector('.rummageHatch')
+    expect(hatch().getAttribute('opacity')).toBe('0.15')
+    setRummageHot(true)
+    expect(hatch().classList.contains('hot')).toBe(true)
+    expect(hatch().getAttribute('opacity')).toBe('0.45')
+    setRummageHot(false)
+    expect(hatch().getAttribute('opacity')).toBe('0.15')
   })
 
   test('lengths scale with the view so the stitching stays the same size on screen', () => {

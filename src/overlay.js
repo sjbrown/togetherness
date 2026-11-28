@@ -111,6 +111,7 @@ const RUMMAGE_DIM_REACH      = 1e6;
 const RUMMAGE_HATCH_SPACING  = 6;    // screen px between lines
 const RUMMAGE_HATCH_WIDTH    = 1;
 const RUMMAGE_HATCH_OPACITY  = 0.15;
+const RUMMAGE_HATCH_HOT_OPACITY = 0.45;   // while a dragged toy's centre is past the border
 const RUMMAGE_HATCH_ID       = 'rummage-hatch';
 
 // Everything except the rounded-rect hole `r` (an outline's x/y/width/
@@ -272,6 +273,15 @@ export function setSelectionMode(elId, mode) {
     const entry = SelectionModeLocal.get(elId);
     if (entry && entry.mode === 'local') SelectionModeLocal.set(elId, { ...entry, mode });
   }
+  renderSelectionLocal();
+}
+
+// Whether the rummage hatch is lit, for a toy being dragged out past the
+// border.
+let _rummageHot = false;
+export function setRummageHot(on) {
+  if (_rummageHot === !!on) return;
+  _rummageHot = !!on;
   renderSelectionLocal();
 }
 
@@ -1041,7 +1051,7 @@ function rummageHatchDefs(scale) {
   });
   pattern.appendChild(el('line', {
     x1: 0, y1: 0, x2: 0, y2: size,
-    stroke: 'var(--text)', 'stroke-opacity': RUMMAGE_HATCH_OPACITY,
+    stroke: 'var(--text)',
     'stroke-width': RUMMAGE_HATCH_WIDTH / scale,
   }));
   const defs = el('defs', {});
@@ -1077,10 +1087,11 @@ function renderLocalRummage(geo, entry, scale, parent) {
   }));
   g.insertBefore(rummageHatchDefs(scale), g.firstChild);
   g.appendChild(el('path', {
-    class:  'rummageHatch',
+    class:  _rummageHot ? 'rummageHatch hot' : 'rummageHatch',
     d:      rummageDimPath(outline),
     fill:   `url(#${RUMMAGE_HATCH_ID})`,
     'fill-rule': 'evenodd',
+    opacity: _rummageHot ? RUMMAGE_HATCH_HOT_OPACITY : RUMMAGE_HATCH_OPACITY,
   }));
   g.appendChild(el('rect', {
     ...outline,

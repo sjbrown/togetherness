@@ -84,6 +84,7 @@ export function init(appBus, svgElement) {
     '#selection_shared',
     '#awareness',
     '#selection_local',
+    '#rummage-layer',
     '#delight-layer',
     '#attention-layer',
   ].map(sel => svgElement.querySelector(sel)).filter(Boolean);
@@ -292,19 +293,26 @@ function onPointerDown(e) {
     // to. A bowstring gesture (layer_delight.js) takes over the pointer
     // completely; no move/select gesture starts for it.
     // Rummage mode takes every press ahead of ordinary hit-testing, so the
-    // sole selection can't be moved. A press on the dim outside the border
-    // pans, or on release without a pan leaves the mode; a press on a
-    // visible part of the container itself, rather than on a toy it
-    // contains, leaves it on release. Any other press does nothing.
+    // sole selection can't be moved. The real container is hidden and its
+    // clone in #rummage-layer is what gets pressed. A press on the dim
+    // outside the border pans, or on release without a pan leaves the mode;
+    // a press on a contained toy's ghost drags it; a press on a visible part
+    // of the container's clone leaves the mode on release. Any other press
+    // does nothing.
     const rummageId = App.getRummageModeId();
     if (rummageId) {
       const ref = { id: rummageId, sx: e.clientX, sy: e.clientY, moved: false };
+      const ghostId = e.target.closest?.('[data-rummage-toy]')?.getAttribute('data-rummage-toy') ?? null;
       if (handle === 'rummage-exit') {
         ToolMode._gesture = 'pan-or-deselect';
         ToolMode._moveRef = { ...ref, rummageExit: rummageId };
         ToolMode._startView = { ..._view };
+      } else if (ghostId && App.rummagePress(ghostId, e.clientX, e.clientY)) {
+        ToolMode._gesture = 'rummage-drag';
+        ToolMode._moveRef = ref;
       } else {
-        ToolMode._gesture = hitId === rummageId ? 'rummage-tap' : 'rummage-inert';
+        const onContainer = e.target.closest?.('[data-rummage-container]') != null;
+        ToolMode._gesture = onContainer ? 'rummage-tap' : 'rummage-inert';
         ToolMode._moveRef = ref;
       }
       return;
@@ -509,6 +517,14 @@ function onPointerMove(e) {
     return;
   }
 
+  if (ToolMode._gesture === 'rummage-drag' && ToolMode._moveRef) {
+    const ref = ToolMode._moveRef;
+    if (!ref.moved && !pastDragThreshold(e, ref)) return;
+    ref.moved = true;
+    App.rummageDrag(e.clientX, e.clientY);
+    return;
+  }
+
   if (ToolMode._gesture === 'multi-move' && ToolMode._moveRef) {
     const ref = ToolMode._moveRef;
     if (!ref.moved && !pastDragThreshold(e, ref)) return;
@@ -660,6 +676,8 @@ function onPointerUp(e) {
     } else {
       App.select(null);
     }
+  } else if (ToolMode._gesture === 'rummage-drag' && ToolMode._moveRef) {
+    App.rummageRelease(isCancelled);
   } else if (ToolMode._gesture === 'rummage-tap' && ToolMode._moveRef) {
     const ref = ToolMode._moveRef;
     const slid = dist({ x: ref.sx, y: ref.sy }, { x: e.clientX, y: e.clientY }) > 4;
@@ -849,6 +867,7 @@ const GESTURE_CANCELS = {
   'pivot':      () => App.cancelPivot(),
   'draw':       () => cancelDraft(),
   'box-select': () => { App.clearBoxCandidates(); App.hideDragBox('select'); },
+  'rummage-drag': () => App.rummageRelease(true),
 };
 
 /**

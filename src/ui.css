@@ -145,6 +145,10 @@ html, body {
 .rummageRing { pointer-events: none; }
 .rummageDim  { pointer-events: auto; }
 .rummageHatch { pointer-events: none; }
+/* A rummaged container's clone: its contained toys are what get pressed,
+ * not the faint snap-position markers painted over them. */
+#rummage-layer .tt_contents .toy { pointer-events: auto; }
+#rummage-layer [class*="tt_positions"] { pointer-events: none; }
 .handleHit { pointer-events: auto; }
 /* Corner handles get their cursor inline, per render — a handle is drawn
    turned with its shape, so the direction it drags along turns too and no
