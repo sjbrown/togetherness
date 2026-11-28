@@ -128,9 +128,11 @@ entire public contract. Recognized members:
 
 - **`menu`** — the actions your toy offers, surfaced as buttons when the
   toy is selected. See below.
-- **`initialize(elem)`** — called once, when this specific instance is
-  first placed. Not called on load, import, or remote sync — only at the
-  moment a user actually places one.
+- **`initialize(elem, options)`** — called when an instance is placed, and
+  again on every clone of it (a supply's copy), with no `options`. Not
+  called on load, import, or remote sync. A clone is already initialized, so
+  if `initialize` changes the toy's structure, make it do nothing the second
+  time.
 - **`getValue(elem)`** — return this toy's value as a string, if it has
   one worth reporting to a container (see "Containment", below).
 - **`contents_change_handler(elem)`** — called automatically whenever
