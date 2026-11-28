@@ -1,11 +1,4 @@
-/**
- * tests/unit/polyhedron.test.js
- *
- * polyhedron.svg embeds every standard die graphic; initialize({ numFaces })
- * keeps the matching one and deletes the rest. Exercises the real toy file,
- * including the supply-clone path, where initialize runs again on a die
- * that has already been cut down.
- */
+/** polyhedron.svg: initialize prunes to one graphic, and a supply clone keeps it. */
 
 // @vitest-environment jsdom
 import * as fs from 'fs'
@@ -55,8 +48,7 @@ async function activateAll(ydoc, layerEl) {
   await new Promise(r => setTimeout(r, 0))
 }
 
-// Places a die the way the app does: a place gesture, then initialize in
-// its own gesture with the tool's args. Both land in the op log.
+// A place gesture, then initialize in its own, so both are in the op log.
 async function placeDie(ydoc, layerEl, id, initArgs, at = { x: 0, y: 0 }) {
   await Toys.placeToy(ydoc, layerEl, { id, toyType: 'polyhedron', x: at.x, y: at.y, color: '#ccaa44' },
     { authorId: AUTHOR, tableId: TABLE })
@@ -290,9 +282,7 @@ describe('polyhedron — supply clone', () => {
       { authorId: AUTHOR, tableId: TABLE })
     const die = await placeDie(ydoc, layerEl, 'die1', initArgs, { x: 100, y: 300 })
 
-    // A rolled value that differs from the starting one, so a re-run of
-    // initialize that reset it would show. Rolled through the menu so it
-    // is in the op log too.
+    // Roll to 2 so a re-run of initialize that reset the value would show.
     vi.spyOn(Math, 'random').mockReturnValue(1.5 / die.getAttribute('data-num-faces'))
     invokeMenuAction(ydoc, layerEl, die, 'polyhedron', 'Roll', {}, AUTHOR, TABLE)
     vi.restoreAllMocks()

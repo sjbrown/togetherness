@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!--
-  Polyhedron: a die with any number of faces. Every standard die graphic is
-  embedded here; initialize(elem, { numFaces }) keeps the one that matches
-  and deletes the rest, so a placed die carries one shadow, one tt_colored
-  group and one texts group. The d4/d6/d8/d10/d12/d20 art comes from the
-  dice_*.svg files, the generic die from dice_dn.svg.
--->
+<!-- initialize() keeps the art matching numFaces and deletes the rest. -->
 <svg
    xmlns="http://www.w3.org/2000/svg"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -73,7 +67,7 @@ var polyhedron = {
     return elem.querySelector('.texts tspan.value')
   },
 
-  // The generic die's number shrinks as it gets longer, to stay on the face.
+  // The generic die's number shrinks as it gets longer.
   _fit: function(elem) {
     if (!elem.querySelector('.texts[data-die="dn"]')) return
     const tspan = polyhedron._value(elem)
@@ -107,9 +101,7 @@ var polyhedron = {
     },
   },
 
-  // Runs for every placed or cloned die. A die that already has its
-  // numFaces has already been cut down to one graphic, so there is nothing
-  // left to choose from and nothing to do.
+  // Also runs on supply clones, which are already cut down.
   initialize: function(elem, options = {}) {
     if (elem.getAttribute('data-num-faces')) return
     const requested = Math.floor(Number(options.numFaces))
