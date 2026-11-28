@@ -60,7 +60,7 @@ async function placeDie(ydoc, layerEl, id, initArgs, at = { x: 0, y: 0 }) {
 
 const count = (el, sel) => el.querySelectorAll(sel).length
 const valueOf = (el) => el.querySelector('.texts tspan.value').textContent
-const dieOf = (el) => el.querySelector('.texts').getAttribute('data-die')
+const dieOf = (el) => el.querySelector('g[data-die]').getAttribute('data-die')
 
 beforeEach(() => {
   _clearSvgTextCache()
@@ -91,6 +91,26 @@ describe('polyhedron — tool entry', () => {
   })
 })
 
+describe('polyhedron — file layout', () => {
+  const doc = new DOMParser().parseFromString(POLY_SVG, 'image/svg+xml')
+  const wrappers = [...doc.querySelectorAll('svg > g[data-die]')]
+
+  test('d20 is last, so it is what the button icon shows, and it is the only one visible', () => {
+    expect(wrappers.map(g => g.getAttribute('data-die'))).toEqual(['d4', 'd6', 'd8', 'd10', 'd12', 'dn', 'd20'])
+    expect(wrappers.filter(g => g.getAttribute('display') !== 'none').map(g => g.getAttribute('data-die'))).toEqual(['d20'])
+  })
+
+  test('each die is an Inkscape layer holding one shadow, one colour group and one texts group', () => {
+    for (const g of wrappers) {
+      const name = g.getAttribute('data-die')
+      expect(g.getAttribute('inkscape:groupmode'), name).toBe('layer')
+      expect(g.getAttribute('inkscape:label'), name).toBe(name)
+      expect([...g.children].map(c => c.getAttribute('class').split(' ').pop()), name)
+        .toEqual(['shadow', 'tt_colored', 'texts'])
+    }
+  })
+})
+
 describe('polyhedron — initialize prunes to one graphic', () => {
   test.each([4, 6, 8, 10, 12, 20])('d%i keeps its own art and nothing else', async (n) => {
     const ydoc = new Y.Doc()
@@ -101,7 +121,7 @@ describe('polyhedron — initialize prunes to one graphic', () => {
     expect(count(el, '.shadow')).toBe(1)
     expect(count(el, '.tt_colored')).toBe(1)
     expect(count(el, '.texts')).toBe(1)
-    expect(count(el, '[data-die]')).toBe(3 + count(el, 'defs > [data-die]'))
+    expect(count(el, 'g[data-die]')).toBe(1)
     expect([...el.querySelectorAll('[data-die]')].every(g => g.getAttribute('data-die') === `d${n}`)).toBe(true)
     expect(count(el, '[display="none"]')).toBe(0)
     expect(valueOf(el)).toBe(String(n))
