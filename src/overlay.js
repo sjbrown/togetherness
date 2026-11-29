@@ -31,6 +31,10 @@
  *                    every rendering path below.
  *   'sel-action'   — local selection ring + the action affordance square
  *                    (kebab/asterisk glyph, bowstring handle's resting state)
+ *   'sel-rummage'  — a stitched border of "H" shapes in the player's gradient,
+ *                    in place of the ring: two dashed strokes over one outline,
+ *                    with everything outside it dimmed. The dim is a
+ *                    [data-handle="rummage-exit"] target for canvas.js.
  *
  * SelectionModeShared entries are all mode 'remote': a dashed border and
  * the peer's name label.
@@ -88,7 +92,38 @@ const PIVOT_SIZE = 9;     // px in canvas-space — the pivot handle's ray reach
 
 const SELECTION_MODES = new Set([
   'sel-move', 'sel-resize', 'sel-resize-r', 'sel-rotate', 'sel-rotate-pivot', 'sel-action',
+  'sel-rummage',
 ]);
+
+// Rummage border: stroke A's dashes are each H's two uprights, stroke B's
+// dash is the bar between them. Both are laid on one outline, B shifted by
+// one upright so it starts where the first upright ends. Lengths are screen
+// px; the renderer divides by view scale as the selection ring does.
+const RUMMAGE_UPRIGHT = 2.5;
+const RUMMAGE_BAR     = 12;
+const RUMMAGE_GAP     = 18;
+const RUMMAGE_PAD     = 5;
+const RUMMAGE_RADIUS  = 10;
+const RUMMAGE_UPRIGHT_HEIGHT = 6.5;
+const RUMMAGE_BAR_THICKNESS  = 3;
+const RUMMAGE_DIM_OPACITY    = 0.2;
+const RUMMAGE_DIM_REACH      = 1e6;
+const RUMMAGE_HATCH_SPACING  = 6;    // screen px between lines
+const RUMMAGE_HATCH_WIDTH    = 1;
+const RUMMAGE_HATCH_OPACITY  = 0.15;
+const RUMMAGE_HATCH_HOT_OPACITY = 0.45;   // while a dragged toy's centre is past the border
+const RUMMAGE_HATCH_ID       = 'rummage-hatch';
+
+// Everything except the rounded-rect hole `r` (an outline's x/y/width/
+// height/rx), as one even-odd path: a canvas-sized square with the hole cut out.
+function rummageDimPath(r) {
+  const R = RUMMAGE_DIM_REACH, { x, y, width: w, height: h, rx } = r;
+  return `M ${-R} ${-R} H ${R} V ${R} H ${-R} Z ` +
+    `M ${x + rx} ${y} h ${w - 2 * rx} a ${rx} ${rx} 0 0 1 ${rx} ${rx} v ${h - 2 * rx} ` +
+    `a ${rx} ${rx} 0 0 1 ${-rx} ${rx} h ${-(w - 2 * rx)} a ${rx} ${rx} 0 0 1 ${-rx} ${-rx} ` +
+    `v ${-(h - 2 * rx)} a ${rx} ${rx} 0 0 1 ${rx} ${-rx} Z`;
+}
+
 
 /**
  * The four resize corner points for a geo rect (already padded out to the
@@ -238,6 +273,15 @@ export function setSelectionMode(elId, mode) {
     const entry = SelectionModeLocal.get(elId);
     if (entry && entry.mode === 'local') SelectionModeLocal.set(elId, { ...entry, mode });
   }
+  renderSelectionLocal();
+}
+
+// Whether the rummage hatch is lit, for a toy being dragged out past the
+// border.
+let _rummageHot = false;
+export function setRummageHot(on) {
+  if (_rummageHot === !!on) return;
+  _rummageHot = !!on;
   renderSelectionLocal();
 }
 
@@ -686,6 +730,9 @@ function renderSelectionLocal() {
         renderLocalRotateSelection(geo, entry, scale, rot, parent);
         renderPivotHandle(elId, geo, scale, parent);
         break;
+      case 'sel-rummage':
+        renderLocalRummage(geo, entry, scale, parent);
+        break;
       case 'sel-action':
         renderLocalSelection(geo, entry, scale, parent);
         if (App.hasToyActions(elId)) renderActionAffordance(bowstringOrigin(geo, rot), scale, 'bowstring', layer, `bowstring:${elId}`);
@@ -992,6 +1039,74 @@ function renderLocalSelection(geo, entry, scale, parent) {
   });
   parent.appendChild(ring);
 
+}
+
+// The diagonal-line tile laid over the dim, sized in screen px like the rest
+// of the border.
+function rummageHatchDefs(scale) {
+  const size = RUMMAGE_HATCH_SPACING / scale;
+  const pattern = el('pattern', {
+    id: RUMMAGE_HATCH_ID, width: size, height: size,
+    patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)',
+  });
+  pattern.appendChild(el('line', {
+    x1: 0, y1: 0, x2: 0, y2: size,
+    stroke: 'var(--text)',
+    'stroke-width': RUMMAGE_HATCH_WIDTH / scale,
+  }));
+  const defs = el('defs', {});
+  defs.appendChild(pattern);
+  return defs;
+}
+
+function renderLocalRummage(geo, entry, scale, parent) {
+  const { x, y, width, height } = geo;
+  const stroke = _localGradUrl() ?? entry.color ?? 'var(--info)';
+  const u = RUMMAGE_UPRIGHT / scale;
+  const bar = RUMMAGE_BAR / scale;
+  const gap = RUMMAGE_GAP / scale;
+  const pad = RUMMAGE_PAD / scale;
+  const outline = {
+    x:      x - pad,
+    y:      y - pad,
+    width:  width  + pad * 2,
+    height: height + pad * 2,
+    rx:     RUMMAGE_RADIUS,
+    fill:   'none',
+    stroke,
+    'stroke-linecap': 'butt',
+  };
+  const g = el('g', { class: 'rummageRing' });
+  g.appendChild(el('path', {
+    class:          'rummageDim',
+    d:              rummageDimPath(outline),
+    fill:           '#000',
+    'fill-opacity': RUMMAGE_DIM_OPACITY,
+    'fill-rule':    'evenodd',
+    'data-handle':  'rummage-exit',
+  }));
+  g.insertBefore(rummageHatchDefs(scale), g.firstChild);
+  g.appendChild(el('path', {
+    class:  _rummageHot ? 'rummageHatch hot' : 'rummageHatch',
+    d:      rummageDimPath(outline),
+    fill:   `url(#${RUMMAGE_HATCH_ID})`,
+    'fill-rule': 'evenodd',
+    opacity: _rummageHot ? RUMMAGE_HATCH_HOT_OPACITY : RUMMAGE_HATCH_OPACITY,
+  }));
+  g.appendChild(el('rect', {
+    ...outline,
+    class:              'rummageUprights',
+    'stroke-width':     RUMMAGE_UPRIGHT_HEIGHT / scale,
+    'stroke-dasharray': `${u} ${bar} ${u} ${gap}`,
+  }));
+  g.appendChild(el('rect', {
+    ...outline,
+    class:               'rummageBar',
+    'stroke-width':      RUMMAGE_BAR_THICKNESS / scale,
+    'stroke-dasharray':  `${bar} ${2 * u + gap}`,
+    'stroke-dashoffset': -u,
+  }));
+  parent.appendChild(g);
 }
 
 function renderLocalResizeSelection(geo, entry, scale, rot, parent) {
