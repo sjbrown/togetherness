@@ -1,14 +1,27 @@
-name: Deploy master to GitHub Pages
+name: Deploy master and demo to GitHub Pages
+
+# Pages replaces the whole site on each deploy, so every run publishes both
+# master (at /) and the newest open same-repo PR (at /demo/).
+# pull_request_target runs this file from master, which the github-pages
+# environment accepts; PR code is only copied as static files, never executed.
 
 on:
   push:
     branches:
       - master
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  pull-requests: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -19,8 +32,50 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout
+      - name: Checkout master
         uses: actions/checkout@v4
+        with:
+          ref: master
+          path: _master
+          persist-credentials: false
+
+      - name: Pick newest open PR
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          best_sha=""; best_num=""; best_date=""
+          while read -r num sha; do
+            [ -n "$num" ] || continue
+            date=$(gh api "repos/$REPO/commits/$sha" --jq .commit.committer.date)
+            if [[ "$date" > "$best_date" ]]; then
+              best_date=$date; best_sha=$sha; best_num=$num
+            fi
+          done < <(gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == \"$REPO\" and .user.type != \"Bot\") | \"\(.number) \(.head.sha)\"")
+          echo "sha=$best_sha" >> "$GITHUB_OUTPUT"
+          echo "num=$best_num" >> "$GITHUB_OUTPUT"
+          echo "Demo: PR #${best_num:-none} ${best_sha} (${best_date})"
+
+      - name: Checkout demo PR
+        if: steps.pick.outputs.sha != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pick.outputs.sha }}
+          path: _demo
+          persist-credentials: false
+
+      - name: Assemble site
+        env:
+          PR_NUM: ${{ steps.pick.outputs.num }}
+          PR_SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          cp -r _master/src _site
+          if [ -n "$PR_SHA" ]; then
+            cp -r _demo/src _site/demo
+            printf 'PR #%s\n%s\n' "$PR_NUM" "$PR_SHA" > _site/demo/DEMO_REF.txt
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -28,7 +83,7 @@ jobs:
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './src'
+          path: './_site'
 
       - name: Deploy
         id: deployment
