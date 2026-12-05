@@ -210,15 +210,16 @@ function _renderSelectionMode() {
 // While a container is in rummage mode the person works on a clone of it in
 // #rummage-layer (rummage.js), and the real one is hidden by a stylesheet
 // scoped to its id, since the toys' own DOM is watched for changes and
-// shouldn't be marked up for a purely local state. Only cycling out of the
-// mode keeps the result, as one gesture; any other way out throws it away.
-// A change to the real container underneath (a peer's undo, say) ends the
-// rummage too, since the clone no longer shows what would be committed.
+// shouldn't be marked up for a purely local state. Leaving the mode keeps
+// the result, as one gesture, whether by cycling out or by deselecting.
+// Escape throws it away, as does a change to the real container underneath
+// (a peer's undo, say), since the clone no longer shows what would be
+// committed.
 
 let _rummage = null;   // { id, state, observer } while rummaging
 
 function _syncRummage(id) {
-  if (_rummage && _rummage.id !== id) _endRummage();
+  if (_rummage && _rummage.id !== id) _commitRummage();
   if (id && !_rummage) _beginRummage(id);
 }
 
@@ -269,6 +270,7 @@ function _commitRummage() {
   if (!_rummage) return;
   const { id, state, observer } = _rummage;
   observer.disconnect();
+  if (state.drag) Rummage.release(state, { cancel: true });
   const p = Rummage.plan(state);
   const layerEl = layerElOf('toys');
   const realEl = layerEl?.querySelector(`[data-id="${id}"]`);

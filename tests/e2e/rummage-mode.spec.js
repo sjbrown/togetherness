@@ -255,6 +255,23 @@ test.describe('rummage ghosts', () => {
     await browser.close();
   });
 
+  test('deselecting keeps the rummage too', async () => {
+    const browser = await launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const { trayId, dieId, die, tray } = await trayInRummage(page);
+    const before = await dieState(page, trayId, dieId);
+    await dragFrom(page, die, { x: tray.right + 120, y: tray.y });
+    await page.mouse.up();
+    await page.evaluate(() => window.App.clearSelection());
+    expect(await activeMode(page)).toBe(false);
+    await expect(page.locator('#rummage-layer > *')).toHaveCount(0);
+    const after = await dieState(page, trayId, dieId);
+    expect(after.inTray).toBe(false);
+    expect(after.onTop).toBe(true);
+    expect(before.inTray).toBe(true);
+    await browser.close();
+  });
+
   test('a die dragged out lights the hatch, stays in the rummage, and lands on top of the toys layer', async () => {
     const browser = await launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
