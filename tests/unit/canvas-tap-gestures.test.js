@@ -5,6 +5,7 @@
  *   - Two-finger pinch must never trigger resetView(), even though the two
  *     fingers lift off as separate, closely-spaced pointerup events.
  *   - Double-click/double-tap resets the view.
+ *   - A double-click that acts, on an object or empty canvas, pings peers.
  *   - Triple-click/triple-tap does NOT reset the view; with the select
  *     tool its third press enters attention mode instead.
  *   - In attention mode presses and moves go to attention, and a press on
@@ -51,6 +52,7 @@ function makeApp(overrides = {}) {
     commitMove:        () => {},
     move:              () => {},
     onViewReset:       vi.fn(),
+    broadcastPing:     vi.fn(),
     attentionActive:   () => false,
     attentionEnter:    vi.fn(),
     attentionMove:     vi.fn(),
@@ -169,6 +171,38 @@ describe('pinch-zoom vs. tap disambiguation', () => {
     expect(app.attentionEnter).not.toHaveBeenCalled()
   })
 
+  test('double-click on empty canvas pings peers where it was clicked', () => {
+    vi.useFakeTimers()
+    const stage = document.getElementById('stage')
+    const app = makeApp()
+    init(app, document.getElementById('canvas'))
+    setTool('select', {})
+
+    tap(stage, { pointerId: 1, clientX: 140, clientY: 90 })
+    tap(stage, { pointerId: 2, clientX: 140, clientY: 90 })
+    vi.advanceTimersByTime(400)
+    vi.useRealTimers()
+
+    expect(app.broadcastPing).toHaveBeenCalledTimes(1)
+    expect(app.broadcastPing).toHaveBeenCalledWith(140, 90)
+  })
+
+  test('triple-click does not ping', () => {
+    vi.useFakeTimers()
+    const stage = document.getElementById('stage')
+    const app = makeApp()
+    init(app, document.getElementById('canvas'))
+    setTool('select', {})
+
+    tap(stage, { pointerId: 1 })
+    tap(stage, { pointerId: 2 })
+    tap(stage, { pointerId: 3 })
+    vi.advanceTimersByTime(400)
+    vi.useRealTimers()
+
+    expect(app.broadcastPing).not.toHaveBeenCalled()
+  })
+
   test('triple-click on empty canvas does NOT reset the view, and enters attention', () => {
     vi.useFakeTimers()
     const stage = document.getElementById('stage')
@@ -239,6 +273,7 @@ describe('double-click on a layer object', () => {
 
     expect(app.objectDoubleClick).toHaveBeenCalledWith('a')
     expect(app.onViewReset).not.toHaveBeenCalled()
+    expect(app.broadcastPing).toHaveBeenCalledTimes(1)
   })
 
   test('two quick taps on different objects do nothing', () => {
@@ -255,6 +290,7 @@ describe('double-click on a layer object', () => {
 
     expect(app.objectDoubleClick).not.toHaveBeenCalled()
     expect(app.onViewReset).not.toHaveBeenCalled()
+    expect(app.broadcastPing).not.toHaveBeenCalled()
   })
 
   test('the second press does not cycle the selection mode', () => {

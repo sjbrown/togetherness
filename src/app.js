@@ -222,6 +222,10 @@ const MAX_HISTORY_ROWS = 50;
 const CLAIM_REFRESH_THROTTLE_MS = 500;
 let _softLockTickHandle = null;
 
+// How long peers see a double-click marker (awareness `ping`).
+const PING_MS = 1500;
+let _pingTimer = null;
+
 function _softLockTick() {
   const tickActions = computeTickActions({
     myClientId:      _awareness.clientID,
@@ -1621,6 +1625,16 @@ const App = {
    */
   broadcastBowstring: (payload) => {
     _awareness.setLocalStateField('bowstring', payload);
+  },
+
+  /**
+   * Show peers a marker at canvas (x, y) where this player double-clicked.
+   * Cleared after PING_MS; a new double-click restarts the clock.
+   */
+  broadcastPing: (x, y) => {
+    _awareness.setLocalStateField('ping', { x: Math.round(x), y: Math.round(y) });
+    clearTimeout(_pingTimer);
+    _pingTimer = setTimeout(() => _awareness.setLocalStateField('ping', null), PING_MS);
   },
 
   moveBowstring: (e, canvasPoint) => Delight.moveBowstring(e, canvasPoint),

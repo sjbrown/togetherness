@@ -128,6 +128,37 @@ describe('overlay layers', () => {
 
 // #selection_shared is reconciled too, and an open request keeps the
 // animation-delay it was first drawn with, so its CSS animation runs on.
+describe('a peer\'s double-click ping', () => {
+  const ping = () => awareness().querySelector('.remote-ping')
+
+  test('draws a dot and an r=15 ring in the peer\'s gradient on #awareness while its field is set', () => {
+    syncFromAwareness(new Map([[2, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
+    const circles = ping().querySelectorAll('circle')
+    expect(circles).toHaveLength(2)
+    const [dot, ring] = circles
+    expect(dot.getAttribute('fill')).toBe('url(#grad-bailey)')
+    expect(ring.getAttribute('fill')).toBe('none')
+    expect(ring.getAttribute('stroke')).toBe('url(#grad-bailey)')
+    expect(ring.getAttribute('r')).toBe('15')
+    for (const c of circles) {
+      expect(c.getAttribute('cx')).toBe('30')
+      expect(c.getAttribute('cy')).toBe('40')
+    }
+    expect(selectionLocal().querySelector('.remote-ping')).toBeNull()
+  })
+
+  test('goes when the peer clears the field', () => {
+    syncFromAwareness(new Map([[2, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
+    syncFromAwareness(new Map([[2, { user: PEER, ping: null }]]), 1)
+    expect(ping()).toBeNull()
+  })
+
+  test('my own ping is not drawn there', () => {
+    syncFromAwareness(new Map([[1, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
+    expect(ping()).toBeNull()
+  })
+})
+
 describe('#selection_shared keeps its nodes across renders', () => {
   const NOW = 1_700_000_000_000
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })

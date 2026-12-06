@@ -57,6 +57,7 @@ function makeApp(overrides = {}) {
     commitMove:        () => {},
     move:              () => {},
     onViewReset:       () => {},
+    broadcastPing:     () => {},
     attentionActive:   () => false,
     attentionDismissAt: () => false,
     requestContextMenu: () => {},
