@@ -61,8 +61,8 @@
  *
  * Add-cursor system:
  *   While a non-'select' tool is active, tracks the pointer with a small
- *   crosshair (in the placing player's colour) plus a dim clone preview of
- *   what's about to be placed. Local: drawn immediately, offline-safe, same
+ *   crosshair (in the placing player's colour) plus a white outline of
+ *   what's about to be placed, centred on the pointer. Local: drawn immediately, offline-safe, same
  *   rationale as the drag ghost. Remote: driven by awareness's `cursor`
  *   field.
  */
@@ -75,7 +75,7 @@ import {
   pivotRayOpacities,
 } from './layer_drawing.js';
 import { normalizeAngle, resolveRotation as elementRotation, rotationTransform } from './geometry.js';
-import { LOCAL_ACTION_FILTER_ID } from './defs.js';
+import { LOCAL_ACTION_FILTER_ID, TOY_OUTLINE_FILTER_ID } from './defs.js';
 import { getBowstringState, chargeOpacityFor, chargeRadiusFor, bowstringOrigin, ACTION_SQUARE_SIDE } from './layer_delight.js';
 import { drawAsteriskGlyph, drawCrosshairGlyph, drawRotateGlyph, drawPivotGlyph } from './icons.js';
 
@@ -1287,9 +1287,7 @@ function renderDropTargetHover(geo, scale, layerEl) {
 // ── Add-cursor (awareness crosshair + placement preview) ─────────────────────
 // See "Add-cursor system" in the file header.
 const ADD_CURSOR_ARM           = 12; // crosshair half-length, canvas-space units
-const ADD_CURSOR_GAP           = 8;  // gap between crosshair and preview clone
 const ADD_CURSOR_CLONE_SIZE    = 32; // per spec: the clone's host <svg> is 32x32
-const ADD_CURSOR_CLONE_OPACITY = 0.25;
 
 // Cache of parsed preview templates, keyed by tool name — avoids re-parsing
 // the icon markup string on every pointermove. Only successful builds are
@@ -1328,8 +1326,8 @@ function _addCursorPreviewTemplate(toolName) {
 }
 
 // What the local player's tool would place, with its current options
-// (App.toolPreview), scaled to fit ADD_CURSOR_CLONE_SIZE and centred where
-// the untinted template's box would be. Null for a tool with no preview.
+// (App.toolPreview), scaled to fit ADD_CURSOR_CLONE_SIZE and centred on
+// the origin. Null for a tool with no preview.
 function _localPreviewClone(tool) {
   const preview = App.toolPreview(tool);
   const svg = preview?.firstElementChild;
@@ -1337,35 +1335,35 @@ function _localPreviewClone(tool) {
   if (!size) return null;
   const wrap = el('g', {
     class:     'addCursorClone',
-    opacity:   ADD_CURSOR_CLONE_OPACITY,
-    transform: `translate(${ADD_CURSOR_ARM + ADD_CURSOR_GAP + ADD_CURSOR_CLONE_SIZE / 2} 0) scale(${ADD_CURSOR_CLONE_SIZE / size})`,
+    transform: `scale(${ADD_CURSOR_CLONE_SIZE / size})`,
   });
   wrap.appendChild(preview);
   return wrap;
 }
 
-// Builds one add-cursor group: a crosshair at the local origin, plus (if a
-// preview is available) the clone positioned to its right: the local
-// player's own preview when local, else the tool's untinted template.
-// Position on the canvas is left to the caller (a transform on the
-// returned group).
+// Builds one add-cursor group: (if a preview is available) the clone's
+// outline centred on the local origin, then a crosshair over it. The clone
+// is the local player's own preview when local, else the tool's untinted
+// template. The outline filter sits on an unscaled wrapper so its stroke
+// width is in canvas units whatever the clone's scale. Position on the
+// canvas is left to the caller (a transform on the returned group).
 function _buildAddCursorGroup(tool, color, local = false) {
   const groupEl = el('g', { class: 'add-cursor' });
-  drawCrosshairGlyph(0, 0, ADD_CURSOR_ARM, groupEl, color);
+  const outlineEl = el('g', { filter: `url(#${TOY_OUTLINE_FILTER_ID})` });
   const localClone = local ? _localPreviewClone(tool) : null;
   if (localClone) {
-    groupEl.appendChild(localClone);
-    return groupEl;
+    outlineEl.appendChild(localClone);
+  } else {
+    const template = _addCursorPreviewTemplate(tool);
+    if (template) {
+      const cloneEl = template.cloneNode(true);
+      cloneEl.setAttribute('x', -ADD_CURSOR_CLONE_SIZE / 2);
+      cloneEl.setAttribute('y', -ADD_CURSOR_CLONE_SIZE / 2);
+      outlineEl.appendChild(cloneEl);
+    }
   }
-  const template = _addCursorPreviewTemplate(tool);
-  if (template) {
-    const cloneEl = template.cloneNode(true);
-    cloneEl.style.color = color; // tints any currentColor-stroked icon paths
-    cloneEl.setAttribute('x', ADD_CURSOR_ARM + ADD_CURSOR_GAP);
-    cloneEl.setAttribute('y', -ADD_CURSOR_CLONE_SIZE / 2);
-    cloneEl.setAttribute('opacity', ADD_CURSOR_CLONE_OPACITY);
-    groupEl.appendChild(cloneEl);
-  }
+  if (outlineEl.firstChild) groupEl.appendChild(outlineEl);
+  drawCrosshairGlyph(0, 0, ADD_CURSOR_ARM, groupEl, color);
   return groupEl;
 }
 
