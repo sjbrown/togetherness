@@ -84,7 +84,7 @@ test('preview box stays in place for non-toy tools', async ({ page }) => {
   expect(empty.height).toBe(filled.height);
 });
 
-test('add cursor outlines the toy, centred on the pointer', async ({ page }) => {
+test('add cursor outlines the toy at full size, centred on the pointer', async ({ page }) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
@@ -102,4 +102,12 @@ test('add cursor outlines the toy, centred on the pointer', async ({ page }) => 
   const box = await clone.boundingBox();
   expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThan(2);
   expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThan(2);
+
+  // The outline covers exactly what a click there places.
+  await page.mouse.click(at.x, at.y);
+  const toy = page.locator('#toys-layer [data-toy-type]');
+  await expect(toy).toHaveCount(1, { timeout: 3000 });
+  await expect(page.locator('#delight-layer .landing')).toHaveCount(0, { timeout: 3000 });
+  const placed = await toy.boundingBox();
+  for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(box[k] - placed[k])).toBeLessThan(1.5);
 });

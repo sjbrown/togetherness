@@ -1402,7 +1402,6 @@ function renderDropTargetHover(geo, scale, layerEl) {
 // ── Add-cursor (awareness crosshair + placement preview) ─────────────────────
 // See "Add-cursor system" in the file header.
 const ADD_CURSOR_ARM           = 12; // crosshair half-length, canvas-space units
-const ADD_CURSOR_CLONE_SIZE    = 32; // per spec: the clone's host <svg> is 32x32
 
 // Cache of parsed preview templates, keyed by tool name — avoids re-parsing
 // the icon markup string on every pointermove. Only successful builds are
@@ -1422,11 +1421,16 @@ function _addCursorPreviewTemplate(toolName) {
   const src = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
   if (!src || src.nodeName !== 'svg') return null;
 
+  // The toy's own size, as placed; viewBox dims for an icon without one.
+  const vb = src.getAttribute('viewBox')?.split(/[\s,]+/).map(Number);
+  const width  = parseFloat(src.getAttribute('width'))  || vb?.[2] || 24;
+  const height = parseFloat(src.getAttribute('height')) || vb?.[3] || 24;
   const template = el('svg', {
-    width:   ADD_CURSOR_CLONE_SIZE,
-    height:  ADD_CURSOR_CLONE_SIZE,
-    viewBox: src.getAttribute('viewBox')
-      || `0 0 ${src.getAttribute('width') || 24} ${src.getAttribute('height') || 24}`,
+    width,
+    height,
+    x:       -width / 2,
+    y:       -height / 2,
+    viewBox: src.getAttribute('viewBox') || `0 0 ${width} ${height}`,
     class:   'addCursorClone',
   });
   // Scripts are stripped — this is a decorative preview, not a live toy
@@ -1441,17 +1445,12 @@ function _addCursorPreviewTemplate(toolName) {
 }
 
 // What the local player's tool would place, with its current options
-// (App.toolPreview), scaled to fit ADD_CURSOR_CLONE_SIZE and centred on
-// the origin. Null for a tool with no preview.
+// (App.toolPreview), at full size and centred on the origin. Null for a
+// tool with no preview.
 function _localPreviewClone(tool) {
   const preview = App.toolPreview(tool);
-  const svg = preview?.firstElementChild;
-  const size = Math.max(parseFloat(svg?.getAttribute('width')) || 0, parseFloat(svg?.getAttribute('height')) || 0);
-  if (!size) return null;
-  const wrap = el('g', {
-    class:     'addCursorClone',
-    transform: `scale(${ADD_CURSOR_CLONE_SIZE / size})`,
-  });
+  if (!preview) return null;
+  const wrap = el('g', { class: 'addCursorClone' });
   wrap.appendChild(preview);
   return wrap;
 }
@@ -1459,9 +1458,9 @@ function _localPreviewClone(tool) {
 // Builds one add-cursor group: (if a preview is available) the clone's
 // outline centred on the local origin, then a crosshair over it. The clone
 // is the local player's own preview when local, else the tool's untinted
-// template. The outline filter sits on an unscaled wrapper so its stroke
-// width is in canvas units whatever the clone's scale. Position on the
-// canvas is left to the caller (a transform on the returned group).
+// template. The outline filter sits on a wrapper outside the toy's own
+// viewBox, so its stroke width is in canvas units. Position on the canvas
+// is left to the caller (a transform on the returned group).
 function _buildAddCursorGroup(tool, color, local = false) {
   const groupEl = el('g', { class: 'add-cursor' });
   const outlineEl = el('g', { filter: `url(#${TOY_OUTLINE_FILTER_ID})` });
@@ -1471,10 +1470,7 @@ function _buildAddCursorGroup(tool, color, local = false) {
   } else {
     const template = _addCursorPreviewTemplate(tool);
     if (template) {
-      const cloneEl = template.cloneNode(true);
-      cloneEl.setAttribute('x', -ADD_CURSOR_CLONE_SIZE / 2);
-      cloneEl.setAttribute('y', -ADD_CURSOR_CLONE_SIZE / 2);
-      outlineEl.appendChild(cloneEl);
+      outlineEl.appendChild(template.cloneNode(true));
     }
   }
   if (outlineEl.firstChild) groupEl.appendChild(outlineEl);
