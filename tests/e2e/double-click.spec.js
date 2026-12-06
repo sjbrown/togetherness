@@ -2,7 +2,7 @@
  * tests/e2e/double-click.spec.js
  *
  * Double-click on a toy: with a radial menu and no double-click action it
- * opens that menu (and the pill stands aside until the chrome is used);
+ * opens that menu (and the pill shows an indicator until the chrome is used);
  * with neither it centres the view and says so.
  */
 
@@ -29,14 +29,15 @@ async function pageWithToy(browser, tool, x = 300, y = 250) {
   return { page, x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-test('double-click on a toy with a radial menu opens it, hides the pill, and the menu button closes it', async () => {
+test('double-click on a toy with a radial menu opens it, shows the Radial menu indicator in the pill, and the menu button closes it', async () => {
   const browser = await launch();
   const { page, x, y } = await pageWithToy(browser, 'supply');
 
   await page.mouse.dblclick(x, y);
   await expect(page.locator('#delight-layer .radial-menu.show')).toHaveCount(1, { timeout: 3000 });
   await expect(page.locator('#pill')).toHaveClass(/radial-open/);
-  await expect(page.locator('#pill')).toBeHidden();
+  await expect(page.locator('#pill .input_mode_indicator')).toHaveText('Radial menu');
+  await expect(page.locator('#pill .input_mode_indicator')).toBeDisabled();
 
   // Centred on the action square (the selection ring's SE corner, plus its
   // padding), not on the toy.
@@ -51,6 +52,7 @@ test('double-click on a toy with a radial menu opens it, hides the pill, and the
   await page.locator('#menuBtn').click();
   await expect(page.locator('#delight-layer .radial-menu')).toHaveCount(0, { timeout: 3000 });
   await expect(page.locator('#pill')).not.toHaveClass(/radial-open/);
+  await expect(page.locator('#pill .input_mode_indicator')).toHaveCount(0);
 
   await browser.close();
 });

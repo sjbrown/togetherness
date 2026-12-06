@@ -30,12 +30,17 @@ const press = (sel) =>
   document.querySelector(sel).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 
 describe('radial menu and the chrome', () => {
-  test('hides the pill while open and restores it on close', () => {
+  test('replaces the pill with a Radial menu indicator while open and restores it on close', () => {
     onRadialMenu(true)
-    expect(document.getElementById('pill').classList.contains('radial-open')).toBe(true)
+    const pill = document.getElementById('pill')
+    expect(pill.classList.contains('radial-open')).toBe(true)
     expect(UIData.radialOpen).toBe(true)
+    const indicator = pill.querySelector('button.input_mode_indicator')
+    expect(indicator.textContent).toBe('Radial menu')
+    expect(indicator.disabled).toBe(true)
     onRadialMenu(false)
-    expect(document.getElementById('pill').classList.contains('radial-open')).toBe(false)
+    expect(pill.classList.contains('radial-open')).toBe(false)
+    expect(pill.querySelector('.input_mode_indicator')).toBeNull()
   })
 
   test.each(['#menuBtn', '#item', '#panelBtn', '#tool'])('a press on %s closes it', (sel) => {
