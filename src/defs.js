@@ -45,6 +45,28 @@ export const dragPlaceholderFilterSVG = `\
 
 
 
+/**
+ * toy-outline: a hollow white silhouette of whatever it's applied to, for
+ * the add-cursor preview. Thresholding SourceAlpha drops translucent
+ * shadows (anything composited below ~0.95 alpha); dilating the result and
+ * cutting the undilated mask back out leaves a ring along the outer edge,
+ * which is then flooded white. radius is in the filtered element's user
+ * space, so apply it to an unscaled wrapper for a constant stroke width.
+ */
+export const TOY_OUTLINE_FILTER_ID = 'toy-outline';
+
+export const toyOutlineFilterSVG = `\
+<filter id="${TOY_OUTLINE_FILTER_ID}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+  <feComponentTransfer in="SourceAlpha" result="solid">
+    <feFuncA type="linear" slope="20" intercept="-18"/>
+  </feComponentTransfer>
+  <feMorphology in="solid" operator="dilate" radius="1.5" result="fat"/>
+  <feComposite in="fat" in2="solid" operator="out" result="ring"/>
+  <feFlood flood-color="white"/>
+  <feComposite in2="ring" operator="in"/>
+</filter>
+`;
+
 export const SNAP_POINT_GRADIENT_ID = 'snap-point-gradient';
 
 /**
