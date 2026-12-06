@@ -109,12 +109,13 @@ export function init(appBus) {
 }
 
 // -- Radial menu ---------------------------------------------------------------
-// While a radial menu is showing the pill is hidden, which also keeps a
-// placement tool from being picked up under it.
+// While a radial menu is showing, bowstring or standing, the pill is an
+// input mode indicator, which also keeps a placement tool from being picked
+// up under it.
 export function onRadialMenu(open) {
   UIData.radialOpen = open;
-  $('#pill')?.classList.toggle('radial-open', open);
   if (open) hideToolOpts();
+  renderPill();
 }
 
 // -- Drag boxes ----------------------------------------------------------------
@@ -227,7 +228,7 @@ export function closeMenu() {
 /**
  * pillHTML(data) -- PURE. Dispatches to one of three pure sub-renderers
  * based on selection state; see each for its own data contract.
- *   data = { selectionActive, multiSelectionActive, selectedCount, activeTool,
+ *   data = { selectionActive, multiSelectionActive, selectedCount, activeTool, rummaging, radialOpen,
  *            tools:ToolDef[], mruTools, layer, maxOthers, ltype, id, toyMenuActions }
  *   ltype is the sole selection's layer type ('drawing'|'toys'|'boun_pos'|null),
  *   id is its elId, and toyMenuActions is its App.getToyMenuActions() result —
@@ -236,7 +237,9 @@ export function closeMenu() {
  *   see noSelectionPillHTML.
  */
 export function pillHTML(data) {
+  if (data.radialOpen) return inputModeIndicatorHTML('Radial menu');
   if (data.multiSelectionActive) return multiSelectPillHTML(data);
+  if (data.selectionActive && data.rummaging) return inputModeIndicatorHTML('Rummage');
   if (data.selectionActive)      return singleSelectPillHTML(data);
   return noSelectionPillHTML(data);
 }
@@ -247,6 +250,14 @@ export function pillHTML(data) {
 function multiSelectPillHTML(data) {
   const n = data.selectedCount;
   return icoBtn(ICON_ACTIONS.trash, `Delete ${n}`, "UI.deleteSelected()", 'danger');
+}
+
+/**
+ * inputModeIndicatorHTML(label) -- PURE. The whole pill while an input mode
+ * (rummage mode, an open radial menu) has taken over: one inert label.
+ */
+function inputModeIndicatorHTML(label) {
+  return `<button class="input_mode_indicator" disabled>${label}</button>`;
 }
 
 /**
@@ -373,8 +384,13 @@ export function renderPill() {
   const pill = $('#pill');
   if (!pill) return;
   const ltype = UIData.selectionActive ? (App.getSelectedLtype?.() ?? null) : null;
-  pill.classList.toggle('toy-menu', ltype === 'toys');
+  const rummaging = UIData.selectionActive && (App.getRummageModeId?.() ?? null) !== null;
+  const radialOpen = UIData.radialOpen;
+  pill.classList.toggle('toy-menu', ltype === 'toys' && !rummaging && !radialOpen);
+  pill.classList.toggle('radial-open', radialOpen);
   pill.innerHTML = pillHTML({
+    rummaging,
+    radialOpen,
     selectionActive:      UIData.selectionActive,
     multiSelectionActive: UIData.multiSelectionActive,
     selectedCount:        UIData.selectedCount,
@@ -424,6 +440,10 @@ export function onToolChanged(toolName) {
     const def = App.getTool(toolName);
     toast(`${def?.label ?? toolName} tool`, 'info');
   }
+}
+// A mode change on the same selection (see App's _renderSelectionMode).
+export function onModeChanged() {
+  renderPill();
 }
 export function onSelectionChanged(selectedIds) {
   const ids    = selectedIds instanceof Set ? selectedIds : new Set(selectedIds ?? []);

@@ -142,6 +142,13 @@ html, body {
 }
 .remote-sel     { pointer-events: none; }
 .handle    { pointer-events: auto; }
+.rummageRing { pointer-events: none; }
+.rummageDim  { pointer-events: auto; }
+.rummageHatch { pointer-events: none; }
+/* A rummaged container's clone: its contained toys are what get pressed,
+ * not the faint snap-position markers painted over them. */
+#rummage-layer .tt_contents .toy { pointer-events: auto; }
+#rummage-layer [class*="tt_positions"] { pointer-events: none; }
 .handleHit { pointer-events: auto; }
 /* Corner handles get their cursor inline, per render — a handle is drawn
    turned with its shape, so the direction it drags along turns too and no
@@ -356,7 +363,8 @@ html, body {
   }
 }
 
-#pill.radial-open { visibility: hidden; pointer-events: none; }
+/* Presses on the indicator reach the canvas, which closes a standing menu. */
+#pill.radial-open { pointer-events: none; }
 
 #pill.toy-menu {
   flex-direction: column; align-items: center; gap: 3px;
@@ -389,6 +397,12 @@ html, body {
   }
   #pill.collapsed::after { opacity: 1; }
 }
+
+.input_mode_indicator {
+  height: 46px; padding: 0 20px; border: none; border-radius: 23px; background: transparent;
+  color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 500;
+}
+.input_mode_indicator:disabled { cursor: default; opacity: .7; }
 
 .toy-menu-row {
   background: var(--surface);

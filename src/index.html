@@ -33,6 +33,9 @@
     <!-- #selection_local is drawn only from this client's own state, so
          awareness updates never redraw it. -->
     <g id="selection_local" pointer-events="none"></g>
+    <!-- #rummage-layer holds the clone of a container being rummaged
+         (rummage.js), above the dim drawn in #selection_local. -->
+    <g id="rummage-layer"></g>
     <!-- #delight-layer is never touched by Overlay.render(), which removes
          anything from the overlay groups above that it didn't draw.
          The live bowstring gesture and its clones/sparks live here so a
@@ -231,6 +234,8 @@ document.querySelector('#canvas defs')
   .insertAdjacentHTML('beforeend', Defs.localActionFilterSVG);
 document.querySelector('#canvas defs')
   .insertAdjacentHTML('beforeend', Defs.glowFilterSVG);
+document.querySelector('#canvas defs')
+  .insertAdjacentHTML('beforeend', Defs.toyOutlineFilterSVG);
 document.querySelector('#canvas defs')
   .insertAdjacentHTML('beforeend', Defs.boundariesPositionsStylesheetSVG);
 

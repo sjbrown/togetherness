@@ -74,6 +74,7 @@ function makeApp(overrides = {}) {
     commitMultiMove:    () => {},
     cancelMultiMove:    () => {},
     getResizeModeId:    () => null,
+    getRummageModeId:   () => null,
     // Bowstring handle (layer_delight.js) — canvas.js offers every select-tool
     // pointerdown to it before ordinary hit-testing. Declining by default
     // keeps these tests exercising the normal select/move/resize paths.
@@ -1271,5 +1272,103 @@ describe('the pointer path handed to cancelMove', () => {
     stage().dispatchEvent(makePointerEvent('pointerup', { clientX: 100, clientY: 100 }))
     expect(app.cancelMove).toHaveBeenCalledTimes(1)
     expect(app.cancelMove.mock.calls[0][0] ?? null).toBeNull()
+  })
+})
+
+describe('rummage mode', () => {
+  const dim = () => addHandle({ 'data-handle': 'rummage-exit' })
+  // The container's clone in #rummage-layer, with one contained toy's ghost;
+  // presses land on an inner node, so routing has to look up through closest().
+  function ghostDom() {
+    const NS = 'http://www.w3.org/2000/svg'
+    const container = document.createElementNS(NS, 'g')
+    container.setAttribute('data-rummage-container', 'tray-1')
+    const plate = document.createElementNS(NS, 'rect')
+    const toy = document.createElementNS(NS, 'g')
+    toy.setAttribute('data-rummage-toy', 'die-1')
+    const face = document.createElementNS(NS, 'rect')
+    toy.appendChild(face)
+    container.append(plate, toy)
+    document.getElementById('canvas').appendChild(container)
+    return { plate, face }
+  }
+  function setup(overrides = {}) {
+    const calls = { cycled: [], selected: [], dragged: [], moved: [], pressed: [], drags: [], released: [] }
+    const app = makeApp({
+      getActiveLayer: () => 'toys',
+      getRummageModeId: () => 'tray-1',
+      getSelectedIds: () => ['tray-1'],
+      nextSelectionMode: (id) => calls.cycled.push(id),
+      select: (id) => calls.selected.push(id),
+      startDrag: (id) => calls.dragged.push(id),
+      commitMove: (...a) => calls.moved.push(a),
+      rummagePress: (id, x, y) => { calls.pressed.push([id, x, y]); return true },
+      rummageDrag: (x, y) => calls.drags.push([x, y]),
+      rummageRelease: (cancel) => calls.released.push(cancel),
+      ...overrides,
+    })
+    init(app, document.getElementById('canvas'))
+    setTool('select', {})
+    return { calls, stage: document.getElementById('stage') }
+  }
+  const tapOn = (stage, target, at = 100) => {
+    stage.dispatchEvent(makePointerEvent('pointerdown', { clientX: at, clientY: at, target }))
+    stage.dispatchEvent(makePointerEvent('pointerup',   { clientX: at, clientY: at }))
+  }
+  const dragOn = (stage, target) => {
+    stage.dispatchEvent(makePointerEvent('pointerdown', { clientX: 100, clientY: 100, target }))
+    stage.dispatchEvent(makePointerEvent('pointermove', { clientX: 130, clientY: 150 }))
+    stage.dispatchEvent(makePointerEvent('pointerup',   { clientX: 130, clientY: 150 }))
+  }
+
+  test('a tap on the dim outside the border leaves rummage mode', () => {
+    const { calls, stage } = setup()
+    tapOn(stage, dim())
+    expect(calls.cycled).toEqual(['tray-1'])
+    expect(calls.selected).toEqual([])
+  })
+
+  test('dragging on the dim pans instead and does not leave the mode', () => {
+    const { calls, stage } = setup()
+    dragOn(stage, dim())
+    expect(calls.cycled).toEqual([])
+  })
+
+  test("a tap on a visible part of the container's clone leaves rummage mode", () => {
+    const { calls, stage } = setup()
+    tapOn(stage, ghostDom().plate)
+    expect(calls.cycled).toEqual(['tray-1'])
+  })
+
+  test("a tap on a contained toy's ghost does not leave the mode", () => {
+    const { calls, stage } = setup()
+    tapOn(stage, ghostDom().face)
+    expect(calls.cycled).toEqual([])
+    expect(calls.pressed).toEqual([['die-1', 100, 100]])
+    expect(calls.released).toEqual([false])
+  })
+
+  test("dragging a contained toy's ghost follows the pointer and releases it", () => {
+    const { calls, stage } = setup()
+    dragOn(stage, ghostDom().face)
+    expect(calls.drags).toEqual([[130, 150]])
+    expect(calls.released).toEqual([false])
+    expect(calls.cycled).toEqual([])
+  })
+
+  test('a press on anything else inside the border does nothing', () => {
+    const { calls, stage } = setup()
+    tapOn(stage, makeHitEl('other', 'toys'))
+    expect(calls.cycled).toEqual([])
+    expect(calls.selected).toEqual([])
+    expect(calls.pressed).toEqual([])
+  })
+
+  test('the container cannot be dragged', () => {
+    const { calls, stage } = setup()
+    dragOn(stage, ghostDom().plate)
+    expect(calls.dragged).toEqual([])
+    expect(calls.moved).toEqual([])
+    expect(calls.cycled).toEqual([])
   })
 })

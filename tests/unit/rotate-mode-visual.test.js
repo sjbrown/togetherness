@@ -17,6 +17,7 @@ import {
   handleCursor,
   resizeCorners,
   setPivotPreview,
+  setRummageHot,
   startDragPlaceholder,
   updateLocalDragGhost,
   endDragPlaceholder,
@@ -570,5 +571,75 @@ describe('updateRotateGhost', () => {
     const ring = document.querySelector('#selection_local .selRing')
     expect(ring.getAttribute('transform')).toBe('rotate(45 200 150)')
     endResizeGhost('shape1')
+  })
+})
+
+describe("'sel-rummage' stitched border", () => {
+  const ring = () => document.querySelector('#selection_local .rummageRing')
+
+  test('two dashed strokes over one outline, no plain ring or handles, flat color without a player gradient', () => {
+    enter('sel-rummage')
+    const [uprights, bar] = ring().querySelectorAll('rect')
+    expect(uprights.getAttribute('stroke-dasharray')).toBe('2.5 12 2.5 18')
+    expect(uprights.getAttribute('stroke-width')).toBe('6.5')
+    expect(bar.getAttribute('stroke-dasharray')).toBe('12 23')
+    expect(bar.getAttribute('stroke-dashoffset')).toBe('-2.5')
+    expect(bar.getAttribute('stroke-width')).toBe('3')
+    for (const r of [uprights, bar]) {
+      expect(r.getAttribute('x')).toBe(String(BBOX.x - 5))
+      expect(r.getAttribute('width')).toBe(String(BBOX.width + 10))
+      expect(r.getAttribute('stroke')).toBe('#5a7ea8')
+    }
+    expect(document.querySelectorAll('#selection_local .selRing, #selection_local .handle')).toHaveLength(0)
+  })
+
+  test('everything outside the border is dimmed at 0.2, and the dim is the exit target', () => {
+    enter('sel-rummage')
+    const dim = ring().querySelector('.rummageDim')
+    expect(dim.getAttribute('fill-opacity')).toBe('0.2')
+    expect(dim.getAttribute('fill-rule')).toBe('evenodd')
+    expect(dim.getAttribute('data-handle')).toBe('rummage-exit')
+    // The hole is the border's own outline.
+    expect(dim.getAttribute('d')).toContain(`M ${BBOX.x - 5 + 10} ${BBOX.y - 5}`)
+    expect(dim.compareDocumentPosition(ring().querySelector('.rummageUprights')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('the dim carries a fine diagonal-line pattern that takes no pointer events', () => {
+    enter('sel-rummage')
+    const hatch = ring().querySelector('.rummageHatch')
+    expect(hatch.getAttribute('fill')).toBe('url(#rummage-hatch)')
+    expect(hatch.getAttribute('d')).toBe(ring().querySelector('.rummageDim').getAttribute('d'))
+    const pattern = ring().querySelector('pattern#rummage-hatch')
+    expect(pattern.getAttribute('patternTransform')).toBe('rotate(45)')
+    expect(pattern.getAttribute('width')).toBe('6')
+    expect(pattern.querySelector('line').getAttribute('stroke-width')).toBe('1')
+  })
+
+  test('the hatch lights up while a dragged toy is outside, and dims again after', () => {
+    enter('sel-rummage')
+    const hatch = () => ring().querySelector('.rummageHatch')
+    expect(hatch().getAttribute('opacity')).toBe('0.15')
+    setRummageHot(true)
+    expect(hatch().classList.contains('hot')).toBe(true)
+    expect(hatch().getAttribute('opacity')).toBe('0.45')
+    setRummageHot(false)
+    expect(hatch().getAttribute('opacity')).toBe('0.15')
+  })
+
+  test('lengths scale with the view so the stitching stays the same size on screen', () => {
+    boot({ scale: 2 })
+    enter('sel-rummage')
+    const [uprights, bar] = ring().querySelectorAll('rect')
+    expect(uprights.getAttribute('stroke-dasharray')).toBe('1.25 6 1.25 9')
+    expect(bar.getAttribute('stroke-dasharray')).toBe('6 11.5')
+    expect(bar.getAttribute('stroke-dashoffset')).toBe('-1.25')
+  })
+
+  test('turns with a rotated element, and leaving the mode clears it', () => {
+    boot({ rotation: 30 })
+    enter('sel-rummage')
+    expect(ring().closest('g[transform]').getAttribute('transform')).toBe('rotate(30 200 150)')
+    setSelectionMode('rect1', 'sel-rotate')
+    expect(ring()).toBeNull()
   })
 })

@@ -40,6 +40,7 @@ import * as Canvas                                from './canvas.js';
 import * as Overlay                               from './overlay.js';
 import * as Delight                               from './layer_delight.js';
 import * as Radial                                from './ui_radial.js';
+import * as Rummage                               from './rummage.js';
 import * as Attention                             from './layer_attention.js';
 import * as Events                                from './events.js';
 import { entityGradient }            from './entity_gradient.js';
@@ -201,6 +202,88 @@ function _toLocalPoint(id, px, py, rot = _rotationOf(id)) {
 function _renderSelectionMode() {
   const soleId = SelectionLocal.soleHeldId();
   Overlay.setSelectionMode(soleId, soleId ? SelectionLocal.activeMode().mode : null);
+  _syncRummage(App.getRummageModeId());
+  UI.onModeChanged();
+}
+
+// ── Rummage ──────────────────────────────────────────────────────────────
+// While a container is in rummage mode the person works on a clone of it in
+// #rummage-layer (rummage.js), and the real one is hidden by a stylesheet
+// scoped to its id, since the toys' own DOM is watched for changes and
+// shouldn't be marked up for a purely local state. Leaving the mode keeps
+// the result, as one gesture, whether by cycling out or by deselecting.
+// Escape throws it away, as does a change to the real container underneath
+// (a peer's undo, say), since the clone no longer shows what would be
+// committed.
+
+let _rummage = null;   // { id, state, observer } while rummaging
+
+function _syncRummage(id) {
+  if (_rummage && _rummage.id !== id) _commitRummage();
+  if (id && !_rummage) _beginRummage(id);
+}
+
+function _beginRummage(id) {
+  const realEl = _svgEl?.querySelector(`#toys-layer [data-id="${id}"]`);
+  const hostEl = _svgEl?.querySelector('#rummage-layer');
+  if (!realEl || !hostEl) return;
+  const state = Rummage.begin(realEl, hostEl);
+  if (!state) return;
+  const style = document.createElement('style');
+  style.id = 'rummage-hide';
+  style.textContent = `[data-id="${id}"] { visibility: hidden; }`;
+  document.head.appendChild(style);
+  const observer = new MutationObserver(() => {
+    if (_rummage?.id !== id) return;
+    UI.toast('Rummage cancelled: the container changed', 'warn');
+    App.cancelRummage();
+  });
+  observer.observe(realEl, { attributes: true, childList: true, subtree: true, characterData: true });
+  _rummage = { id, state, observer };
+}
+
+// Whether the dragged ghost's centre is past the rummage border. The border
+// is taken as the stitched ring's own rectangle; its rounded corners are
+// ignored.
+function _rummageOutside() {
+  const c = Rummage.dragCentre(_rummage.state);
+  const ring = _svgEl?.querySelector('#selection_local .rummageUprights')?.getBoundingClientRect();
+  if (!c || !ring) return false;
+  return c.x < ring.left || c.x > ring.right || c.y < ring.top || c.y > ring.bottom;
+}
+
+// Throws the clone away and shows the real container again.
+function _endRummage() {
+  if (!_rummage) return;
+  const { state, observer } = _rummage;
+  _rummage = null;
+  observer.disconnect();
+  Overlay.setRummageHot(false);
+  Rummage.end(state);
+  document.getElementById('rummage-hide')?.remove();
+}
+
+// Writes the clone's final state to the real container as one gesture, so
+// its contents change handler runs once, and toys left outside the border
+// end up on top of the toys layer.
+function _commitRummage() {
+  if (!_rummage) return;
+  const { id, state, observer } = _rummage;
+  observer.disconnect();
+  if (state.drag) Rummage.release(state, { cancel: true });
+  const p = Rummage.plan(state);
+  const layerEl = layerElOf('toys');
+  const realEl = layerEl?.querySelector(`[data-id="${id}"]`);
+  if (realEl) {
+    try {
+      Toys.runGesture(_ydoc, layerEl, () => {
+        Rummage.applyPlan(realEl, p, (toyId) => Toys.reparentEl(layerEl, toyId, null));
+      }, { gesture: 'rummage', authorId: App.user.id, tableId: _tableId });
+    } catch (err) {
+      UI.toast(`Could not finish rummage: ${err.message}`, 'warn');
+    }
+  }
+  _endRummage();
 }
 
 // Soft-lock tick — periodically evaluates computeTickActions() and applies
@@ -1518,8 +1601,44 @@ const App = {
     if (Selection.shape(SelectionLocal.state()) !== 'single' || !SelectionLocal.isHeld(id)) return;
     const { domEl, layer } = _layerFor(id);
     const mode = layer?.nextSelectMode?.(domEl, SelectionLocal.activeMode()?.mode ?? null) ?? null;
+    if (_rummage?.id === id) _commitRummage();
     SelectionLocal.apply(Selection.enterMode(SelectionLocal.state(), id, mode));
   },
+
+  /**
+   * Leave rummage mode without keeping anything done in it. False when not
+   * rummaging.
+   */
+  cancelRummage: () => {
+    if (!_rummage) return false;
+    const { id } = _rummage;
+    Canvas.cancelGesture();
+    _endRummage();
+    if (SelectionLocal.activeMode()?.id === id) {
+      SelectionLocal.apply(Selection.enterMode(SelectionLocal.state(), id, _defaultModeFor(id)));
+    }
+    return true;
+  },
+
+  // A press on contained toy id's ghost; false if it can't be dragged.
+  rummagePress: (id, cx, cy) => !!_rummage && Rummage.press(_rummage.state, id, cx, cy),
+
+  // The dragged ghost follows the pointer; the hatch lights up while its
+  // centre is past the border.
+  rummageDrag: (cx, cy) => {
+    if (!_rummage) return;
+    Rummage.drag(_rummage.state, cx, cy);
+    Overlay.setRummageHot(_rummageOutside());
+  },
+
+  rummageRelease: (cancel = false) => {
+    if (!_rummage) return;
+    Rummage.release(_rummage.state, { outside: !cancel && _rummageOutside(), cancel });
+    Overlay.setRummageHot(false);
+  },
+
+  // The id of the sole selection while it is in rummage mode, else null.
+  getRummageModeId: () => (SelectionLocal.activeMode()?.mode === 'sel-rummage') ? SelectionLocal.activeMode().id : null,
 
   // True only once id has been cycled into a mode with actual drag
   // handles -- sel-move/sel-action have none, so this isn't just "is

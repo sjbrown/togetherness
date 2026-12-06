@@ -31,6 +31,10 @@
  *                    every rendering path below.
  *   'sel-action'   — local selection ring + the action affordance square
  *                    (kebab/asterisk glyph, bowstring handle's resting state)
+ *   'sel-rummage'  — a stitched border of "H" shapes in the player's gradient,
+ *                    in place of the ring: two dashed strokes over one outline,
+ *                    with everything outside it dimmed. The dim is a
+ *                    [data-handle="rummage-exit"] target for canvas.js.
  *
  * SelectionModeShared entries are all mode 'remote': a dashed border and
  * the peer's name label.
@@ -61,8 +65,8 @@
  *
  * Add-cursor system:
  *   While a non-'select' tool is active, tracks the pointer with a small
- *   crosshair (in the placing player's colour) plus a dim clone preview of
- *   what's about to be placed. Local: drawn immediately, offline-safe, same
+ *   crosshair (in the placing player's colour) plus a white outline of
+ *   what's about to be placed, centred on the pointer. Local: drawn immediately, offline-safe, same
  *   rationale as the drag ghost. Remote: driven by awareness's `cursor`
  *   field.
  */
@@ -75,7 +79,7 @@ import {
   pivotRayOpacities,
 } from './layer_drawing.js';
 import { normalizeAngle, resolveRotation as elementRotation, rotationTransform } from './geometry.js';
-import { LOCAL_ACTION_FILTER_ID } from './defs.js';
+import { LOCAL_ACTION_FILTER_ID, TOY_OUTLINE_FILTER_ID } from './defs.js';
 import { getBowstringState, chargeOpacityFor, chargeRadiusFor, bowstringOrigin, ACTION_SQUARE_SIDE } from './layer_delight.js';
 import { drawAsteriskGlyph, drawCrosshairGlyph, drawRotateGlyph, drawPivotGlyph } from './icons.js';
 
@@ -88,7 +92,38 @@ const PIVOT_SIZE = 9;     // px in canvas-space — the pivot handle's ray reach
 
 const SELECTION_MODES = new Set([
   'sel-move', 'sel-resize', 'sel-resize-r', 'sel-rotate', 'sel-rotate-pivot', 'sel-action',
+  'sel-rummage',
 ]);
+
+// Rummage border: stroke A's dashes are each H's two uprights, stroke B's
+// dash is the bar between them. Both are laid on one outline, B shifted by
+// one upright so it starts where the first upright ends. Lengths are screen
+// px; the renderer divides by view scale as the selection ring does.
+const RUMMAGE_UPRIGHT = 2.5;
+const RUMMAGE_BAR     = 12;
+const RUMMAGE_GAP     = 18;
+const RUMMAGE_PAD     = 5;
+const RUMMAGE_RADIUS  = 10;
+const RUMMAGE_UPRIGHT_HEIGHT = 6.5;
+const RUMMAGE_BAR_THICKNESS  = 3;
+const RUMMAGE_DIM_OPACITY    = 0.2;
+const RUMMAGE_DIM_REACH      = 1e6;
+const RUMMAGE_HATCH_SPACING  = 6;    // screen px between lines
+const RUMMAGE_HATCH_WIDTH    = 1;
+const RUMMAGE_HATCH_OPACITY  = 0.15;
+const RUMMAGE_HATCH_HOT_OPACITY = 0.45;   // while a dragged toy's centre is past the border
+const RUMMAGE_HATCH_ID       = 'rummage-hatch';
+
+// Everything except the rounded-rect hole `r` (an outline's x/y/width/
+// height/rx), as one even-odd path: a canvas-sized square with the hole cut out.
+function rummageDimPath(r) {
+  const R = RUMMAGE_DIM_REACH, { x, y, width: w, height: h, rx } = r;
+  return `M ${-R} ${-R} H ${R} V ${R} H ${-R} Z ` +
+    `M ${x + rx} ${y} h ${w - 2 * rx} a ${rx} ${rx} 0 0 1 ${rx} ${rx} v ${h - 2 * rx} ` +
+    `a ${rx} ${rx} 0 0 1 ${-rx} ${rx} h ${-(w - 2 * rx)} a ${rx} ${rx} 0 0 1 ${-rx} ${-rx} ` +
+    `v ${-(h - 2 * rx)} a ${rx} ${rx} 0 0 1 ${rx} ${-rx} Z`;
+}
+
 
 /**
  * The four resize corner points for a geo rect (already padded out to the
@@ -246,6 +281,15 @@ export function setSelectionMode(elId, mode) {
     const entry = SelectionModeLocal.get(elId);
     if (entry && entry.mode === 'local') SelectionModeLocal.set(elId, { ...entry, mode });
   }
+  renderSelectionLocal();
+}
+
+// Whether the rummage hatch is lit, for a toy being dragged out past the
+// border.
+let _rummageHot = false;
+export function setRummageHot(on) {
+  if (_rummageHot === !!on) return;
+  _rummageHot = !!on;
   renderSelectionLocal();
 }
 
@@ -700,6 +744,9 @@ function renderSelectionLocal() {
         renderLocalRotateSelection(geo, entry, scale, rot, parent);
         renderPivotHandle(elId, geo, scale, parent);
         break;
+      case 'sel-rummage':
+        renderLocalRummage(geo, entry, scale, parent);
+        break;
       case 'sel-action':
         renderLocalSelection(geo, entry, scale, parent);
         if (App.hasToyActions(elId)) renderActionAffordance(bowstringOrigin(geo, rot), scale, 'bowstring', layer, `bowstring:${elId}`);
@@ -1009,6 +1056,74 @@ function renderLocalSelection(geo, entry, scale, parent) {
 
 }
 
+// The diagonal-line tile laid over the dim, sized in screen px like the rest
+// of the border.
+function rummageHatchDefs(scale) {
+  const size = RUMMAGE_HATCH_SPACING / scale;
+  const pattern = el('pattern', {
+    id: RUMMAGE_HATCH_ID, width: size, height: size,
+    patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)',
+  });
+  pattern.appendChild(el('line', {
+    x1: 0, y1: 0, x2: 0, y2: size,
+    stroke: 'var(--text)',
+    'stroke-width': RUMMAGE_HATCH_WIDTH / scale,
+  }));
+  const defs = el('defs', {});
+  defs.appendChild(pattern);
+  return defs;
+}
+
+function renderLocalRummage(geo, entry, scale, parent) {
+  const { x, y, width, height } = geo;
+  const stroke = _localGradUrl() ?? entry.color ?? 'var(--info)';
+  const u = RUMMAGE_UPRIGHT / scale;
+  const bar = RUMMAGE_BAR / scale;
+  const gap = RUMMAGE_GAP / scale;
+  const pad = RUMMAGE_PAD / scale;
+  const outline = {
+    x:      x - pad,
+    y:      y - pad,
+    width:  width  + pad * 2,
+    height: height + pad * 2,
+    rx:     RUMMAGE_RADIUS,
+    fill:   'none',
+    stroke,
+    'stroke-linecap': 'butt',
+  };
+  const g = el('g', { class: 'rummageRing' });
+  g.appendChild(el('path', {
+    class:          'rummageDim',
+    d:              rummageDimPath(outline),
+    fill:           '#000',
+    'fill-opacity': RUMMAGE_DIM_OPACITY,
+    'fill-rule':    'evenodd',
+    'data-handle':  'rummage-exit',
+  }));
+  g.insertBefore(rummageHatchDefs(scale), g.firstChild);
+  g.appendChild(el('path', {
+    class:  _rummageHot ? 'rummageHatch hot' : 'rummageHatch',
+    d:      rummageDimPath(outline),
+    fill:   `url(#${RUMMAGE_HATCH_ID})`,
+    'fill-rule': 'evenodd',
+    opacity: _rummageHot ? RUMMAGE_HATCH_HOT_OPACITY : RUMMAGE_HATCH_OPACITY,
+  }));
+  g.appendChild(el('rect', {
+    ...outline,
+    class:              'rummageUprights',
+    'stroke-width':     RUMMAGE_UPRIGHT_HEIGHT / scale,
+    'stroke-dasharray': `${u} ${bar} ${u} ${gap}`,
+  }));
+  g.appendChild(el('rect', {
+    ...outline,
+    class:               'rummageBar',
+    'stroke-width':      RUMMAGE_BAR_THICKNESS / scale,
+    'stroke-dasharray':  `${bar} ${2 * u + gap}`,
+    'stroke-dashoffset': -u,
+  }));
+  parent.appendChild(g);
+}
+
 function renderLocalResizeSelection(geo, entry, scale, rot, parent) {
   const { x, y, width, height } = geo;
   const stroke = (entry.grad ? (_localGradUrl() ?? entry.color ?? 'var(--info)') : (entry.color ?? 'var(--info)'));
@@ -1302,9 +1417,6 @@ function renderDropTargetHover(geo, scale, layerEl) {
 // ── Add-cursor (awareness crosshair + placement preview) ─────────────────────
 // See "Add-cursor system" in the file header.
 const ADD_CURSOR_ARM           = 12; // crosshair half-length, canvas-space units
-const ADD_CURSOR_GAP           = 8;  // gap between crosshair and preview clone
-const ADD_CURSOR_CLONE_SIZE    = 32; // per spec: the clone's host <svg> is 32x32
-const ADD_CURSOR_CLONE_OPACITY = 0.25;
 
 // Cache of parsed preview templates, keyed by tool name — avoids re-parsing
 // the icon markup string on every pointermove. Only successful builds are
@@ -1324,11 +1436,16 @@ function _addCursorPreviewTemplate(toolName) {
   const src = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
   if (!src || src.nodeName !== 'svg') return null;
 
+  // The toy's own size, as placed; viewBox dims for an icon without one.
+  const vb = src.getAttribute('viewBox')?.split(/[\s,]+/).map(Number);
+  const width  = parseFloat(src.getAttribute('width'))  || vb?.[2] || 24;
+  const height = parseFloat(src.getAttribute('height')) || vb?.[3] || 24;
   const template = el('svg', {
-    width:   ADD_CURSOR_CLONE_SIZE,
-    height:  ADD_CURSOR_CLONE_SIZE,
-    viewBox: src.getAttribute('viewBox')
-      || `0 0 ${src.getAttribute('width') || 24} ${src.getAttribute('height') || 24}`,
+    width,
+    height,
+    x:       -width / 2,
+    y:       -height / 2,
+    viewBox: src.getAttribute('viewBox') || `0 0 ${width} ${height}`,
     class:   'addCursorClone',
   });
   // Scripts are stripped — this is a decorative preview, not a live toy
@@ -1343,44 +1460,36 @@ function _addCursorPreviewTemplate(toolName) {
 }
 
 // What the local player's tool would place, with its current options
-// (App.toolPreview), scaled to fit ADD_CURSOR_CLONE_SIZE and centred where
-// the untinted template's box would be. Null for a tool with no preview.
+// (App.toolPreview), at full size and centred on the origin. Null for a
+// tool with no preview.
 function _localPreviewClone(tool) {
   const preview = App.toolPreview(tool);
-  const svg = preview?.firstElementChild;
-  const size = Math.max(parseFloat(svg?.getAttribute('width')) || 0, parseFloat(svg?.getAttribute('height')) || 0);
-  if (!size) return null;
-  const wrap = el('g', {
-    class:     'addCursorClone',
-    opacity:   ADD_CURSOR_CLONE_OPACITY,
-    transform: `translate(${ADD_CURSOR_ARM + ADD_CURSOR_GAP + ADD_CURSOR_CLONE_SIZE / 2} 0) scale(${ADD_CURSOR_CLONE_SIZE / size})`,
-  });
+  if (!preview) return null;
+  const wrap = el('g', { class: 'addCursorClone' });
   wrap.appendChild(preview);
   return wrap;
 }
 
-// Builds one add-cursor group: a crosshair at the local origin, plus (if a
-// preview is available) the clone positioned to its right: the local
-// player's own preview when local, else the tool's untinted template.
-// Position on the canvas is left to the caller (a transform on the
-// returned group).
+// Builds one add-cursor group: (if a preview is available) the clone's
+// outline centred on the local origin, then a crosshair over it. The clone
+// is the local player's own preview when local, else the tool's untinted
+// template. The outline filter sits on a wrapper outside the toy's own
+// viewBox, so its stroke width is in canvas units. Position on the canvas
+// is left to the caller (a transform on the returned group).
 function _buildAddCursorGroup(tool, color, local = false) {
   const groupEl = el('g', { class: 'add-cursor' });
-  drawCrosshairGlyph(0, 0, ADD_CURSOR_ARM, groupEl, color);
+  const outlineEl = el('g', { filter: `url(#${TOY_OUTLINE_FILTER_ID})` });
   const localClone = local ? _localPreviewClone(tool) : null;
   if (localClone) {
-    groupEl.appendChild(localClone);
-    return groupEl;
+    outlineEl.appendChild(localClone);
+  } else {
+    const template = _addCursorPreviewTemplate(tool);
+    if (template) {
+      outlineEl.appendChild(template.cloneNode(true));
+    }
   }
-  const template = _addCursorPreviewTemplate(tool);
-  if (template) {
-    const cloneEl = template.cloneNode(true);
-    cloneEl.style.color = color; // tints any currentColor-stroked icon paths
-    cloneEl.setAttribute('x', ADD_CURSOR_ARM + ADD_CURSOR_GAP);
-    cloneEl.setAttribute('y', -ADD_CURSOR_CLONE_SIZE / 2);
-    cloneEl.setAttribute('opacity', ADD_CURSOR_CLONE_OPACITY);
-    groupEl.appendChild(cloneEl);
-  }
+  if (outlineEl.firstChild) groupEl.appendChild(outlineEl);
+  drawCrosshairGlyph(0, 0, ADD_CURSOR_ARM, groupEl, color);
   return groupEl;
 }
 
