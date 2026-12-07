@@ -18,6 +18,7 @@ is written somewhere.
 | `drag` | `{ elId, bboxX, bboxY }` during a single-element drag, else `null` | `App.startDrag` / `move` / `commitMove` / `cancelMove` | overlay.js → `#awareness` (a peer's drag ghost) |
 | `multidrag` | `{ elIds, offsets: [{ bboxX, bboxY }] }` during a group drag, else `null` | `App.startMultiDrag` / `moveMulti` / `commitMultiMove` / `cancelMultiMove` | overlay.js → `#awareness` (a peer's drag ghosts) |
 | `bowstring` | `{ elId, pull }` while pulling an action square (`pull` in screen px), else `null` | layer_delight.js via `App.broadcastBowstring` | overlay.js → `#awareness` (a peer's charge) |
+| `ping` | `{ x, y }` canvas point of a double-click, cleared after 1.5s, else `null` | `App.broadcastPing` (from canvas.js) | overlay.js → `#awareness` (a peer's double-click marker) |
 | `attention` | `{ trail, clicks, last, scale }` in attention mode, else `null` | layer_attention.js | layer_attention.js → `#attention-layer` |
 | `attnOrigin` | `[x, y, t, s, end?]`, or `null`; outlives the mode | layer_attention.js | layer_attention.js → `#attention-layer` |
 | `attnDismiss` | `[[userId, t], …]`: peers' origins this player dismissed | layer_attention.js | layer_attention.js (honours a dismissal of its own origin) |

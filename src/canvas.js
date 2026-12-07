@@ -747,6 +747,9 @@ function onPointerUp(e) {
         if (ToolMode._tapCount === 2 && ToolMode.tool === 'select') {
           const [first, second] = ToolMode._tapHits;
           if (first === second) {
+            const last = ToolMode._tapPts[ToolMode._tapPts.length - 1];
+            const p = toCanvas(last.x, last.y);
+            App.broadcastPing(p.x, p.y);
             if (first) {
               App.objectDoubleClick(first);
             } else {

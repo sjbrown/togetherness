@@ -209,6 +209,14 @@ let _requests = new Map();
 let _remoteBowstrings = new Map();
 let _remoteChargeRafId = null;
 
+// Remote double-click markers — clientId -> { x, y, gradId, color }.
+// Rebuilt from awareness on each syncFromAwareness() call; the sender
+// clears its `ping` field, which is what takes a marker down.
+const _remotePings = new Map();
+const PING_R       = 15;
+const PING_DOT_R   = 5;
+const PING_STROKE  = 3;
+
 let App               = null;
 let _selectionLocalEl = null;   // #selection_local <g>
 let _selectionSharedEl = null;  // #selection_shared <g>
@@ -319,6 +327,7 @@ export function syncFromAwareness(awarenessStates, myClientId) {
 
   _remoteDrags.clear();
   _remoteAddCursors.clear();
+  _remotePings.clear();
 
   const nextRemoteBowstrings = new Map();
 
@@ -371,6 +380,11 @@ export function syncFromAwareness(awarenessStates, myClientId) {
           gradId,
         });
       });
+    }
+
+    // Remote double-click marker
+    if (typeof state?.ping?.x === 'number' && typeof state.ping.y === 'number') {
+      _remotePings.set(clientId, { x: state.ping.x, y: state.ping.y, gradId, color });
     }
 
     // Remote add-cursor — peer is hovering/placing with a non-'select'
@@ -860,6 +874,7 @@ function renderAwareness() {
   }
 
   renderRemoteBowstringCharges(scale, layer);
+  renderRemotePings(layer);
   renderRemoteAddCursors(layer);
 
   reconcile(_awarenessEl, next);
@@ -1515,6 +1530,19 @@ function renderRemoteAddCursors(layerEl) {
     groupEl.setAttribute('transform', `translate(${cursor.x}, ${cursor.y})`);
     groupEl.setAttribute('data-key', `cursor:${clientId}`);
     layerEl.appendChild(groupEl);
+  }
+}
+
+// A dot inside a ring, in the peer's gradient, where they double-clicked.
+function renderRemotePings(layerEl) {
+  for (const [clientId, ping] of _remotePings) {
+    const paint = ping.gradId ? `url(#${ping.gradId})` : ping.color;
+    const g = el('g', { class: 'remote-ping', 'data-key': `ping:${clientId}`, 'pointer-events': 'none' });
+    g.appendChild(el('circle', { cx: ping.x, cy: ping.y, r: PING_DOT_R, fill: paint }));
+    g.appendChild(el('circle', {
+      cx: ping.x, cy: ping.y, r: PING_R, fill: 'none', stroke: paint, 'stroke-width': PING_STROKE,
+    }));
+    layerEl.appendChild(g);
   }
 }
 
