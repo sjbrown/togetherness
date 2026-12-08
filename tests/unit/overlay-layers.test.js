@@ -23,6 +23,10 @@ import {
   init as overlayInit,
 } from '../../src/overlay.js'
 import { chargeRadiusFor } from '../../src/layer_delight.js'
+
+// My own bowstring gesture, as layer_delight.js reports it; null when idle.
+let myCharge = null
+vi.mock('../../src/layer_delight.js', async (orig) => ({ ...await orig(), getBowstringState: () => myCharge?.() ?? null }))
 import { stopAll } from '../../src/frames.js'
 
 const BBOX = { x: 10, y: 10, width: 50, height: 50 }
@@ -128,7 +132,7 @@ describe('overlay layers', () => {
   })
 })
 
-describe('a peer\'s bowstring charge', () => {
+describe('bowstring charges', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'performance'] })
     const toy = document.createElementNS('http://www.w3.org/2000/svg', 'g')
@@ -178,6 +182,19 @@ describe('a peer\'s bowstring charge', () => {
     vi.advanceTimersByTime(600)
     charge('die-9', 100)
     expect(+clone().getAttribute('opacity')).toBe(0)
+  })
+
+  test('mine repaints #selection_local every frame while held, then stops', () => {
+    const t0 = performance.now()
+    myCharge = () => ({ elId: 'die-1', pull: 100, heldMs: performance.now() - t0 })
+    render()
+    const mine = () => selectionLocal().querySelector('[data-key="charge-clone:die-1"]')
+    vi.advanceTimersByTime(250)
+    expect(+mine().getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    myCharge = null
+    vi.advanceTimersByTime(20)
+    expect(mine()).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   test('goes when the peer lets go', () => {

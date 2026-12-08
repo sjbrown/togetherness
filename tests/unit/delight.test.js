@@ -234,9 +234,15 @@ describe('the live gesture', () => {
     expect(handle().getAttribute('transform')).not.toBe(turned)
 
     endBowstring({ pointerId: 1 })
-    const renders = App.requestOverlayRender.mock.calls.length
     vi.advanceTimersByTime(2000)
     expect(handle()).toBeNull()
-    expect(App.requestOverlayRender.mock.calls.length - renders).toBeLessThanOrEqual(1)
+  })
+
+  it('asks for an overlay render as the gesture starts and ends, not every frame', () => {
+    startBowstring('die-1', { pointerId: 1, clientX: 0, clientY: 0 })
+    vi.advanceTimersByTime(500)
+    expect(App.requestOverlayRender).toHaveBeenCalledTimes(1)
+    endBowstring({ pointerId: 1 })
+    expect(App.requestOverlayRender).toHaveBeenCalledTimes(2)
   })
 })

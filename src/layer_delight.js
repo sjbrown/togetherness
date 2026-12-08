@@ -189,8 +189,8 @@ export function init(appBus, svgElement) {
  *            rest of the pull physics are)
  *   t      — pull normalized to 0..1 against MAX_PULL
  *   heldMs — ms since pointerdown. Note this advances with NO pointer
- *            event at all, which is why the rAF loop has to drive renders
- *            (see spinStep) rather than pointermove alone.
+ *            event at all, which is why overlay.js repaints the charge
+ *            every frame rather than on pointermove alone.
  */
 export function getBowstringState() {
   if (!_active) return null;
@@ -277,6 +277,7 @@ export function startBowstring(elId, e, stageEl) {
   // Announce immediately, before any movement, so peers start their fade at
   // the same moment the local one starts rather than on first pointermove.
   broadcastCharge(true);
+  App.requestOverlayRender();
   animate(spinStep);
   return true;
 }
@@ -391,13 +392,6 @@ function spinStep(now) {
   const dist = Math.hypot(current.x - origin.x, current.y - origin.y) * scale;
   _active.angle = (_active.angle + spinSpeedFor(dist) * dt) % 360;
   applyHandleTransform();
-
-  // Drive the overlay's charge indicator from here rather than from
-  // pointermove: heldMs keeps advancing while the pointer holds perfectly
-  // still, and a press-and-hold with no movement fires no events at all.
-  // This loop's lifetime is exactly the hold's, so it can't leak a
-  // permanent render loop.
-  App.requestOverlayRender();
   return true;
 }
 

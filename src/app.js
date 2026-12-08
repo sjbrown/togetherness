@@ -1708,9 +1708,8 @@ const App = {
   },
 
   /**
-   * Repaint the overlay. Called from layer_delight.js's rAF loop so the
-   * bowstring charge indicators keep advancing while the pointer holds still
-   * (heldMs changes with no pointer event to hang a repaint off).
+   * Repaint the overlay. Called by layer_delight.js as a bowstring gesture
+   * starts and ends; #selection_local repaints the charge itself in between.
    */
   requestOverlayRender: () => Overlay.render(),
 

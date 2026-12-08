@@ -683,16 +683,17 @@ export function setDropTargetHover(containerElId) {
 
 // ── Render ────────────────────────────────────────────────────────────────────
 export function render() {
-  renderSelectionLocal();
+  paintNow(renderSelectionLocal);
   _selectionSharedKey = null;
   renderSelectionShared();
   paintNow(renderAwareness);
 }
 
 // #selection_local: everything drawn from this client's own state. Awareness
-// ticks never reach here, so its nodes are rebuilt only on local or doc change.
+// ticks never reach here, so its nodes are rebuilt only on local or doc
+// change, and every frame while my bowstring charge is live.
 function renderSelectionLocal() {
-  if (!_selectionLocalEl) return;
+  if (!_selectionLocalEl) return false;
   // Collected rather than appended, then reconciled into the live layer, so
   // a node that is still wanted keeps its identity (see reconcile()).
   const next = [];
@@ -784,6 +785,7 @@ function renderSelectionLocal() {
   if (_localAddCursor) layer.appendChild(_localAddCursor.groupEl);
 
   reconcile(_selectionLocalEl, next);
+  return !!local;
 }
 
 // What #selection_shared was last drawn from. Awareness ticks that change
@@ -880,9 +882,8 @@ function renderAwareness(now) {
 // ── Bowstring charge indicators ──────────────────────────────────────────────
 // Read (never written) from layer_delight.js's live gesture state. Pull-based
 // on purpose: the charge is redrawn every frame, so it reads from a source that
-// outlives any one render. layer_delight.js's rAF loop calls
-// App.requestOverlayRender() to keep this ticking even when the pointer isn't
-// moving.
+// outlives any one render. #selection_local paints itself every frame while
+// the gesture is live, so it ticks even when the pointer isn't moving.
 //
 // Nothing here is persisted: pull and heldMs describe how someone is
 // manipulating a toy right now, not what the toy is, so they stay out of
