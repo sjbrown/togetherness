@@ -23,6 +23,7 @@ import {
   init as overlayInit,
 } from '../../src/overlay.js'
 import { chargeRadiusFor } from '../../src/layer_delight.js'
+import { stopAll } from '../../src/frames.js'
 
 const BBOX = { x: 10, y: 10, width: 50, height: 50 }
 let geo = {} // per-test bbox overrides
@@ -135,11 +136,7 @@ describe('a peer\'s bowstring charge', () => {
     toy.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
     document.getElementById('canvas').appendChild(toy)
   })
-  afterEach(() => {
-    syncFromAwareness(new Map(), 1)
-    vi.advanceTimersByTime(100)
-    vi.useRealTimers()
-  })
+  afterEach(() => { stopAll(); vi.useRealTimers() })
 
   const charge = (elId, pull) => syncFromAwareness(new Map([[2, { user: PEER, bowstring: { elId, pull } }]]), 1)
   const clone = () => awareness().querySelector('[data-key="charge-clone:peer-2"]')
@@ -152,6 +149,13 @@ describe('a peer\'s bowstring charge', () => {
     expect(+clone().getAttribute('opacity')).toBeCloseTo(0.5, 1)
     vi.advanceTimersByTime(500)
     expect(+clone().getAttribute('opacity')).toBe(1)
+  })
+
+  test('stops repainting once the fade is done, though the charge goes on', () => {
+    charge('die-1', 100)
+    vi.advanceTimersByTime(600)
+    expect(clone()).not.toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   test('a continuing charge keeps its fade and its nodes as the pull changes', () => {

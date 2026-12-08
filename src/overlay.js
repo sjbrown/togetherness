@@ -82,6 +82,7 @@ import { normalizeAngle, resolveRotation as elementRotation, rotationTransform }
 import { LOCAL_ACTION_FILTER_ID, TOY_OUTLINE_FILTER_ID } from './defs.js';
 import { getBowstringState, chargeOpacityFor, chargeRadiusFor, bowstringOrigin, ACTION_SQUARE_SIDE } from './layer_delight.js';
 import { drawAsteriskGlyph, drawCrosshairGlyph, drawRotateGlyph, drawPivotGlyph } from './icons.js';
+import { paintNow, createSeen } from './frames.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HANDLE_SIZE = 12;  // px in canvas-space
@@ -201,13 +202,13 @@ let _localAddCursor = null;
 // rather than another mutually-exclusive `kind`.
 let _requests = new Map();
 
-// Remote bowstring charges, keyed by clientId. Rebuilt from awareness on
-// each syncFromAwareness() call, but firstSeenAt is CARRIED OVER for a
-// client that was already charging — that timestamp is what times the
-// fade-in locally, so resetting it every sync would restart the fade on
-// every awareness packet and it would never finish.
-let _remoteBowstrings = new Map();
-let _remoteChargeRafId = null;
+// Remote bowstring charges — clientId -> { elId, pull, gradId, seenAt }.
+// Rebuilt from awareness on each syncFromAwareness() call.
+const _remoteBowstrings = new Map();
+
+// When this client first saw each timed thing on #awareness, so a peer's
+// effect is timed on this client's clock and survives every rebuild.
+const _seen = createSeen();
 
 // Remote double-click markers — clientId -> { x, y, gradId, color }.
 // Rebuilt from awareness on each syncFromAwareness() call; the sender
@@ -328,8 +329,7 @@ export function syncFromAwareness(awarenessStates, myClientId) {
   _remoteDrags.clear();
   _remoteAddCursors.clear();
   _remotePings.clear();
-
-  const nextRemoteBowstrings = new Map();
+  _remoteBowstrings.clear();
 
   awarenessStates.forEach((state, clientId) => {
     if (clientId === myClientId) return;
@@ -355,15 +355,11 @@ export function syncFromAwareness(awarenessStates, myClientId) {
 
     // Remote bowstring charge
     if (state?.bowstring?.elId) {
-      const prev = _remoteBowstrings.get(clientId);
-      nextRemoteBowstrings.set(clientId, {
-        elId:  state.bowstring.elId,
-        pull:  state.bowstring.pull ?? 0,
+      _remoteBowstrings.set(clientId, {
+        elId:   state.bowstring.elId,
+        pull:   state.bowstring.pull ?? 0,
         gradId,
-        // Same peer, same continuing gesture → keep the original start time.
-        firstSeenAt: (prev && prev.elId === state.bowstring.elId)
-          ? prev.firstSeenAt
-          : performance.now(),
+        seenAt: _seen.at(`charge:${clientId}:${state.bowstring.elId}`),
       });
     }
 
@@ -398,10 +394,9 @@ export function syncFromAwareness(awarenessStates, myClientId) {
       });
     }
   });
-  _remoteBowstrings = nextRemoteBowstrings;
+  _seen.prune();
   renderSelectionShared();
-  renderAwareness();
-  _pumpRemoteCharge();
+  paintNow(renderAwareness);
 }
 
 /**
@@ -691,7 +686,7 @@ export function render() {
   renderSelectionLocal();
   _selectionSharedKey = null;
   renderSelectionShared();
-  renderAwareness();
+  paintNow(renderAwareness);
 }
 
 // #selection_local: everything drawn from this client's own state. Awareness
@@ -835,9 +830,10 @@ function renderSelectionShared() {
   reconcile(_selectionSharedEl, next);
 }
 
-// #awareness: peers' movement. Rebuilt on every awareness tick.
-function renderAwareness() {
-  if (!_awarenessEl) return;
+// #awareness: peers' movement. Rebuilt on every awareness tick, and by
+// frames.js's loop for as long as it returns true.
+function renderAwareness(now) {
+  if (!_awarenessEl) return false;
   const next = [];
   const layer = { appendChild: (node) => (next.push(node), node) };
 
@@ -873,11 +869,12 @@ function renderAwareness() {
     );
   }
 
-  renderRemoteBowstringCharges(scale, layer);
+  const fading = renderRemoteBowstringCharges(now, scale, layer);
   renderRemotePings(layer);
   renderRemoteAddCursors(layer);
 
   reconcile(_awarenessEl, next);
+  return fading;
 }
 
 // ── Bowstring charge indicators ──────────────────────────────────────────────
@@ -893,30 +890,15 @@ function renderAwareness() {
 
 // Peers' charges are drawn like the local one (see renderSelectionLocal), in
 // their own colour, with the fade timed from when this client first saw the
-// charge rather than from the sender's clock.
-function renderRemoteBowstringCharges(scale, layerEl) {
-  const now = performance.now();
+// charge rather than from the sender's clock. True while any is fading in.
+function renderRemoteBowstringCharges(now, scale, layerEl) {
+  let fading = false;
   for (const [clientId, bs] of _remoteBowstrings) {
-    drawCharge(bs.elId, bs.pull, now - bs.firstSeenAt, `url(#${bs.gradId})`, scale, layerEl, `peer-${clientId}`);
+    const heldMs = now - bs.seenAt;
+    fading ||= chargeOpacityFor(heldMs) < 1;
+    drawCharge(bs.elId, bs.pull, heldMs, `url(#${bs.gradId})`, scale, layerEl, `peer-${clientId}`);
   }
-}
-
-/**
- * While any peer is charging, keep repainting: their heldMs advances with
- * no awareness traffic at all (the sender stays quiet when the pointer
- * holds still), so nothing else would drive the fade forward. Self-cancels
- * as soon as the last remote charge clears.
- */
-function _pumpRemoteCharge() {
-  if (_remoteChargeRafId !== null) return;
-  if (_remoteBowstrings.size === 0) return;
-  const step = () => {
-    _remoteChargeRafId = null;
-    if (_remoteBowstrings.size === 0) return;
-    renderAwareness();
-    _remoteChargeRafId = requestAnimationFrame(step);
-  };
-  _remoteChargeRafId = requestAnimationFrame(step);
+  return fading;
 }
 
 // `key` names this charge's nodes for reconcile(): one charge per key.

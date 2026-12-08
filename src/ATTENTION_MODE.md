@@ -222,8 +222,8 @@ age of an entry with sender timestamp t, at local time now:
 
 `age(last)` is how long since the peer's last input as best this client can
 tell, without skew, and is what the receiver-side idle check in §2.4 uses.
-The anchor is per peer and survives `syncFromAwareness` rebuilds, as the
-bowstring's `firstSeenAt` does.
+The anchor is per peer and survives every rebuild. `makeAnchor` and
+`anchoredAge` are in frames.js.
 
 The origin's spin uses `age(attnOrigin.t)` and `age(attnOrigin.end)` from the
 same anchor. Once it has coasted to rest the origin is static and needs no
@@ -310,8 +310,8 @@ to `ORIGIN_R`.
   r0 = max(hypot(vx - x, vy - y) * s, ORIGIN_R * ORIGIN_INTRO_SCALE)   // sender px
   ```
 
-  over `ORIGIN_RX_INTRO_MS`, timed from local receipt (recorded per peer, like
-  the bowstring's `firstSeenAt`). The centre never moves; only the radius
+  over `ORIGIN_RX_INTRO_MS`, timed from local receipt (recorded per peer, as
+  overlay.js times a peer's bowstring charge). The centre never moves; only the radius
   depends on the receiver. At its first frame the dashed rim passes through
   the middle of the receiver's screen, then sweeps in onto the origin, so a
   receiver looking elsewhere sees it cross their view in the direction of the
