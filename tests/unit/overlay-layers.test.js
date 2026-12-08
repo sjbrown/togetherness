@@ -22,6 +22,7 @@ import {
   render,
   init as overlayInit,
 } from '../../src/overlay.js'
+import { chargeRadiusFor } from '../../src/layer_delight.js'
 
 const BBOX = { x: 10, y: 10, width: 50, height: 50 }
 let geo = {} // per-test bbox overrides
@@ -123,6 +124,63 @@ describe('overlay layers', () => {
     expect(selectionLocal().querySelector('.selRing')).toBe(myRing)
     expect(selectionShared().querySelector('.remote-sel')).toBe(peerRing)
     expect(awareness().querySelector('[data-key="drag-ghost:die-4"]')).toBe(ghost)
+  })
+})
+
+describe('a peer\'s bowstring charge', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'performance'] })
+    const toy = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    toy.setAttribute('data-id', 'die-1')
+    toy.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+    document.getElementById('canvas').appendChild(toy)
+  })
+  afterEach(() => {
+    syncFromAwareness(new Map(), 1)
+    vi.advanceTimersByTime(100)
+    vi.useRealTimers()
+  })
+
+  const charge = (elId, pull) => syncFromAwareness(new Map([[2, { user: PEER, bowstring: { elId, pull } }]]), 1)
+  const clone = () => awareness().querySelector('[data-key="charge-clone:peer-2"]')
+  const ring = () => awareness().querySelector('[data-key="charge-ring:peer-2"]')
+
+  test('fades its clone in from first sight with no further awareness traffic, then holds', () => {
+    charge('die-1', 100)
+    expect(+clone().getAttribute('opacity')).toBe(0)
+    vi.advanceTimersByTime(250)
+    expect(+clone().getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    vi.advanceTimersByTime(500)
+    expect(+clone().getAttribute('opacity')).toBe(1)
+  })
+
+  test('a continuing charge keeps its fade and its nodes as the pull changes', () => {
+    charge('die-1', 100)
+    vi.advanceTimersByTime(250)
+    const c = clone(), r = ring()
+    charge('die-1', 300)
+    expect(clone()).toBe(c)
+    expect(ring()).toBe(r)
+    expect(+c.getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    expect(+r.getAttribute('r')).toBe(chargeRadiusFor(300))
+  })
+
+  test('a charge on another element starts its own fade', () => {
+    geo['die-9'] = BBOX
+    const toy = document.querySelector('[data-id="die-1"]').cloneNode(true)
+    toy.setAttribute('data-id', 'die-9')
+    document.getElementById('canvas').appendChild(toy)
+    charge('die-1', 100)
+    vi.advanceTimersByTime(600)
+    charge('die-9', 100)
+    expect(+clone().getAttribute('opacity')).toBe(0)
+  })
+
+  test('goes when the peer lets go', () => {
+    charge('die-1', 100)
+    syncFromAwareness(new Map([[2, { user: PEER, bowstring: null }]]), 1)
+    expect(clone()).toBeNull()
+    expect(ring()).toBeNull()
   })
 })
 
