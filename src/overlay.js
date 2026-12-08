@@ -202,19 +202,13 @@ let _localAddCursor = null;
 // rather than another mutually-exclusive `kind`.
 let _requests = new Map();
 
-// Remote bowstring charges — clientId -> { elId, pull, gradId, seenAt }.
-// Rebuilt from awareness on each syncFromAwareness() call.
-const _remoteBowstrings = new Map();
-
-// When this client first saw each timed thing on #awareness, so a peer's
-// effect is timed on this client's clock and survives every rebuild.
+// Remote bowstring charges and double-click markers, keyed by clientId and
+// rebuilt on each syncFromAwareness() call. Each is timed on this client's
+// clock from when it first saw it (_seen): a charge's clone fades in, and a
+// ping is drawn for PING_MS, after which its sender clears it too.
+const _remoteBowstrings = new Map();   // { elId, pull, gradId, seenAt }
+const _remotePings = new Map();        // { x, y, gradId, color, seenAt }
 const _seen = createSeen();
-
-// Remote double-click markers — clientId -> { x, y, gradId, color, seenAt }.
-// Rebuilt from awareness on each syncFromAwareness() call. Each is drawn
-// for PING_MS from when this client first saw it; the sender clears its
-// field after the same time.
-const _remotePings = new Map();
 export const PING_MS = 1500;
 const PING_R       = 15;
 const PING_DOT_R   = 5;
@@ -696,7 +690,7 @@ export function render() {
 // ticks never reach here, so its nodes are rebuilt only on local or doc
 // change, and every frame while my bowstring charge is live.
 function renderSelectionLocal() {
-  if (!_selectionLocalEl) return false;
+  if (!_selectionLocalEl) return;
   // Collected rather than appended, then reconciled into the live layer, so
   // a node that is still wanted keeps its identity (see reconcile()).
   const next = [];
@@ -796,10 +790,10 @@ function renderSelectionLocal() {
 // clears it to force a redraw.
 let _selectionSharedKey = null;
 
-// Each open request's age when it was first drawn, `${elId}:${ts}` → ms.
+// When each open request was first drawn, on the wall clock its ts is on.
 // Its ring's animation-delay comes from this and never changes, so a redraw
 // leaves the running CSS animation alone (see renderRequestedIndicator).
-let _requestAges = new Map();
+const _requestSeen = createSeen(() => Date.now());
 
 // #selection_shared: peers' claims and every open request. Reconciled like
 // #selection_local, so a ring that is still wanted keeps its node.
@@ -821,16 +815,13 @@ function renderSelectionShared() {
   // ── Requested/contested indicator — independent of the selection modes ──
   // Drawn regardless of who (if anyone) currently holds the element from
   // this client's point of view.
-  const ages = new Map();
   for (const [elId, req] of _requests) {
-    const ageKey = `${elId}:${req.ts}`;
-    const age = _requestAges.get(ageKey) ?? Math.max(0, Date.now() - req.ts);
-    ages.set(ageKey, age);
+    const age = Math.max(0, _requestSeen.at(`${elId}:${req.ts}`) - req.ts);
     const geo = App.getBBox(elId);
     if (!geo) continue;
     renderRequestedIndicator(geo, scale, App.getRotation?.(elId) ?? null, elId, req, age, layer);
   }
-  _requestAges = ages;
+  _requestSeen.prune();
 
   reconcile(_selectionSharedEl, next);
 }
@@ -838,7 +829,7 @@ function renderSelectionShared() {
 // #awareness: peers' movement. Rebuilt on every awareness tick, and by
 // frames.js's loop for as long as it returns true.
 function renderAwareness(now) {
-  if (!_awarenessEl) return false;
+  if (!_awarenessEl) return;
   const next = [];
   const layer = { appendChild: (node) => (next.push(node), node) };
 

@@ -4,6 +4,7 @@
  * The shared animation loop, peer-clock anchors, and first-seen times.
  */
 
+// @vitest-environment jsdom
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { animate, paintNow, stopAll, makeAnchor, anchoredAge, createSeen } from '../../src/frames.js'
 
