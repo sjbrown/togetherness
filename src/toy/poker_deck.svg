@@ -63,6 +63,8 @@ var poker_deck = {
 
   initialize: function(elem, options = {}) {
     if (options.show_count !== undefined) poker_deck.set_show_count(elem, !!options.show_count)
+    if (options.show_deck_id !== undefined) poker_deck.set_show_deck_id(elem, !!options.show_deck_id)
+    poker_deck._write_deck_id(elem)
     if (options.start_shuffled) poker_deck._shuffle(elem)
   },
 
@@ -77,15 +79,42 @@ var poker_deck = {
     else      summary.setAttribute('display', 'none')
   },
 
+  show_deck_id: function(elem) {
+    return elem.querySelector('.deck_id_label')?.getAttribute('display') !== 'none'
+  },
+
+  set_show_deck_id: function(elem, show) {
+    const label = elem.querySelector('.deck_id_label')
+    if (!label) return
+    if (show) label.removeAttribute('display')
+    else      label.setAttribute('display', 'none')
+  },
+
+  // The label shows the deck's own data-id, the same id its dealt cards
+  // carry in data-home-deck. A clone gets a new data-id, so this runs on
+  // every initialize as well as on contents changes.
+  _write_deck_id: function(elem) {
+    const tspan = elem.querySelector('.tspan_deck_id')
+    const id = elem.getAttribute('data-id') ?? ''
+    if (tspan && tspan.textContent !== id) tspan.textContent = id
+  },
+
   editableFields: function(elem) {
     return {
-      values: { show_count: poker_deck.show_count(elem) },
-      types:  { show_count: { kind: 'bool', show: ['edit'] } },
+      values: {
+        show_count: poker_deck.show_count(elem),
+        show_deck_id: poker_deck.show_deck_id(elem),
+      },
+      types: {
+        show_count: { kind: 'bool', show: ['edit'] },
+        show_deck_id: { kind: 'bool', show: ['edit'] },
+      },
     }
   },
 
   applyEdit: function(elem, editData) {
     if (editData.show_count !== undefined) poker_deck.set_show_count(elem, !!editData.show_count)
+    if (editData.show_deck_id !== undefined) poker_deck.set_show_deck_id(elem, !!editData.show_deck_id)
   },
 
   contents_change_handler: function(elem) {
@@ -93,6 +122,7 @@ var poker_deck = {
     poker_deck._arrange_all(elem)
     const tspan = elem.querySelector('.tspan_count')
     if (tspan) tspan.textContent = String(poker_deck._cards(elem).length)
+    poker_deck._write_deck_id(elem)
     poker_deck._fit(elem)
   },
 
@@ -942,6 +972,22 @@ var poker_deck = {
          font-size:14px;line-height:1.25;font-family:sans-serif;
          text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1"
          ><tspan class="tspan_count">52</tspan></text>
+    </g>
+  </g>
+  <g class="deck_id_label">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <rect
+         class="rect_deck_id_label"
+         x="1" y="131" width="70" height="16" rx="8" ry="8"
+         fill="#ffffff" />
+      <text
+         class="text_deck_id_label"
+         x="5"
+         y="142"
+         style="font-style:normal;font-variant:normal;font-weight:normal;
+         font-size:8px;line-height:1.25;font-family:monospace;
+         text-anchor:start;fill:#000000;fill-opacity:1"
+         ><tspan class="tspan_deck_id"></tspan></text>
     </g>
   </g>
 </svg>
