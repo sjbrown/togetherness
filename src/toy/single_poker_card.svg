@@ -171,11 +171,13 @@ var single_poker_card = {
     return { x: x + w / 2, y: y + h / 2 }
   },
 
-  // The deck this card came from, if it is on the table.
+  // A deck on the table with this card's deck id. Deck ids need not be
+  // unique; with several, the first in document order.
   home_deck: function(elem) {
     const deckId = elem.getAttribute('data-home-deck')
     if (!deckId) return null
-    return elem.closest('#toys-layer')?.querySelector(`[data-id="${deckId}"]`)
+    const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-deck-id]') ?? []
+    return [...decks].find(deck => deck.getAttribute('data-deck-id') === deckId) ?? null
   },
 
   // Offered while the card's own deck is on the table.

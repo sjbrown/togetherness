@@ -86,7 +86,8 @@ async function table() {
   activateLayerToyScripts(ydoc, layerEl)
   await new Promise(r => setTimeout(r, 0))
   deleteEl(layerEl, 'seed')
-  decks.forEach(el => runInitializers(el, 'poker_deck'))
+  // Each deck's deck id is its data-id, so the two decks are told apart.
+  decks.forEach(el => runInitializers(el, 'poker_deck', { deck_id: el.getAttribute('data-id') }))
   return { ydoc, layerEl, place }
 }
 
@@ -403,8 +404,18 @@ describe('poker_deck: deck_summary count', () => {
   })
 })
 
-describe('poker_deck: deck id label', () => {
+describe('poker_deck: deck id', () => {
   const labelOf = (el) => el.querySelector('.deck_id_label .tspan_deck_id').textContent
+  const labelText = (el) => el.querySelector('.text_deck_id_label')
+  // Off the toys layer, so these are not stocked.
+  const maker = (t) => {
+    const scratch = document.createElementNS(SVG_NS, 'g')
+    return (id, opts, color = '#fa2020') => {
+      const el = addToyEl(t.ydoc, scratch, { id, toyType: 'poker_deck', x: 0, y: 0, color }, DECK_SVG)
+      runInitializers(el, 'poker_deck', opts)
+      return el
+    }
+  }
 
   test('sits on the left, level with the count', async () => {
     const { layerEl } = await table()
@@ -417,31 +428,104 @@ describe('poker_deck: deck id label', () => {
       .toBeLessThan(Number(circle.getAttribute('cx')) - Number(circle.getAttribute('r')))
   })
 
-  test("shows the deck's own data-id, the one its dealt cards carry", async () => {
-    const t = await table()
-    expect(labelOf(findEl(t.layerEl, 'deck1'))).toBe('deck1')
-    expect(labelOf(findEl(t.layerEl, 'deck2'))).toBe('deck2')
-    draw(t, 'deck1')
-    expect(onTable(t.layerEl)[0].getAttribute('data-home-deck')).toBe(labelOf(findEl(t.layerEl, 'deck1')))
+  test('the deck_id init arg goes into data-deck-id and the label, trimmed', async () => {
+    const make = maker(await table())
+    const deck = make('deck3', { deck_id: '  Bob’s deck ' })
+    expect(deck.getAttribute('data-deck-id')).toBe('Bob’s deck')
+    expect(labelOf(deck)).toBe('Bob’s deck')
   })
 
-  test('a cloned deck shows its own new id', async () => {
+  test('without one, the deck is named after its colour', async () => {
+    const make = maker(await table())
+    expect(make('a', {}, '#fa2020').getAttribute('data-deck-id')).toBe('red deck')
+    expect(make('b', { deck_id: '' }, '#27dfff').getAttribute('data-deck-id')).toBe('cyan deck')
+    expect(make('c', { color: '#E0004F' }, '#000000').getAttribute('data-deck-id')).toBe('dark pink deck')
+    expect(make('d', { deck_id: '   ' }, '#cfcfcf').getAttribute('data-deck-id')).toBe('silver deck')
+  })
+
+  test('a colour not on the list is named by its hex', async () => {
+    const make = maker(await table())
+    const deck = make('a', {}, '#FAFA91')
+    expect(deck.getAttribute('data-deck-id')).toBe('fafa91 deck')
+    expect(labelOf(deck)).toBe('fafa91 deck')
+  })
+
+  test('every colour in the list has its own name', async () => {
+    await table()
+    const names = Object.values(globalThis.poker_deck.COLOR_NAMES)
+    expect(new Set(names).size).toBe(names.length)
+  })
+
+  test("dealt cards carry the deck id, not the deck's data-id", async () => {
+    const t = await table()
+    editEl(findEl(t.layerEl, 'deck1'), { deck_id: 'blue backs' })
+    draw(t, 'deck1')
+    expect(onTable(t.layerEl)[0].getAttribute('data-home-deck')).toBe('blue backs')
+  })
+
+  test('a cloned deck keeps the deck id it was copied with, even after a recolour', async () => {
     const t = await table()
     const deck = findEl(t.layerEl, 'deck1')
+    editEl(deck, { color: '#27dfff' })
     const { id } = cloneToyAt(t.ydoc, t.layerEl, deck, deck, { authorId: AUTHOR, tableId: TABLE })
-    expect(id).not.toBe('deck1')
-    expect(labelOf(t.layerEl.querySelector(`[data-id="${id}"]`))).toBe(id)
-    expect(labelOf(deck)).toBe('deck1')
+    const copy = t.layerEl.querySelector(`[data-id="${id}"]`)
+    expect(copy.getAttribute('data-deck-id')).toBe('deck1')
+    expect(labelOf(copy)).toBe('deck1')
+    expect(deck.getAttribute('data-deck-id')).toBe('deck1')
   })
 
-  test('show_deck_id: false from the tool option hides it; omitted shows it', async () => {
+  test('decks may share a deck id; a card returns to the first one', async () => {
     const t = await table()
-    const scratch = document.createElementNS(SVG_NS, 'g')
-    const make = (id, opts) => {
-      const el = addToyEl(t.ydoc, scratch, { id, toyType: 'poker_deck', x: 0, y: 0, color: '#fa2020' }, DECK_SVG)
-      runInitializers(el, 'poker_deck', opts)
-      return el
-    }
+    editEl(findEl(t.layerEl, 'deck2'), { deck_id: 'deck1' })
+    draw(t, 'deck2')
+    giveBack(t, onTable(t.layerEl)[0])
+    expect(inDeck(t.layerEl, 'deck1')).toHaveLength(53)
+    expect(inDeck(t.layerEl, 'deck2')).toHaveLength(51)
+  })
+
+  test('the Edit panel shows and changes it; blank renames it after the colour', async () => {
+    const { layerEl } = await table()
+    const deck = findEl(layerEl, 'deck1')
+    const schema = getTtStateSchema(deck)
+    expect(schema.deck_id).toBe('deck1')
+    expect(schema.types.deck_id).toMatchObject({ kind: 'string', show: ['edit'] })
+    expect(schema.types.deck_id.readonly).toBeFalsy()
+
+    editEl(deck, { deck_id: 'green backs' })
+    expect(deck.getAttribute('data-deck-id')).toBe('green backs')
+    expect(labelOf(deck)).toBe('green backs')
+    editEl(deck, { deck_id: '' })
+    expect(deck.getAttribute('data-deck-id')).toBe('red deck')
+  })
+
+  test('a long id is squeezed to fit the pill; a short one is left alone', async () => {
+    const { layerEl } = await table()
+    const deck = findEl(layerEl, 'deck1')
+    const max = String(globalThis.poker_deck.LABEL_MAX)
+    expect(labelText(deck).hasAttribute('textLength')).toBe(false)
+
+    editEl(deck, { deck_id: 'Bob’s Tuesday night poker deck' })
+    expect(labelText(deck).getAttribute('textLength')).toBe(max)
+    expect(labelText(deck).getAttribute('lengthAdjust')).toBe('spacingAndGlyphs')
+
+    editEl(deck, { deck_id: 'red deck' })
+    expect(labelText(deck).hasAttribute('textLength')).toBe(false)
+    expect(labelText(deck).hasAttribute('lengthAdjust')).toBe(false)
+  })
+
+  test('the label fits exactly LABEL_MAX worth of characters before squeezing', async () => {
+    const { layerEl } = await table()
+    const deck = findEl(layerEl, 'deck1')
+    const { LABEL_MAX, LABEL_ADVANCE } = globalThis.poker_deck
+    const fits = Math.floor(LABEL_MAX / LABEL_ADVANCE)
+    editEl(deck, { deck_id: 'x'.repeat(fits) })
+    expect(labelText(deck).hasAttribute('textLength')).toBe(false)
+    editEl(deck, { deck_id: 'x'.repeat(fits + 1) })
+    expect(labelText(deck).hasAttribute('textLength')).toBe(true)
+  })
+
+  test('show_deck_id: false from the tool option hides the label; omitted shows it', async () => {
+    const make = maker(await table())
     const hidden = make('deck3', { show_deck_id: false })
     const shown = make('deck4', {})
     expect(hidden.querySelector('.deck_id_label').getAttribute('display')).toBe('none')
@@ -449,20 +533,19 @@ describe('poker_deck: deck id label', () => {
     expect(hidden.querySelector('.deck_summary').hasAttribute('display')).toBe(false)
   })
 
-  test('the Tools panel offers show_deck_id (default on) and passes it through as an init arg', () => {
+  test('the Tools panel offers deck_id (blank) and show_deck_id (on), and passes them through', () => {
     const def = TOOLS.find(t => t.toyType === 'poker_deck')
-    expect(def.defaults.show_deck_id).toBe(true)
+    expect(def.defaults).toMatchObject({ deck_id: '', show_deck_id: true })
+    expect(def.options.find(o => o.key === 'deck_id')).toMatchObject({ kind: 'string', show: ['add'] })
     expect(def.options.find(o => o.key === 'show_deck_id')).toMatchObject({ kind: 'bool', show: ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', show_deck_id: false }, '#000').show_deck_id).toBe(false)
+    const args = toolInitArgs(def, { fill: '#fff', deck_id: 'mine', show_deck_id: false }, '#000')
+    expect(args).toMatchObject({ deck_id: 'mine', show_deck_id: false })
   })
 
-  test('the Edit panel toggles it independently of the count', async () => {
+  test('the Edit panel toggles the label independently of the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    const schema = getTtStateSchema(deck)
-    expect(schema.show_deck_id).toBe(true)
-    expect(schema.types.show_deck_id).toMatchObject({ kind: 'bool', show: ['edit'] })
-
+    expect(getTtStateSchema(deck).types.show_deck_id).toMatchObject({ kind: 'bool', show: ['edit'] })
     editEl(deck, { show_deck_id: false })
     expect(getTtStateSchema(deck)).toMatchObject({ show_deck_id: false, show_count: true })
     editEl(deck, { show_deck_id: true })
