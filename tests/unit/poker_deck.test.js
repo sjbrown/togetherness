@@ -470,6 +470,23 @@ describe('poker_deck: deck id label', () => {
   })
 })
 
+describe('single_poker_card: deck id in the Edit panel', () => {
+  test("a dealt card shows its home deck's id, read-only", async () => {
+    const t = await table()
+    draw(t, 'deck1')
+    const schema = getTtStateSchema(onTable(t.layerEl)[0])
+    expect(schema.deck).toBe('deck1')
+    expect(schema.types.deck).toMatchObject({ kind: 'string', readonly: true, show: ['edit'] })
+  })
+
+  test('a card from no deck has no deck field', async () => {
+    const t = await table()
+    const schema = getTtStateSchema(loose(t.place, 'c1', 2, 5))
+    expect(schema).not.toHaveProperty('deck')
+    expect(schema.types).not.toHaveProperty('deck')
+  })
+})
+
 describe('single_poker_card: Return to deck', () => {
   test('is offered only to a drawn card whose own deck is on the table', async () => {
     const t = await table()

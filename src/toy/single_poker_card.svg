@@ -221,11 +221,13 @@ var single_poker_card = {
   editableFields: function(elem) {
     const suit = Number(elem.dataset.suit) || 1
     const rank = Number(elem.dataset.rank) || 1
+    const deck = elem.getAttribute('data-home-deck')
     return {
-      values: { suit, rank },
+      values: { suit, rank, ...(deck ? { deck } : {}) },
       types: {
         suit: { kind: 'number', min: 1, max: 4,  step: 1, show: ['edit'] },
         rank: { kind: 'number', min: 1, max: 13, step: 1, show: ['edit'] },
+        ...(deck ? { deck: { kind: 'string', label: 'deck id', readonly: true, show: ['edit'] } } : {}),
       },
     }
   },
