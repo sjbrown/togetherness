@@ -201,6 +201,19 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
     div.remove()
   })
 
+  test('a readonly string field shows its value in the Edit panel and never commits', () => {
+    const element = {
+      ltype: 'toys', id: 'card1', label: 'Card', deck: 'tt-t-v1-abcde',
+      types: { deck: { kind: 'string', readonly: true, show: ['edit'] } },
+    }
+    const div = document.createElement('div')
+    div.innerHTML = editBody({ element })
+    const input = div.querySelector('input[type="text"]')
+    expect(input.value).toBe('tt-t-v1-abcde')
+    expect(input.readOnly).toBe(true)
+    expect(input.hasAttribute('onchange')).toBe(false)
+  })
+
   test('an edit-mode <range-ticked>: range-changed previews (no commitEdit), range-committed calls the ordinary App.commitEdit(id, editData)', () => {
     // The whole point of previewEdit (see app.js) is that App.commitEdit —
     // which synchronously rebuilds #panelBody via UI.refreshFromDoc() —
