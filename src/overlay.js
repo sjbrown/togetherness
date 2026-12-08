@@ -210,10 +210,12 @@ const _remoteBowstrings = new Map();
 // effect is timed on this client's clock and survives every rebuild.
 const _seen = createSeen();
 
-// Remote double-click markers — clientId -> { x, y, gradId, color }.
-// Rebuilt from awareness on each syncFromAwareness() call; the sender
-// clears its `ping` field, which is what takes a marker down.
+// Remote double-click markers — clientId -> { x, y, gradId, color, seenAt }.
+// Rebuilt from awareness on each syncFromAwareness() call. Each is drawn
+// for PING_MS from when this client first saw it; the sender clears its
+// field after the same time.
 const _remotePings = new Map();
+export const PING_MS = 1500;
 const PING_R       = 15;
 const PING_DOT_R   = 5;
 const PING_STROKE  = 3;
@@ -380,7 +382,8 @@ export function syncFromAwareness(awarenessStates, myClientId) {
 
     // Remote double-click marker
     if (typeof state?.ping?.x === 'number' && typeof state.ping.y === 'number') {
-      _remotePings.set(clientId, { x: state.ping.x, y: state.ping.y, gradId, color });
+      const { x, y } = state.ping;
+      _remotePings.set(clientId, { x, y, gradId, color, seenAt: _seen.at(`ping:${clientId}:${x},${y}`) });
     }
 
     // Remote add-cursor — peer is hovering/placing with a non-'select'
@@ -872,11 +875,11 @@ function renderAwareness(now) {
   }
 
   const fading = renderRemoteBowstringCharges(now, scale, layer);
-  renderRemotePings(layer);
+  const pingsUntil = renderRemotePings(now, layer);
   renderRemoteAddCursors(layer);
 
   reconcile(_awarenessEl, next);
-  return fading;
+  return fading || pingsUntil;
 }
 
 // ── Bowstring charge indicators ──────────────────────────────────────────────
@@ -1517,8 +1520,13 @@ function renderRemoteAddCursors(layerEl) {
 }
 
 // A dot inside a ring, in the peer's gradient, where they double-clicked.
-function renderRemotePings(layerEl) {
+// Returns when the next one expires.
+function renderRemotePings(now, layerEl) {
+  let until;
   for (const [clientId, ping] of _remotePings) {
+    const end = ping.seenAt + PING_MS;
+    if (now >= end) continue;
+    until = Math.min(until ?? end, end);
     const paint = ping.gradId ? `url(#${ping.gradId})` : ping.color;
     const g = el('g', { class: 'remote-ping', 'data-key': `ping:${clientId}`, 'pointer-events': 'none' });
     g.appendChild(el('circle', { cx: ping.x, cy: ping.y, r: PING_DOT_R, fill: paint }));
@@ -1527,6 +1535,7 @@ function renderRemotePings(layerEl) {
     }));
     layerEl.appendChild(g);
   }
+  return until;
 }
 
 /**

@@ -20,6 +20,7 @@ import {
   setDropTargetHover,
   syncFromAwareness,
   render,
+  PING_MS,
   init as overlayInit,
 } from '../../src/overlay.js'
 import { chargeRadiusFor } from '../../src/layer_delight.js'
@@ -208,7 +209,10 @@ describe('bowstring charges', () => {
 // #selection_shared is reconciled too, and an open request keeps the
 // animation-delay it was first drawn with, so its CSS animation runs on.
 describe('a peer\'s double-click ping', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'setTimeout', 'clearTimeout', 'performance'] }))
+  afterEach(() => { stopAll(); vi.useRealTimers() })
   const ping = () => awareness().querySelector('.remote-ping')
+  const pingAt = (x, y) => syncFromAwareness(new Map([[2, { user: PEER, ping: { x, y } }]]), 1)
 
   test('draws a dot and an r=15 ring in the peer\'s gradient on #awareness while its field is set', () => {
     syncFromAwareness(new Map([[2, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
@@ -230,6 +234,24 @@ describe('a peer\'s double-click ping', () => {
     syncFromAwareness(new Map([[2, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
     syncFromAwareness(new Map([[2, { user: PEER, ping: null }]]), 1)
     expect(ping()).toBeNull()
+  })
+
+  test('goes PING_MS after this client first saw it, though the peer never clears it', () => {
+    pingAt(30, 40)
+    vi.advanceTimersByTime(PING_MS - 100)
+    pingAt(30, 40)                       // re-sent unchanged: still the same ping
+    expect(ping()).not.toBeNull()
+    vi.advanceTimersByTime(150)
+    expect(ping()).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('a ping somewhere new starts its own time', () => {
+    pingAt(30, 40)
+    vi.advanceTimersByTime(PING_MS - 100)
+    pingAt(90, 40)
+    vi.advanceTimersByTime(150)
+    expect(ping().querySelector('circle').getAttribute('cx')).toBe('90')
   })
 
   test('my own ping is not drawn there', () => {
