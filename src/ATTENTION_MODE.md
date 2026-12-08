@@ -497,15 +497,14 @@ same constraints apply to it:
   gesture has its own `#delight-layer`.
 
 Every animated value in §5 is therefore a pure function of `age()`, computed
-in JS at draw time. layer_attention.js runs its own `requestAnimationFrame`
-pump while any live attention, intro, coast or fade-out is visible, and stops
-it when none is, as `_pumpRemoteCharge` does for the bowstring charge. It also
-renders once on every awareness change. This survives any number of
+in JS at draw time. layer_attention.js paints through frames.js's shared
+loop while any live attention, intro, coast or fade-out is visible, and lets
+it stop when none is. It also renders once on every awareness change. This survives any number of
 rebuilds, and the formulas are unit-testable as plain math.
 
 Expired origins come to rest within `EXIT_MS` and are static from then on.
 One can sit on the table for an entire session, and a spinning one would keep
-the pump running every frame for as long as it stayed.
+the loop running every frame for as long as it stayed.
 
 If the click ripple looks less smooth than a CSS version would, the fallback
 is CSS keyframes with `animation-delay: -<age>ms` on each rebuilt node, which
@@ -591,16 +590,15 @@ layer_attention.js owns the feature. In file order:
 1. **Tunables**: the §7 table as one exported object.
 2. **Formulas**: pure functions of their arguments and the tunables (§5),
    with unit tests. The only part a tuning page needs.
-3. **Time**: `age()` and the per-peer anchor (§4).
-4. **Sender**: the local player's attention state machine (§2, §3). It
+3. **Sender**: the local player's attention state machine (§2, §3). It
    produces the three awareness fields and is driven by an injected clock and
    write function, so it is testable without a browser.
-5. **Receiver**: the model of every peer's attention built from awareness
-   states: anchors, intros, presumed ends, dismissals, fades (§2.4, §2.5,
-   §3.1).
-6. **Render**: draws sender and receiver models into `#attention-layer`.
-7. **Wiring**: `init()`, the rAF pump, and the handful of entry points other
-   modules call.
+4. **Receiver**: the model of every peer's attention built from awareness
+   states: anchors (frames.js's `makeAnchor`, §4), intros, presumed ends,
+   dismissals, fades (§2.4, §2.5, §3.1).
+5. **Render**: draws sender and receiver models into `#attention-layer`.
+6. **Wiring**: `init()`, its painter for frames.js's loop, and the handful
+   of entry points other modules call.
 
 Outside it, the feature touches:
 
