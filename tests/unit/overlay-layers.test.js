@@ -39,6 +39,7 @@ const awareness       = () => document.getElementById('awareness')
 const selectionLocal  = () => document.getElementById('selection_local')
 
 beforeEach(() => {
+  vi.useFakeTimers()
   document.body.innerHTML = `
     <svg id="canvas">
       <defs></defs>
@@ -58,6 +59,7 @@ beforeEach(() => {
   }, document.getElementById('canvas'), { id: 'me' })
   syncFromAwareness(new Map(), 1)
 })
+afterEach(() => { stopAll(); vi.useRealTimers() })
 
 const held = (elId) => ({ [elId]: { ts: 0, holding: true } })
 
@@ -135,13 +137,13 @@ describe('overlay layers', () => {
 
 describe('bowstring charges', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'performance'] })
-    const toy = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-    toy.setAttribute('data-id', 'die-1')
-    toy.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
-    document.getElementById('canvas').appendChild(toy)
+    for (const id of ['die-1', 'die-9']) {
+      const toy = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+      toy.setAttribute('data-id', id)
+      toy.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+      document.getElementById('canvas').appendChild(toy)
+    }
   })
-  afterEach(() => { stopAll(); vi.useRealTimers() })
 
   const charge = (elId, pull) => syncFromAwareness(new Map([[2, { user: PEER, bowstring: { elId, pull } }]]), 1)
   const clone = () => awareness().querySelector('[data-key="charge-clone:peer-2"]')
@@ -175,10 +177,6 @@ describe('bowstring charges', () => {
   })
 
   test('a charge on another element starts its own fade', () => {
-    geo['die-9'] = BBOX
-    const toy = document.querySelector('[data-id="die-1"]').cloneNode(true)
-    toy.setAttribute('data-id', 'die-9')
-    document.getElementById('canvas').appendChild(toy)
     charge('die-1', 100)
     vi.advanceTimersByTime(600)
     charge('die-9', 100)
@@ -209,8 +207,6 @@ describe('bowstring charges', () => {
 // #selection_shared is reconciled too, and an open request keeps the
 // animation-delay it was first drawn with, so its CSS animation runs on.
 describe('a peer\'s double-click ping', () => {
-  beforeEach(() => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'setTimeout', 'clearTimeout', 'performance'] }))
-  afterEach(() => { stopAll(); vi.useRealTimers() })
   const ping = () => awareness().querySelector('.remote-ping')
   const pingAt = (x, y) => syncFromAwareness(new Map([[2, { user: PEER, ping: { x, y } }]]), 1)
 
@@ -262,8 +258,7 @@ describe('a peer\'s double-click ping', () => {
 
 describe('#selection_shared keeps its nodes across renders', () => {
   const NOW = 1_700_000_000_000
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => vi.useRealTimers())
+  beforeEach(() => vi.setSystemTime(NOW))
 
   const CASS = { id: 'cass', gradient: { c1: '#00aa00' } }
   const bidTick = (bidTs = NOW - 1000) => syncFromAwareness(new Map([

@@ -236,13 +236,7 @@ describe('the live gesture', () => {
     endBowstring({ pointerId: 1 })
     vi.advanceTimersByTime(2000)
     expect(handle()).toBeNull()
-  })
-
-  it('asks for an overlay render as the gesture starts and ends, not every frame', () => {
-    startBowstring('die-1', { pointerId: 1, clientX: 0, clientY: 0 })
-    vi.advanceTimersByTime(500)
-    expect(App.requestOverlayRender).toHaveBeenCalledTimes(1)
-    endBowstring({ pointerId: 1 })
+    // The overlay repaints the charge itself: one render as the gesture starts, one as it ends.
     expect(App.requestOverlayRender).toHaveBeenCalledTimes(2)
   })
 })
