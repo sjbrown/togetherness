@@ -47,6 +47,14 @@ export function paintNow(paint) {
   schedule(paint, paint(now), now);
 }
 
+/** Drops every pending paint. For tests: a fake clock loses a requested frame. */
+export function stopAll() {
+  for (const t of _timers.values()) clearTimeout(t);
+  _timers.clear();
+  _next.clear();
+  _rafId = null;
+}
+
 /**
  * Pins a peer's timestamp senderT to local time localT, the moment it
  * arrived. anchoredAge(anchor, localNow)(t) is then how old the peer's

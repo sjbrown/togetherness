@@ -5,11 +5,11 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
-import { animate, paintNow, makeAnchor, anchoredAge, createSeen } from '../../src/frames.js'
+import { animate, paintNow, stopAll, makeAnchor, anchoredAge, createSeen } from '../../src/frames.js'
 
 describe('the loop', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'setTimeout', 'clearTimeout', 'performance'] }))
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => { stopAll(); vi.useRealTimers() })
 
   // A painter that records each paint time and returns whatever `want` says.
   function painter(want) {

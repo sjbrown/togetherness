@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest'
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { stopAll } from '../../src/frames.js'
 import {
+  init,
+  startBowstring,
+  moveBowstring,
+  endBowstring,
   MAX_PULL,
   spinSpeedFor,
   stringWidthFor,
@@ -199,3 +205,38 @@ describe('chargeOpacityFor — the clone fades in, then holds', () => {
   })
 })
 
+
+describe('the live gesture', () => {
+  let App, handle
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'performance'] })
+    document.body.innerHTML = '<svg><defs></defs><g id="delight-layer"></g></svg>'
+    App = {
+      on: () => () => {},
+      getBBox: () => ({ x: 0, y: 0, width: 40, height: 40 }),
+      getViewScale: () => 1,
+      broadcastBowstring: () => {},
+      fireBowstring: () => {},
+      requestOverlayRender: vi.fn(),
+    }
+    init(App, document.querySelector('svg'))
+    handle = () => document.querySelector('.handleGroup')
+  })
+  afterEach(() => { stopAll(); vi.useRealTimers() })
+
+  it('spins the handle every frame while held, and stops on release', () => {
+    startBowstring('die-1', { pointerId: 1, clientX: 0, clientY: 0 })
+    moveBowstring({ pointerId: 1, clientX: 20, clientY: 20 }, { x: 66, y: 66 })
+    vi.advanceTimersByTime(100)
+    const turned = handle().getAttribute('transform')
+    expect(turned).toMatch(/rotate\((?!0\))/)
+    vi.advanceTimersByTime(100)
+    expect(handle().getAttribute('transform')).not.toBe(turned)
+
+    endBowstring({ pointerId: 1 })
+    const renders = App.requestOverlayRender.mock.calls.length
+    vi.advanceTimersByTime(2000)
+    expect(handle()).toBeNull()
+    expect(App.requestOverlayRender.mock.calls.length - renders).toBeLessThanOrEqual(1)
+  })
+})

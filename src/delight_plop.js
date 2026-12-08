@@ -29,6 +29,7 @@
 
 import { cubicBezier } from './ui_radial.js';
 import { spawnPuff, blurFilter } from './delight_puff.js';
+import { animate } from './frames.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -100,7 +101,6 @@ let App = null;
 let _svgEl = null;
 let _layerEl = null;     // #delight-layer
 let _styleEl = null;     // page <style> holding the hide rules
-let _rafId = null;
 const _landings = new Set();
 const _byPress = new Map();   // pressId -> landing
 let _unsubscribe = [];
@@ -115,7 +115,6 @@ export function init(appBus, svgElement) {
   }
   _landings.clear();
   _byPress.clear();
-  _rafId = null;
   _styleEl?.remove();
   _styleEl = document.createElement('style');
   _styleEl.id = 'landing-hide-rules';
@@ -265,16 +264,9 @@ function render(L, now) {
   L.shadow.setAttribute('opacity', L.hasContent ? SHADOW_OPACITY * op : 0);
 }
 
-// Times come from performance.now() throughout, the clock t0 was read
-// from, not from the rAF timestamp.
-function frame() {
-  _rafId = null;
-  const now = performance.now();
+function frame(now) {
   for (const L of [..._landings]) render(L, now);
-  const animating = [..._landings].some(L => L.phase !== 'release' || L.t0 !== null);
-  if (animating) tick();
+  return [..._landings].some(L => L.phase !== 'release' || L.t0 !== null);
 }
 
-function tick() {
-  if (_rafId == null) _rafId = requestAnimationFrame(frame);
-}
+const tick = () => animate(frame);

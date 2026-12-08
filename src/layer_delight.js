@@ -56,6 +56,7 @@
 import { LOCAL_ACTION_FILTER_ID, GLOW_FILTER_ID } from './defs.js';
 import { rotatePoint } from './geometry.js';
 import * as Radial from './ui_radial.js';
+import { animate } from './frames.js';
 import * as Plop from './delight_plop.js';
 import * as Skid from './delight_skid.js';
 import * as Cloudburst from './delight_cloudburst.js';
@@ -266,7 +267,7 @@ export function startBowstring(elId, e, stageEl) {
     wobblePhase: 0,
     lastMove: null,
     lastSpinTime: null,
-    spinAnimId: null,
+    spinning: true,
     radial,
     ...chrome,
     ...spawnDelights(toyEl, rot),
@@ -276,7 +277,7 @@ export function startBowstring(elId, e, stageEl) {
   // Announce immediately, before any movement, so peers start their fade at
   // the same moment the local one starts rather than on first pointermove.
   broadcastCharge(true);
-  _active.spinAnimId = requestAnimationFrame(spinStep);
+  animate(spinStep);
   return true;
 }
 
@@ -381,7 +382,7 @@ function applyHandleTransform() {
 }
 
 function spinStep(now) {
-  if (!_active) return;
+  if (!_active?.spinning) return false;
   if (_active.lastSpinTime === null) _active.lastSpinTime = now;
   const dt = (now - _active.lastSpinTime) / 1000;
   _active.lastSpinTime = now;
@@ -397,8 +398,7 @@ function spinStep(now) {
   // This loop's lifetime is exactly the hold's, so it can't leak a
   // permanent render loop.
   App.requestOverlayRender();
-
-  _active.spinAnimId = requestAnimationFrame(spinStep);
+  return true;
 }
 
 /** Called from canvas.js on every pointermove while a bowstring is in flight. */
@@ -500,8 +500,7 @@ export function endBowstring(e) {
 
   // Release effects cut instantly rather than easing out — deliberate: the
   // character of the piece is "cut the moment you let go".
-  if (a.spinAnimId != null) cancelAnimationFrame(a.spinAnimId);
-  a.spinAnimId = null;
+  a.spinning = false;
   destroyDelights();
 
   if (a.moved < CLICK_THRESHOLD) {
