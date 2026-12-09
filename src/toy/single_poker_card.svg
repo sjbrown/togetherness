@@ -171,13 +171,13 @@ var single_poker_card = {
     return { x: x + w / 2, y: y + h / 2 }
   },
 
-  // A deck on the table with this card's deck id. Deck ids need not be
+  // A deck on the table with this card's deck name. Deck names need not be
   // unique; with several, the first in document order.
   home_deck: function(elem) {
-    const deckId = elem.getAttribute('data-home-deck')
-    if (!deckId) return null
-    const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-deck-id]') ?? []
-    return [...decks].find(deck => deck.getAttribute('data-deck-id') === deckId) ?? null
+    const deckName = elem.getAttribute('data-home-deck')
+    if (!deckName) return null
+    const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-deck-name]') ?? []
+    return [...decks].find(deck => deck.getAttribute('data-deck-name') === deckName) ?? null
   },
 
   // Offered while the card's own deck is on the table.
@@ -229,7 +229,7 @@ var single_poker_card = {
       types: {
         suit: { kind: 'number', min: 1, max: 4,  step: 1, show: ['edit'] },
         rank: { kind: 'number', min: 1, max: 13, step: 1, show: ['edit'] },
-        ...(deck ? { deck: { kind: 'string', label: 'deck id', readonly: true, show: ['edit'] } } : {}),
+        ...(deck ? { deck: { kind: 'string', label: 'deck name', readonly: true, show: ['edit'] } } : {}),
       },
     }
   },
