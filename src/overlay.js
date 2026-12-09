@@ -790,9 +790,8 @@ function renderSelectionLocal() {
 // clears it to force a redraw.
 let _selectionSharedKey = null;
 
-// When each open request was first drawn, on the wall clock its ts is on.
-// Its ring's animation-delay comes from this and never changes, so a redraw
-// leaves the running CSS animation alone (see renderRequestedIndicator).
+// When each open request was first drawn, on the wall clock its ts is on, so
+// its ring's animation-delay never changes and a redraw leaves it running.
 const _requestSeen = createSeen(() => Date.now());
 
 // #selection_shared: peers' claims and every open request. Reconciled like
@@ -874,18 +873,9 @@ function renderAwareness(now) {
 }
 
 // ── Bowstring charge indicators ──────────────────────────────────────────────
-// Read (never written) from layer_delight.js's live gesture state. Pull-based
-// on purpose: the charge is redrawn every frame, so it reads from a source that
-// outlives any one render. #selection_local paints itself every frame while
-// the gesture is live, so it ticks even when the pointer isn't moving.
-//
-// Nothing here is persisted: pull and heldMs describe how someone is
-// manipulating a toy right now, not what the toy is, so they stay out of
-// the document entirely.
+// Mine from layer_delight.js's getBowstringState(), peers' from awareness.
 
-// Peers' charges are drawn like the local one (see renderSelectionLocal), in
-// their own colour, with the fade timed from when this client first saw the
-// charge rather than from the sender's clock. True while any is fading in.
+// Peers' charges, in their own colour. True while any is still fading in.
 function renderRemoteBowstringCharges(now, scale, layerEl) {
   let fading = false;
   for (const [clientId, bs] of _remoteBowstrings) {
@@ -906,12 +896,11 @@ function drawCharge(elId, pull, heldMs, stroke, scale, layerEl, key) {
   const toyEl = _svgEl?.querySelector(`[data-id="${elId}"]`);
   const toySvgEl = toyEl?.querySelector('svg');
 
-  // 1. Toy clone, fading in over its first half-second and then holding.
-  //    Deep clone keeps the toy's own x/y/width/height/viewBox so it lands
-  //    exactly on the original with no positioning math. Text is stripped
-  //    so labels don't double up; any url(#...) inside still resolves,
-  //    since SVG id lookup is document-global and the original outlives
-  //    this clone.
+  // 1. Toy clone, fading in (chargeOpacityFor). A deep clone keeps the
+  //    toy's own x/y/width/height/viewBox, so it lands exactly on the
+  //    original. Text is stripped so labels don't double up; any url(#...)
+  //    inside still resolves, since SVG id lookup is document-global and
+  //    the original outlives this clone.
   if (toySvgEl) {
     // Clones the toy's own <svg>, not the outer <g> its rotation actually
     // lives on — carry rot over via a wrapping <g> below.

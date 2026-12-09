@@ -23,8 +23,8 @@
  *                     or placement fails.
  * release and attach may come in either order: placement is async.
  *
- * The pose is a JS rAF loop because the press depth depends on how long the
- * pointer is held. The dust puff is delight_puff.js's.
+ * The pose is a frames.js painter because the press depth depends on how
+ * long the pointer is held. The dust puff is delight_puff.js's.
  */
 
 import { cubicBezier } from './ui_radial.js';
