@@ -488,7 +488,7 @@ describe('poker_deck: deck name', () => {
     } finally {
       document.removeEventListener('error', onError)
     }
-    expect(errors).toEqual(['Multiple deck1 decks, consolidate first'])
+    expect(errors).toEqual(['Multiple "deck1" decks, consolidate first'])
     expect(onTable(t.layerEl)).toEqual([card])
     expect(inDeck(t.layerEl, 'deck1')).toHaveLength(52)
     expect(inDeck(t.layerEl, 'deck2')).toHaveLength(51)

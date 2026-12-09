@@ -193,7 +193,7 @@ var single_poker_card = {
     const decks = single_poker_card.home_decks(elem)
     if (decks.length > 1) {
       const deckName = elem.getAttribute('data-home-deck')
-      single_poker_card._event('error', { msg: `Multiple ${deckName} decks, consolidate first` })
+      single_poker_card._event('error', { msg: `Multiple "${deckName}" decks, consolidate first` })
       return
     }
     if (!decks.length) return
