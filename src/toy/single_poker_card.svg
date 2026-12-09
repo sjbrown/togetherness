@@ -171,29 +171,35 @@ var single_poker_card = {
     return { x: x + w / 2, y: y + h / 2 }
   },
 
-  // A deck on the table with this card's deck name. Deck names need not be
-  // unique; with several, the first in document order.
-  home_deck: function(elem) {
+  // Every deck on the table with this card's deck name.
+  home_decks: function(elem) {
     const deckName = elem.getAttribute('data-home-deck')
-    if (!deckName) return null
+    if (!deckName) return []
     const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-deck-name]') ?? []
-    return [...decks].find(deck => deck.getAttribute('data-deck-name') === deckName) ?? null
+    return [...decks].filter(deck => deck.getAttribute('data-deck-name') === deckName)
   },
 
-  // Offered while the card's own deck is on the table.
+  // Offered while a deck with the card's deck name is on the table, even
+  // several, so return_to_deck can say why it won't choose.
   return_applicable: function(elem) {
-    return !!single_poker_card.home_deck(elem)
+    return single_poker_card.home_decks(elem).length > 0
   },
 
   // The card moves into its home deck's contents as the toy it is. The deck
   // turns it face down and seats it; nothing else about the card changes.
-  // Distinct from deleting the card, which discards it.
+  // Distinct from deleting the card, which discards it. With more than one
+  // deck of that name the card stays put.
   return_to_deck: function(elem) {
-    const deck = single_poker_card.home_deck(elem)
-    if (!deck) return
+    const decks = single_poker_card.home_decks(elem)
+    if (decks.length > 1) {
+      const deckName = elem.getAttribute('data-home-deck')
+      single_poker_card._event('error', { msg: `Multiple ${deckName} decks, consolidate first` })
+      return
+    }
+    if (!decks.length) return
     single_poker_card._event('toy:reparent', {
       id: elem.getAttribute('data-id'),
-      containerId: deck.getAttribute('data-id'),
+      containerId: decks[0].getAttribute('data-id'),
     })
   },
 

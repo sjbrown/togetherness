@@ -474,13 +474,33 @@ describe('poker_deck: deck name', () => {
     expect(deck.getAttribute('data-deck-name')).toBe('deck1')
   })
 
-  test('decks may share a deck name; a card returns to the first one', async () => {
+  test('with two decks of its name, Return to deck is offered but leaves the card and toasts an error', async () => {
     const t = await table()
     editEl(findEl(t.layerEl, 'deck2'), { deck_name: 'deck1' })
     draw(t, 'deck2')
-    giveBack(t, onTable(t.layerEl)[0])
-    expect(inDeck(t.layerEl, 'deck1')).toHaveLength(53)
+    const card = onTable(t.layerEl)[0]
+    const errors = []
+    const onError = (e) => { errors.push(e.detail.msg); e.detail.retval = {} }
+    document.addEventListener('error', onError)
+    try {
+      expect(labels(card)).toContain('Return to deck')
+      giveBack(t, card)
+    } finally {
+      document.removeEventListener('error', onError)
+    }
+    expect(errors).toEqual(['Multiple deck1 decks, consolidate first'])
+    expect(onTable(t.layerEl)).toEqual([card])
+    expect(inDeck(t.layerEl, 'deck1')).toHaveLength(52)
     expect(inDeck(t.layerEl, 'deck2')).toHaveLength(51)
+  })
+
+  test('once the names differ again, the card returns', async () => {
+    const t = await table()
+    editEl(findEl(t.layerEl, 'deck2'), { deck_name: 'deck1' })
+    draw(t, 'deck2')
+    editEl(findEl(t.layerEl, 'deck1'), { deck_name: 'other' })
+    giveBack(t, onTable(t.layerEl)[0])
+    expect(inDeck(t.layerEl, 'deck2')).toHaveLength(52)
   })
 
   test('the Edit panel shows and changes it; blank renames it after the colour', async () => {
