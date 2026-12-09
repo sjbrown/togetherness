@@ -1707,7 +1707,7 @@ const App = {
 
   /**
    * Repaint the overlay. Called by layer_delight.js as a bowstring gesture
-   * starts and ends; #selection_local repaints the charge itself in between.
+   * starts; #selection_local then repaints the charge itself until it ends.
    */
   requestOverlayRender: () => Overlay.render(),
 

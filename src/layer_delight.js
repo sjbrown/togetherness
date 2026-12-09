@@ -532,8 +532,6 @@ function teardown() {
   _active.group.remove();
   _active = null;
   App.broadcastBowstring(null);
-  // Draw the overlay without the charge now, not on its next frame.
-  App.requestOverlayRender();
 }
 
 /** CSS sparks with randomized custom properties; each removes itself when done. */
