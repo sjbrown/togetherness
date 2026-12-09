@@ -328,6 +328,12 @@ function _softLockTick() {
 function _singleSelectedId() {
   return SelectionLocal.soleHeldId();
 }
+
+// The container a toy added by toolName at (x, y) would go into, or null.
+function _addDropTarget(toolName, x, y) {
+  const toyType = _toolById[toolName]?.toyType;
+  return toyType ? Toys.findDropTargetForType(layerElOf('toys'), toyType, x, y) : null;
+}
 let _activeTool   = 'select';
 let _previewCache = { key: null, states: null }; // getOpPreview's last result
 let _offline      = false;
@@ -1004,13 +1010,17 @@ const App = {
   // same as a drag ghost); the same position + tool is also broadcast via
   // awareness so peers see this player's crosshair and a preview of what
   // they're about to place, in this player's colour.
+  // A toy tool also rings the container the toy would be placed into, the
+  // same affordance a dragged toy gets.
   updateAddCursor: (x, y, tool) => {
     _awareness.setLocalStateField('cursor', { x, y, tool });
     Overlay.updateLocalAddCursor(x, y, tool);
+    Overlay.setDropTargetHover(_addDropTarget(tool, Math.round(x), Math.round(y)));
   },
   clearAddCursor: () => {
     _awareness.setLocalStateField('cursor', null);
     Overlay.clearLocalAddCursor();
+    Overlay.setDropTargetHover(null);
   },
   getViewScale:    () => Canvas.getView().scale,
   isOffline:       () => _offline,
@@ -1341,10 +1351,11 @@ const App = {
     const initArgs = Toys.toolInitArgs(def, params, App.user.color);
     const color    = initArgs.color;
     if (pressId != null) _emit('toy:add:release', { pressId });
+    const containerId = _addDropTarget(toolName, x, y);
     // initializeToy below runs its own gesture, so initialize commits as a
     // separate op from placement. Deliberate: initialize is its own
     // gesture, not part of "place".
-    _Layers.toys.add({ id, toyType: def.toyType, x, y, color }).then(async () => {
+    _Layers.toys.add({ id, toyType: def.toyType, x, y, color }, containerId).then(async () => {
       App.addLog(`placed ${def.label} ${id}`, 'local');
       if (pressId != null) _emit('toy:add:place', { pressId, id });
 
@@ -1533,18 +1544,7 @@ const App = {
       try {
         const layerEl = layerElOf('toys');
         Toys.runGesture(_ydoc, layerEl, () => {
-          const containerEl = layerEl.querySelector(`[data-id="${dropContainerId}"]`);
-          // A container that tracks its own landing position
-          // always lands the moved item exactly there
-          const hasLandingPosition = containerEl && !!Toys.getLandingPosition(containerEl);
-          Toys.reparentEl(layerEl, id, dropContainerId);
-          if (!hasLandingPosition) {
-            const movedEl = layerEl.querySelector(`[data-id="${id}"]`);
-            const containerGeom = containerEl && Toys.getGeom(containerEl);
-            if (movedEl && containerGeom) {
-              Toys.applyMove(movedEl, rx - containerGeom.x, ry - containerGeom.y);
-            }
-          }
+          Toys.moveIntoContainer(layerEl, id, dropContainerId, rx, ry);
         }, {
           gesture: 'reparent', authorId: App.user.id, tableId: _tableId,
           positionEvents: Toys.departingPositionEvents(layerEl, domEl),
