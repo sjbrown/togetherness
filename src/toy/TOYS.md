@@ -435,6 +435,19 @@ should scale proportionally with the toy. The class makes the intent explicit
 and allows the platform to genericize the resize logic across any toy type, not
 just hardcoded special cases.
 
+### Size limits
+
+A resizable toy may declare its own limits on its root `<svg>`, as
+`"width height"`:
+
+```xml
+<svg class="note_card tt-mode-resize"
+     data-tt-resize-min="50 50" data-tt-resize-max="300 300" ...>
+```
+
+The corner-drag stops at them, with the opposite corner held fixed. A toy
+without them keeps the platform's defaults.
+
 
 ## Don't alter element IDs
 
