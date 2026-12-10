@@ -138,6 +138,9 @@ entire public contract. Recognized members:
 - **`contents_change_handler(elem)`** — called automatically whenever
   something inside this toy's `.tt_contents` changes, if your toy is a
   container (see "Containment").
+- **`on_resized(elem, { width, height })`** — called after a resize of
+  this toy lands, with its new size, inside the resize's own envelope. See
+  "Resizing".
 - **`editableFields(elem)`** — extra Edit-panel fields beyond the built-in
   color/name, as `{ values, types }` (same shape as a ttStateSchema — see
   `tools-schema.js`'s OptionField kinds). Merged in generically by
@@ -447,6 +450,12 @@ A resizable toy may declare its own limits on its root `<svg>`, as
 
 The corner-drag stops at them, with the opposite corner held fixed. A toy
 without them keeps the platform's defaults.
+
+### Reacting to a resize
+
+`on_resized(elem, { width, height })` runs once the resize lands (not
+during the drag), in the same envelope, so whatever it redraws is part of
+the resize: one operation, one undo.
 
 
 ## Don't alter element IDs

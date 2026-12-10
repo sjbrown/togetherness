@@ -1990,16 +1990,47 @@ function runPositionsChangeCascadeInto(allRecords, layerEl, events) {
   runContentsChangeCascadeInto(allRecords, layerEl)
 }
 
+/**
+ * Run on_resized(elem, { width, height }) for each toy this gesture resized,
+ * each in its own envelope, so whatever the toy redraws for its new size
+ * lands in the resize's own op.
+ */
+function runResizedCascadeInto(allRecords, layerEl, resizedIds) {
+  if (!resizedIds || !resizedIds.length) return
+  const stepRecords = []
+  for (const id of new Set(resizedIds)) {
+    const elem = layerEl.querySelector(`[data-id="${id}"]`)
+    if (!elem) continue
+    const handlers = getNamespacesForType(elem.getAttribute('data-toy-type'))
+      .map(name => globalThis[name])
+      .filter(ns => ns && typeof ns.on_resized === 'function')
+    if (!handlers.length) continue
+    const svg = elem.querySelector(':scope > svg')
+    const size = {
+      width:  parseFloat(svg?.getAttribute('width'))  || 0,
+      height: parseFloat(svg?.getAttribute('height')) || 0,
+    }
+    const records = runInEnvelope(elem, () => {
+      handlers.forEach(ns => ns.on_resized(elem, size))
+    })
+    stepRecords.push(...records)
+  }
+  if (!stepRecords.length) return
+  allRecords.push(...stepRecords)
+  runContentsChangeCascadeInto(allRecords, layerEl)
+}
+
 export const TOYS_LAYER = defineOpLayer({
   name:     'toys',
   selector: '#toys-layer',
   hooks: {
-    // The contents_change / positions_change cascades run inside the
+    // The contents_change / positions_change / on_resized cascades run inside the
     // gesture's own op.
     afterCapture: (records, layerEl, opts) => {
       const all = [...records]
       runContentsChangeCascadeInto(all, layerEl)
       runPositionsChangeCascadeInto(all, layerEl, opts.positionEvents)
+      runResizedCascadeInto(all, layerEl, opts.resizedIds)
       return all.slice(records.length)
     },
     afterProject: (ydoc, layerEl) => activateLayerToyScripts(ydoc, layerEl),
@@ -2196,6 +2227,9 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
         moveToyAndStack(root, el, x, y)  // el + its whole stack, to the new spot
       }, { positionEvents }).op          // runGesture's own cascade
     },
+    applyResize: (el, x, y, w, h) =>
+      gesture('resize', () => applyResize(el, x, y, w, h),
+              { resizedIds: [el?.getAttribute('data-id')].filter(Boolean) }).op,
     importMany: (els) => {
       const op = base.importMany(els)
       activateLayerToyScripts(ydoc, layerEl())
