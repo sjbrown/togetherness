@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   SQUASH, SQUASH_MS, HOLD_EXTRA, HOLD_MS, STRETCH, STRETCH_MS,
-  pressDeform, releaseDeform, releaseMs, settleMsFor, scaleFor,
+  pressDeform, releaseDeform, releaseMs, settleMsFor, scaleFor, relativeMatrix,
   init, press, release, attach, cancel,
 } from '../../src/delight_plop.js'
 import { PUFF } from '../../src/delight_puff.js'
@@ -83,6 +83,34 @@ describe('scaleFor', () => {
 
   it('never reaches zero or flips', () => {
     expect(scaleFor(5)).toBeGreaterThan(0)
+  })
+})
+
+describe('relativeMatrix', () => {
+  const apply = (m, x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]
+
+  it('is the identity between two spaces with one CTM', () => {
+    const ctm = { a: 2, b: 0, c: 0, d: 2, e: 30, f: 40 }
+    const m = relativeMatrix(ctm, ctm)
+    expect(apply(m, 7, 9)).toEqual([7, 9])
+  })
+
+  it('maps a point in `to` space onto the same screen point in `from` space', () => {
+    const from = { a: 2, b: 0, c: 0, d: 2, e: 30, f: 40 }          // a panned, zoomed layer
+    const to   = { a: 2, b: 0, c: 0, d: 2, e: 30 + 2 * 290, f: 40 + 2 * 310 } // a tray at (290, 310) in it
+    const m = relativeMatrix(from, to)
+    expect(apply(m, 60, 30)).toEqual([350, 340])
+  })
+
+  it('handles rotation', () => {
+    const from = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }
+    const to   = { a: 0, b: 1, c: -1, d: 0, e: 10, f: 0 }
+    const [x, y] = apply(relativeMatrix(from, to), 1, 0)
+    expect(x).toBeCloseTo(10); expect(y).toBeCloseTo(1)
+  })
+
+  it('is null for a singular `from`', () => {
+    expect(relativeMatrix({ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0 }, { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })).toBeNull()
   })
 })
 
@@ -166,6 +194,19 @@ describe('landing lifecycle', () => {
     expect(delightLayer.querySelector('.landing')).toBeNull()
     expect(hideRules()).toBe('')
     expect(real.outerHTML).toBe(before)
+  })
+
+  it('a toy inside a container is drawn where it sits on the canvas, not at its local x/y', () => {
+    const L = press(350, 340, toy('ghost', 350, 340, 80, 100))
+    release(L)
+    const real = toy('tt-t-v1-nested', 60, 30, 80, 100)
+    toysLayer.appendChild(real)
+    delightLayer.getCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })
+    real.getCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 290, f: 310 })
+    attach(L, real)
+
+    expect(delightLayer.querySelector('.landing use').getAttribute('transform'))
+      .toBe('matrix(1 0 0 1 290 310)')
   })
 
   it('without a ghost, waits for the real toy before starting the release', () => {
