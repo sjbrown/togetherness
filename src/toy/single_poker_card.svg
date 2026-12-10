@@ -171,27 +171,38 @@ var single_poker_card = {
     return { x: x + w / 2, y: y + h / 2 }
   },
 
-  // The deck this card came from, if it is on the table.
-  home_deck: function(elem) {
-    const deckId = elem.getAttribute('data-home-deck')
-    if (!deckId) return null
-    return elem.closest('#toys-layer')?.querySelector(`[data-id="${deckId}"]`)
+  // Every deck on the table with this card's deck name.
+  home_decks: function(elem) {
+    const deckName = elem.getAttribute('data-home-deck')
+    if (!deckName) return []
+    const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-deck-name]') ?? []
+    return [...decks].filter(deck => deck.getAttribute('data-deck-name') === deckName)
   },
 
-  // Offered while the card's own deck is on the table.
+  // Offered to any card with a home deck name, whether or not exactly one
+  // such deck is on the table, so return_to_deck can say why it can't.
   return_applicable: function(elem) {
-    return !!single_poker_card.home_deck(elem)
+    return !!elem.getAttribute('data-home-deck')
   },
 
   // The card moves into its home deck's contents as the toy it is. The deck
   // turns it face down and seats it; nothing else about the card changes.
-  // Distinct from deleting the card, which discards it.
+  // Distinct from deleting the card, which discards it. With no deck of
+  // that name, or more than one, the card stays put.
   return_to_deck: function(elem) {
-    const deck = single_poker_card.home_deck(elem)
-    if (!deck) return
+    const decks = single_poker_card.home_decks(elem)
+    const deckName = elem.getAttribute('data-home-deck')
+    if (decks.length > 1) {
+      single_poker_card._event('error', { msg: `Multiple "${deckName}" decks, consolidate first` })
+      return
+    }
+    if (!decks.length) {
+      single_poker_card._event('error', { msg: `No "${deckName}" deck found` })
+      return
+    }
     single_poker_card._event('toy:reparent', {
       id: elem.getAttribute('data-id'),
-      containerId: deck.getAttribute('data-id'),
+      containerId: decks[0].getAttribute('data-id'),
     })
   },
 
@@ -221,11 +232,13 @@ var single_poker_card = {
   editableFields: function(elem) {
     const suit = Number(elem.dataset.suit) || 1
     const rank = Number(elem.dataset.rank) || 1
+    const deck = elem.getAttribute('data-home-deck')
     return {
-      values: { suit, rank },
+      values: { suit, rank, ...(deck ? { deck } : {}) },
       types: {
         suit: { kind: 'number', min: 1, max: 4,  step: 1, show: ['edit'] },
         rank: { kind: 'number', min: 1, max: 13, step: 1, show: ['edit'] },
+        ...(deck ? { deck: { kind: 'string', label: 'deck name', readonly: true, show: ['edit'] } } : {}),
       },
     }
   },

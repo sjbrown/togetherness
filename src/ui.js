@@ -485,7 +485,8 @@ function gatherTtStateData() {
  *   label    — (add/addQuick mode) human label for the field
  *
  * typeSpec is a types entry from a ttStateSchema:
- *   { kind, show, label?, min?, max?, step? }
+ *   { kind, show, label?, min?, max?, step?, readonly? }
+ *   readonly — (string, edit mode) shown but never committed
  *
  * show filtering:
  *   'addQuick' surface — only rendered if show explicitly includes 'addQuick'
@@ -537,9 +538,10 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   if (kind === 'string') {
     const safe = String(value ?? '').replace(/"/g, '&quot;');
     if (mode === 'edit') {
+      const commit = spec.readonly ? 'readonly' : `onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})"`;
       return `<div class="field"><label>${label}</label><input type="text" value="${safe}"
         style="width:100%;font-size:13px;padding:5px 8px;background:var(--surface-2);border:none;color:var(--text);border-radius:4px;box-sizing:border-box;font-family:ui-monospace,monospace"
-        onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})"/></div>`;
+        ${commit}/></div>`;
     } else {
       return `<div class="opt-row"><span class="opt-label">${ctx.label ?? label}</span><input type="text" value="${safe}"
         style="font-size:13px;padding:4px 6px;background:var(--surface-2);border:none;color:var(--text);border-radius:4px;width:120px"
