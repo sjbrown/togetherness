@@ -368,7 +368,7 @@ export function hoistInlineScripts(ydoc, toyType, scripts) {
 const _svgTextCache = new Map()  // toyType → svgText string
 
 /** Clear the SVG template cache. Intended for tests only. */
-export function _clearSvgTextCache() { _svgTextCache.clear() }
+export function _clearSvgTextCache() { _svgTextCache.clear(); _candidateToyEls.clear() }
 
 /**
  * Parse a toy SVG template into a detached DOM <svg>, namespaced per
@@ -857,19 +857,66 @@ export function findDropTarget(layerEl, draggedId, rx, ry) {
   if (!layerEl) return null
   const draggedEl = layerEl.querySelector(`:scope > [data-id="${draggedId}"]`)
   if (!draggedEl) return null
+  return containerAt(layerEl, rx, ry, draggedId, group => acceptsToy(group, draggedEl))
+}
 
+/**
+ * findDropTarget for a toy not yet on the table: the container a new
+ * toyType toy placed centred on (rx, ry) would land in, or null. A
+ * container with a data-tt-matches is tested against the toyType's
+ * template, so it only matches once that template is cached
+ * (fetchToySvgText).
+ */
+export function findDropTargetForType(layerEl, toyType, rx, ry) {
+  if (!layerEl) return null
+  return containerAt(layerEl, rx, ry, null, group => {
+    if (!group.getAttribute('data-tt-matches')) return true
+    const candidate = candidateToyEl(toyType)
+    return !!candidate && acceptsToy(group, candidate)
+  })
+}
+
+// First top-level toy other than skipId whose bounds contain (rx, ry) and
+// whose tt_contents group passes accepts(group).
+function containerAt(layerEl, rx, ry, skipId, accepts) {
   for (const el of layerEl.querySelectorAll(':scope > [data-id]')) {
     const targetId = el.getAttribute('data-id')
-    // Don't match the element itself
-    if (targetId === draggedId) continue
-    // Only consider .tt_contents-having elements that accept this toy
+    if (targetId === skipId) continue
     const contentsGroup = getContentsGroup(el)
-    if (!contentsGroup || !acceptsToy(contentsGroup, draggedEl)) continue
+    if (!contentsGroup || !accepts(contentsGroup)) continue
 
     const targetGeom = getGeom(el)
     if (targetGeom && pointInRect(rx, ry, targetGeom)) return targetId
   }
   return null
+}
+
+// A detached wrapper built from toyType's cached template, for matching
+// selectors against. Never inserted anywhere.
+const _candidateToyEls = new Map()
+function candidateToyEl(toyType) {
+  const cached = _candidateToyEls.get(toyType)
+  if (cached) return cached
+  const svgText = _svgTextCache.get(toyType)
+  if (!svgText) return null
+  const { toyEl } = buildToyEl({ id: `candidate-${toyType}`, toyType, x: 0, y: 0 }, svgText)
+  _candidateToyEls.set(toyType, toyEl)
+  return toyEl
+}
+
+/**
+ * Reparent id into containerElId and, unless the container has its own
+ * landing position, centre it on canvas-space (x, y). Call from inside a
+ * gesture. Throws as reparentEl does.
+ */
+export function moveIntoContainer(layerEl, id, containerElId, x, y) {
+  const containerEl = layerEl.querySelector(`[data-id="${containerElId}"]`)
+  const hasLandingPosition = !!containerEl && !!getLandingPosition(containerEl)
+  reparentEl(layerEl, id, containerElId)
+  if (hasLandingPosition) return
+  const movedEl = layerEl.querySelector(`[data-id="${id}"]`)
+  const containerGeom = containerEl && getGeom(containerEl)
+  if (movedEl && containerGeom) applyMove(movedEl, x - containerGeom.x, y - containerGeom.y)
 }
 
 /**
@@ -2082,13 +2129,23 @@ export function activateLayerToyScripts(ydoc, layerEl) {
  * The template fetch is async and happens first, outside the envelope —
  * the gesture itself has to stay synchronous, and the fetch is not part
  * of what the gesture did.
+ *
+ * opts.containerId, if given, puts the new toy straight into that
+ * container (moveIntoContainer) in the same gesture; the rest of opts goes
+ * to runGesture.
  */
 export async function placeToy(ydoc, layerEl, attrs, opts = {}) {
+  const { containerId, ...gestureOpts } = opts
   const svgText = await fetchToySvgText(attrs.toyType)
   let toyEl = null
   runGesture(ydoc, layerEl, () => {
     toyEl = addToyEl(ydoc, layerEl, attrs, svgText)
-  }, { gesture: 'place', ...opts })
+    // The container may have gone while the template loaded
+    if (containerId && layerEl.querySelector(`:scope > [data-id="${containerId}"]`)) {
+      moveIntoContainer(layerEl, attrs.id, containerId, attrs.x, attrs.y)
+      toyEl = layerEl.querySelector(`[data-id="${attrs.id}"]`)
+    }
+  }, { gesture: 'place', ...gestureOpts })
   activateToyScripts(ydoc, attrs.toyType)
   return toyEl
 }
@@ -2162,7 +2219,7 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     /** A tool's toy as it would be placed; see buildToyPreview. */
     preview: (def, svgText, initArgs, at) => buildToyPreview(def.toyType, svgText, initArgs, at),
     /** Place a toy from its template. Resolves to the placed element. */
-    add: (attrs) => placeToy(ydoc, layerEl(), attrs, { authorId: user.id, tableId }),
+    add: (attrs, containerId = null) => placeToy(ydoc, layerEl(), attrs, { authorId: user.id, tableId, containerId }),
     applyMoveCommit: (el, x, y) => {
       const root = layerEl()
       const oldAnchor = getAnchor(el)

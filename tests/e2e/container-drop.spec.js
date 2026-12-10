@@ -141,3 +141,52 @@ test.describe('two-peer container drop sync', () => {
     await browser.close();
   });
 });
+
+test.describe('adding a toy over a container', () => {
+  test('rings the tray while hovering, and places the die inside it on both peers', async () => {
+    const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const page1 = await (await browser.newContext()).newPage();
+    const page2 = await (await browser.newContext()).newPage();
+
+    await openCreatorAndJoiner(page1, page2, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+    await waitForPeerCount(page1, 1);
+    await waitForPeerCount(page2, 1);
+
+    const box = await page1.locator('#canvas').boundingBox();
+
+    await page1.evaluate(() => window.UI.pillTap('tray_sum'));
+    await page1.waitForTimeout(100);
+    await page1.mouse.move(box.x + 300, box.y + 300);
+    await page1.mouse.down();
+    await page1.mouse.up();
+    await expect(page1.locator('[data-toy-type="tray_sum"]')).toHaveCount(1, { timeout: 5000 });
+    const trayId = await page1.locator('[data-toy-type="tray_sum"]').getAttribute('data-id');
+
+    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.waitForTimeout(100);
+    const ring = page1.locator('.dropTargetRing');
+
+    await page1.mouse.move(box.x + 80, box.y + 80);
+    await expect(page1.locator('.add-cursor')).toHaveCount(1, { timeout: 5000 });
+    await expect(ring).toHaveCount(0);
+
+    await page1.mouse.move(box.x + 300, box.y + 300, { steps: 5 });
+    await expect(ring).toHaveCount(1, { timeout: 5000 });
+
+    await page1.mouse.down();
+    await page1.mouse.up();
+
+    const inTray = (page) => page.locator(
+      `#toys-layer > [data-id="${trayId}"] .tt_contents [data-toy-type="dice_d6"]`);
+    await expect(inTray(page1)).toHaveCount(1, { timeout: 5000 });
+    await expect(page1.locator('#toys-layer > [data-toy-type="dice_d6"]')).toHaveCount(0);
+    await expect(inTray(page2)).toHaveCount(1, { timeout: 5000 });
+    await expect(page2.locator('#toys-layer > [data-toy-type="dice_d6"]')).toHaveCount(0);
+
+    // Leaving the tray drops the ring
+    await page1.mouse.move(box.x + 80, box.y + 80, { steps: 5 });
+    await expect(ring).toHaveCount(0);
+
+    await browser.close();
+  });
+});
