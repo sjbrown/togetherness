@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Card tuner</title>
+<style>
+  :root { --bg:#3b5d3b; --panel:#f6f6f2; --ink:#222; --muted:#666; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 13px/1.35 system-ui, sans-serif; color:var(--ink); background:#e9e9e4; }
+  .wrap { display:flex; flex-direction:column; min-height:100vh; }
+  .stage { position:sticky; top:0; z-index:2; padding:8px; background:#e9e9e4; border-bottom:1px solid #ccc; }
+  .controls { background:var(--panel); padding:8px 12px; display:grid; gap:4px 20px;
+              grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .controls section { min-width:0; }
+  .stage { max-height:48vh; overflow:auto; }
+  .table-bg { flex-wrap:nowrap; }
+  .table-bg figure { flex:none; }
+  select { max-width:100%; }
+  @media (max-width: 700px) {
+    .table-bg { padding:10px 12px 8px; gap:14px; flex-wrap:wrap; }
+    .stats { font-size:10px; flex-basis:100%; }
+    .row { grid-template-columns: 84px 1fr 40px; }
+  }
+  .matrix-wrap { padding:8px; overflow-x:auto; }
+  h2 { font-size:13px; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.05em; color:#555; }
+  h2:first-child { margin-top:0; }
+  .row { display:grid; grid-template-columns: 96px 1fr 44px; gap:6px; align-items:center; margin:3px 0; }
+  .row label { color:var(--muted); }
+  .row output { text-align:right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width:100%; }
+  input[type=range] { height:24px; }
+  textarea { width:100%; font: 12px/1.3 ui-monospace, monospace; resize:vertical; }
+  select, button { font:inherit; }
+  .check { display:flex; gap:6px; align-items:center; margin:3px 0; }
+  table.tiers { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  table.tiers th, table.tiers td { padding:1px 3px; text-align:center; }
+  table.tiers th { color:var(--muted); font-weight:normal; }
+  table.tiers input { width:44px; font:inherit; }
+  .picker { display:inline-grid; gap:1px; background:#999; border:1px solid #999; }
+  .picker div { width:16px; height:16px; cursor:pointer; }
+  .picker div.sel { outline:2px solid #000; outline-offset:-2px; }
+  .swatches { display:flex; gap:8px; align-items:center; margin:4px 0; }
+  .swatch { width:22px; height:22px; border:1px solid #888; }
+  .table-bg { background:var(--bg); border-radius:6px; padding:12px; display:flex; gap:16px; min-height:120px; overflow-x:auto; align-items:flex-start; flex-wrap:wrap; }
+  .table-bg figure { margin:0; color:#dfe; font-size:11px; }
+  .table-bg figcaption { margin-top:4px; }
+  .matrix { display:grid; gap:8px; align-items:end; justify-items:start; width:max-content;
+            background:var(--bg); padding:14px; border-radius:6px; color:#dfe; font-size:11px; }
+  .matrix .hdr { color:#cfe; font-weight:600; align-self:center; }
+  .note { color:var(--muted); font-size:12px; }
+  pre { background:#fff; border:1px solid #ccc; padding:6px; font-size:11px; max-height:200px; overflow:auto; }
+  .cardbox { position:relative; display:inline-block; touch-action:none; }
+  .handle { position:absolute; right:-9px; bottom:-9px; width:18px; height:18px; border-radius:50%;
+            background:#fff; border:2px solid #08f; cursor:nwse-resize; touch-action:none; }
+  .stats { font: 11px ui-monospace, monospace; color:#dfe; white-space:pre; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="stage">
+  <div class="table-bg">
+    <figure><div class="cardbox" id="frontbox"><div id="front_svg"></div><div class="handle" id="handle" title="drag to resize"></div></div><figcaption>front — drag the blue handle</figcaption></figure>
+    <figure><div id="back_svg"></div><figcaption>back</figcaption></figure>
+    <div class="stats" id="stats"></div>
+  </div>
+</div>
+<div class="controls">
+<section>
+  <h2>Size</h2>
+  <div class="row"><label>width</label><input id="w" type="range" min="50" max="300" step="1" value="150"><output id="w_o"></output></div>
+  <div class="row"><label>height</label><input id="h" type="range" min="50" max="300" step="1" value="100"><output id="h_o"></output></div>
+  <div class="row"><label>font tier from</label>
+    <select id="fontfrom"><option value="min" selected>smaller side</option><option value="h">height</option><option value="w">width</option></select><span></span></div>
+  <div class="row"><label>zoom</label><input id="zoom" type="range" min="0.5" max="3" step="0.25" value="1"><output id="zoom_o"></output></div>
+
+</section>
+<section>
+  <h2>Text</h2>
+  <label class="note">front</label>
+  <textarea id="front" rows="3">Ask the innkeeper about the missing caravan</textarea>
+  <label class="note">back</label>
+  <textarea id="back" rows="3">The innkeeper lies: he sold the caravan's route to the bandits for 40 gold.</textarea>
+  <div class="row"><label>font</label>
+    <select id="font">
+      <option value="ui-monospace, monospace">monospace</option>
+      <option value="serif">serif</option>
+      <option value="sans-serif" selected>sans-serif</option>
+      <option value="'Comic Sans MS', 'Chalkboard SE', cursive">handwritten</option>
+    </select><span></span></div>
+  <div class="row"><label>char advance</label><input id="adv" type="range" min="0.45" max="0.7" step="0.01" value="0.55"><output id="adv_o"></output></div>
+  <div class="row"><label>line height</label><input id="lh" type="range" min="1" max="1.8" step="0.05" value="1.2"><output id="lh_o"></output></div>
+  <div class="row"><label>padding</label><input id="pad" type="range" min="2" max="20" step="1" value="6"><output id="pad_o"></output></div>
+  <div class="row"><label>max squeeze</label><input id="maxsq" type="range" min="1" max="3" step="0.05" value="1.8"><output id="maxsq_o"></output></div>
+  <div class="row"><label>h-align</label>
+    <select id="halign"><option value="start">left</option><option value="middle" selected>centre</option></select><span></span></div>
+  <div class="row"><label>v-align</label>
+    <select id="valign"><option value="top">top</option><option value="middle" selected>middle</option></select><span></span></div>
+  <div class="row"><label>text darkness</label><input id="ink" type="range" min="0" max="100" step="1" value="10"><output id="ink_o"></output></div>
+  <div class="check"><input id="showguides" type="checkbox"><label for="showguides">show squeeze guides (red = squeezed line)</label></div>
+
+</section>
+<section>
+  <h2>Tiers</h2>
+  <div class="note">Width tier → chars per line before squeezing. Font tier (see Size) → font size. Height tier → line count. Tiers step every 50px (tier = ⌊size/50⌋).</div>
+  <table class="tiers" id="tiers"></table>
+  <button id="derive">derive from font &amp; padding</button>
+
+</section>
+<section>
+  <h2>Face</h2>
+  <div class="row"><label>border width</label><input id="bw" type="range" min="0" max="3" step="0.25" value="0.5"><output id="bw_o"></output></div>
+  <div class="row"><label>border dark</label><input id="bd" type="range" min="0" max="100" step="1" value="45"><output id="bd_o"></output></div>
+  <div class="check"><input id="ruled" type="checkbox"><label for="ruled">ruled lines on front (index card look)</label></div>
+  <div class="check"><input id="header" type="checkbox"><label for="header">red header rule on front</label></div>
+  <div class="check"><input id="backtint" type="checkbox" checked><label for="backtint">back a shade darker than front</label></div>
+  <div class="row"><label>back shade</label><input id="bshade" type="range" min="0" max="25" step="1" value="6"><output id="bshade_o"></output></div>
+
+</section>
+<section>
+  <h2>Color</h2>
+  <div class="row"><label>picker rows</label>
+    <select id="prows">
+      <option value="top2" selected>top 2 of the 4-row grid</option>
+      <option value="rows2">rows="2" (what the attribute gives)</option>
+      <option value="rows4">all 4 rows (today's Tools panel)</option>
+    </select><span></span></div>
+  <div id="picker" class="picker"></div>
+  <div class="swatches"><div class="swatch" id="cur"></div><span id="cur_hex"></span>
+    <button id="egg">eggshell</button></div>
+  <div class="row"><label>eggshell hex</label><input id="egghex" type="text" value="#f0ead6" style="width:90px"><span></span></div>
+
+</section>
+<section>
+  <h2>Settings JSON</h2>
+  <pre id="json"></pre>
+  <button id="copy">copy</button>
+</section>
+</div>
+<div class="matrix-wrap">
+  <div class="matrix" id="matrix"></div>
+  <p class="note">The matrix is every 50px size (front text, zoom 0.4×) so the thresholds can be read at a glance. Click a cell to jump to that size.</p>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const TIERS = [1,2,3,4,5,6]   // 50..300
+const state = {
+  color: '#f0ead6',
+  // width tier -> chars per line; height tier -> {font, lines}
+  chars: {},
+  rows:  {},
+}
+
+function deriveTiers() {
+  const adv = +$('adv').value, lh = +$('lh').value, pad = +$('pad').value
+  // Font grows with height but stays readable at the smallest size.
+  const fontFor = { 1: 9, 2: 11, 3: 12, 4: 14, 5: 16, 6: 18 }
+  for (const t of TIERS) {
+    const f = fontFor[t]
+    const innerH = t * 50 - 2 * pad
+    state.rows[t] = { font: f, lines: Math.max(1, Math.floor(innerH / (f * lh))) }
+  }
+  for (const t of TIERS) {
+    state.chars[t] = Math.max(3, Math.floor((t * 50 - 2 * pad) / (state.rows[t].font * adv)))
+  }
+  buildTierTable()
+}
+
+function buildTierTable() {
+  const tb = $('tiers')
+  tb.innerHTML = `<tr><th>px</th><th>chars<br>(w)</th><th>font<br>(tier)</th><th>lines<br>(h)</th></tr>` +
+    TIERS.map(t => `<tr><td>${t*50}</td>
+      <td><input type="number" min="1" max="80" data-k="chars" data-t="${t}" value="${state.chars[t]}"></td>
+      <td><input type="number" min="5" max="40" data-k="font" data-t="${t}" value="${state.rows[t].font}"></td>
+      <td><input type="number" min="1" max="20" data-k="lines" data-t="${t}" value="${state.rows[t].lines}"></td></tr>`).join('')
+  tb.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
+    const t = +inp.dataset.t, v = +inp.value
+    if (inp.dataset.k === 'chars') state.chars[t] = v
+    else state.rows[t][inp.dataset.k] = v
+    render()
+  }))
+}
+
+const tierOf = px => Math.min(6, Math.max(1, Math.floor(px / 50)))
+
+// Greedy word wrap at `limit` chars; explicit newlines always break.
+// Words longer than the limit are left whole (they squeeze).
+function wrap(text, limit) {
+  const out = []
+  for (const para of text.split('\n')) {
+    let line = ''
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      if (!line) line = word
+      else if ((line + ' ' + word).length <= limit) line += ' ' + word
+      else { out.push(line); line = word }
+    }
+    out.push(line)
+  }
+  return out
+}
+
+// Fits text into `lines` lines. Widens the per-line char budget from
+// `chars` up to chars*maxSq until it wraps into few enough lines; lines
+// past `chars` get squeezed. Past maxSq the last line is cut with an ellipsis.
+function layout(text, chars, lines, maxSq) {
+  text = text.trim()
+  if (!text) return { lines: [], budget: chars, truncated: false }
+  const maxBudget = Math.max(chars, Math.floor(chars * maxSq))
+  for (let b = chars; b <= maxBudget; b++) {
+    const ls = wrap(text, b)
+    if (ls.length <= lines) return { lines: ls, budget: b, truncated: false }
+  }
+  const ls = wrap(text, maxBudget).slice(0, lines)
+  const last = ls[lines - 1]
+  ls[lines - 1] = last.length >= maxBudget ? last.slice(0, maxBudget - 1) + '…' : last + '…'
+  return { lines: ls, budget: maxBudget, truncated: true }
+}
+
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16)
+  const f = 1 - pct / 100
+  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f)
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')
+}
+const gray = pct => { const v = Math.round(255 * (1 - pct / 100)); return `rgb(${v},${v},${v})` }
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+function cardSVG(side, w, h, scale) {
+  const ht = tierOf(h), wt = tierOf(w)
+  const from = $('fontfrom').value
+  const ft = from === 'h' ? ht : from === 'w' ? wt : Math.min(wt, ht)
+  const font = state.rows[ft].font, lines = state.rows[ht].lines
+  const chars = state.chars[wt]
+  const pad = +$('pad').value, lh = +$('lh').value, adv = +$('adv').value
+  const maxSq = +$('maxsq').value
+  const text = $(side).value
+  const lay = layout(text, chars, lines, maxSq)
+  const fill = (side === 'back' && $('backtint').checked) ? shade(state.color, +$('bshade').value) : state.color
+  const bw = +$('bw').value
+  const innerW = w - 2 * pad
+  const lineH = font * lh
+  const blockH = lay.lines.length * lineH
+  const top = $('valign').value === 'top' ? pad : Math.max(pad, (h - blockH) / 2)
+  const anchor = $('halign').value
+  const x = anchor === 'middle' ? w / 2 : pad
+  const guides = $('showguides').checked
+  let parts = []
+  parts.push(`<rect x="0" y="0" width="${w}" height="${h}" fill="${fill}" stroke="${gray(+$('bd').value)}" stroke-width="${bw}"/>`)
+  if (side === 'front' && $('ruled').checked) {
+    for (let y = top + lineH; y < h - 2; y += lineH)
+      parts.push(`<line x1="0" x2="${w}" y1="${(y + font * 0.25).toFixed(1)}" y2="${(y + font * 0.25).toFixed(1)}" stroke="#7aa7d6" stroke-width="0.5"/>`)
+  }
+  if (side === 'front' && $('header').checked) {
+    const y = Math.min(h - 4, Math.max(8, top - 2))
+    parts.push(`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="#d66" stroke-width="0.75"/>`)
+  }
+  if (guides) parts.push(`<rect x="${pad}" y="${pad}" width="${innerW}" height="${h - 2 * pad}" fill="none" stroke="#08f" stroke-width="0.5" stroke-dasharray="2 2"/>`)
+  let squeezed = 0
+  lay.lines.forEach((ln, i) => {
+    const natural = [...ln].length * font * adv
+    const squeeze = [...ln].length > chars || natural > innerW
+    if (squeeze) squeezed++
+    const tl = squeeze ? ` textLength="${innerW}" lengthAdjust="spacingAndGlyphs"` : ''
+    const y = top + i * lineH + font * 0.85
+    parts.push(`<text x="${x}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-family="${$('font').value}" font-size="${font}" fill="${gray(100 - +$('ink').value)}"${tl}${guides && squeeze ? ' stroke="#f00" stroke-width="0.2"' : ''}>${esc(ln)}</text>`)
+  })
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}">${parts.join('')}</svg>`
+  return { svg, info: { wt, ht, ft, chars, font, lines, budget: lay.budget, used: lay.lines.length, squeezed, truncated: lay.truncated } }
+}
+
+
+function render() {
+  for (const id of ['w', 'h']) $(id + '_o').textContent = $(id).value
+  for (const id of ['zoom', 'adv', 'lh', 'pad', 'maxsq', 'ink', 'bw', 'bd', 'bshade'])
+    $(id + '_o').textContent = $(id).value
+  const w = +$('w').value, h = +$('h').value, z = +$('zoom').value
+  const f = cardSVG('front', w, h, z), b = cardSVG('back', w, h, z)
+  $('front_svg').innerHTML = f.svg
+  $('back_svg').innerHTML = b.svg
+  const fmt = (n, i) => `${n}: tier w${i.wt}/h${i.ht}/f${i.ft}  font ${i.font}px  ${i.used}/${i.lines} lines\n` +
+    `       chars ${i.chars} → budget ${i.budget} (×${(i.budget / i.chars).toFixed(2)})  squeezed ${i.squeezed}${i.truncated ? '  TRUNCATED' : ''}`
+  $('stats').textContent = `${w}×${h}\n${fmt('front', f.info)}\n${fmt('back ', b.info)}`
+
+  const m = $('matrix')
+  m.style.gridTemplateColumns = `auto repeat(6, auto)`
+  let html = '<div></div>' + TIERS.map(t => `<div class="hdr">w ${t * 50}</div>`).join('')
+  for (const th of TIERS) {
+    html += `<div class="hdr">h ${th * 50}</div>`
+    for (const tw of TIERS) html += `<div data-w="${tw * 50}" data-h="${th * 50}" style="cursor:pointer">${cardSVG('front', tw * 50, th * 50, 0.4).svg}</div>`
+  }
+  m.innerHTML = html
+  m.querySelectorAll('[data-w]').forEach(el => el.onclick = () => { $('w').value = el.dataset.w; $('h').value = el.dataset.h; render() })
+
+  $('cur').style.background = state.color
+  $('cur_hex').textContent = state.color
+  $('json').textContent = JSON.stringify(settings(), null, 1)
+}
+
+function settings() {
+  return {
+    color: state.color,
+    eggshell: $('egghex').value,
+    font: $('font').value, charAdvance: +$('adv').value, lineHeight: +$('lh').value,
+    padding: +$('pad').value, maxSqueeze: +$('maxsq').value,
+    hAlign: $('halign').value, vAlign: $('valign').value, textDarkness: +$('ink').value,
+    fontTierFrom: $('fontfrom').value,
+    border: { width: +$('bw').value, darkness: +$('bd').value },
+    ruled: $('ruled').checked, headerRule: $('header').checked,
+    backShade: $('backtint').checked ? +$('bshade').value : 0,
+    charsByWidth: Object.fromEntries(TIERS.map(t => [t * 50, state.chars[t]])),
+    byHeight: Object.fromEntries(TIERS.map(t => [t * 50, state.rows[t]])),
+    pickerRows: $('prows').value,
+  }
+}
+
+// Same math as ui_component/color-picker.js with hue-columns=12.
+function hslHex(h, s, l) {
+  s /= 100; l /= 100
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l)
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+  return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')
+}
+function seq(a, b, n) { return n === 1 ? [a] : Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)) }
+function pickerCells(numRows, keep) {
+  const lumEnd = Math.max(15, 100 - numRows * 14)
+  const lums = seq(85, lumEnd, numRows), grays = seq(100, lumEnd, numRows)
+  const rows = []
+  for (let r = 0; r < keep; r++) {
+    const row = [hslHex(0, 0, grays[r])]
+    for (let c = 0; c < 12; c++) row.push(hslHex((189 + c * 30) % 360, 100, lums[r]))
+    rows.push(row)
+  }
+  return rows
+}
+function buildPicker() {
+  const mode = $('prows').value
+  const rows = mode === 'top2' ? pickerCells(4, 2) : mode === 'rows2' ? pickerCells(2, 2) : pickerCells(4, 4)
+  const p = $('picker')
+  p.style.gridTemplateColumns = `repeat(13, 16px)`
+  p.innerHTML = rows.flat().map(c => `<div style="background:${c}" data-c="${c}" title="${c}"></div>`).join('')
+  p.querySelectorAll('div').forEach(d => d.onclick = () => {
+    state.color = d.dataset.c
+    p.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'))
+    d.classList.add('sel'); render()
+  })
+}
+
+document.querySelectorAll('.controls input, .controls select, .controls textarea')
+  .forEach(el => el.addEventListener('input', render))
+$('prows').addEventListener('input', buildPicker)
+$('derive').onclick = () => { deriveTiers(); render() }
+$('egg').onclick = () => { state.color = $('egghex').value; render() }
+$('copy').onclick = () => navigator.clipboard?.writeText($('json').textContent)
+
+// Live resize: the handle drags the card's bottom-right corner, free of any snap.
+;(() => {
+  const hd = $('handle'); let st = null
+  hd.addEventListener('pointerdown', e => {
+    hd.setPointerCapture(e.pointerId)
+    st = { x: e.clientX, y: e.clientY, w: +$('w').value, h: +$('h').value }
+    e.preventDefault()
+  })
+  hd.addEventListener('pointermove', e => {
+    if (!st) return
+    const z = +$('zoom').value
+    const clamp = v => Math.min(300, Math.max(50, Math.round(v)))
+    $('w').value = clamp(st.w + (e.clientX - st.x) / z)
+    $('h').value = clamp(st.h + (e.clientY - st.y) / z)
+    render()
+  })
+  const end = () => { st = null }
+  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end)
+})()
+
+if (innerWidth < 700) $('zoom').value = 0.75
+deriveTiers()
+buildPicker()
+render()
+</script>
+</body>
+</html>
