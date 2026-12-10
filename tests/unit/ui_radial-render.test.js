@@ -47,6 +47,33 @@ describe('Radial.open', () => {
     expect(flip.querySelectorAll('.spoke-seg')).toHaveLength(1)
   })
 
+  it('draws the element a labels function returns, centred on its segment at the view scale', () => {
+    const label = (v) => {
+      const t = document.createElementNS(SVGNS, 'text')
+      t.setAttribute('font-family', v)
+      t.textContent = '0Az'
+      return t
+    }
+    const state = openWith([item('Flip', true), item('Font', { F: { param: 'f', type: 'enum', values: ['Literata', 'Fira Mono'], labels: label } })],
+                           { scale: 2 })
+    const font = spokeGroups(state)[1]
+    const texts = [...font.querySelectorAll('text[font-family]')]
+    expect(texts.map(t => t.getAttribute('font-family'))).toEqual(['Literata', 'Fira Mono'])
+    const wrap = texts[0].parentNode
+    expect(wrap.classList.contains('seg-text')).toBe(true)
+    expect(wrap.getAttribute('transform')).toMatch(/^translate\([-\d.e]+ [-\d.e]+\) scale\(0\.5\)$/)
+  })
+
+  it('draws a string a labels function returns as segment text', () => {
+    const state = openWith([item('Size', { S: { param: 's', type: 'enum', values: [-1, 1], labels: v => (v < 0 ? '−' : '+') } })])
+    expect([...spokeGroups(state)[0].querySelectorAll('text.seg-text')].map(t => t.textContent)).toEqual(['−', '+'])
+  })
+
+  it('rings no segment when the enum default is null', () => {
+    const state = openWith([item('Flip', true), item('Size', { S: { param: 's', type: 'enum', values: [-1, 1], default: null } })])
+    expect(spokeGroups(state)[1].querySelector('.seg-default')).toBeNull()
+  })
+
   it('pre-fills the default action at its default value as hovered', () => {
     const state = openWith([item('Take', { N: { param: 'n', type: 'integer', min: 1, max: 5, default: 2 } })])
     const [take] = spokeGroups(state)

@@ -79,10 +79,13 @@ export function paramSpec(radial) {
   }
   if (p.type === 'enum') {
     if (!Array.isArray(p.values) || p.values.length === 0) return { ok: false, error: `"${label}" needs a non-empty values array` };
-    if (p.labels && p.labels.length !== p.values.length) return { ok: false, error: `"${label}" labels must match values` };
-    const def = p.values.includes(p.default) ? p.default : p.values[0];
-    return { ok: true, param: { ...base, values: p.values, labels: (p.labels ?? p.values).map(String),
-                                default: def, segmented: true } };
+    // labels may be a function of each value, called at draw time; see segLabel.
+    const labelFor = typeof p.labels === 'function' ? p.labels : null;
+    if (!labelFor && p.labels && p.labels.length !== p.values.length) return { ok: false, error: `"${label}" labels must match values` };
+    // default: null marks no segment as the default.
+    const def = p.default === null ? null : p.values.includes(p.default) ? p.default : p.values[0];
+    return { ok: true, param: { ...base, values: p.values, labels: (labelFor ? p.values : p.labels ?? p.values).map(String),
+                                labelFor, default: def, segmented: true } };
   }
   return { ok: false, error: `"${label}" has unknown type "${p.type}"` };
 }
@@ -328,6 +331,20 @@ export function pressStanding(canvasPoint) {
   if (pick) onPick(pick);
 }
 
+// A segment's label: its text, or whatever element p.labelFor returns,
+// drawn in screen px about (0, 0) and carried to the segment's centre at
+// the view's scale. The wrapper takes the text's class, so an element that
+// leaves fill unset follows the hover and disabled colours.
+function segLabel(g, p, i, tx, ty, u, cls) {
+  const custom = p.labelFor?.(p.values[i]);
+  if (custom instanceof Element) {
+    el('g', { transform: `translate(${tx} ${ty}) scale(${u})`, class: cls }, g).appendChild(custom);
+    return;
+  }
+  el('text', { x: tx, y: ty, 'font-size': SEG_FONT * u, class: cls }, g)
+    .textContent = custom == null ? p.labels[i] : String(custom);
+}
+
 function render(state) {
   const { group, spokes, origin: { x: cx, y: cy }, scale } = state;
   group.textContent = '';
@@ -358,8 +375,7 @@ function render(state) {
         }
         if ((r1 - r0) * scale >= SEG_TEXT_MIN_BAND) {
           const [tx, ty] = polar(cx, cy, (r0 + r1) / 2, mid);
-          el('text', { x: tx, y: ty, 'font-size': SEG_FONT * u, class: `seg-text${segHover ? ' chosen' : ''}` }, g)
-            .textContent = p.labels[i];
+          segLabel(g, p, i, tx, ty, u, `seg-text${segHover ? ' chosen' : ''}`);
         }
       }
     } else {

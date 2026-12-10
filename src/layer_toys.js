@@ -1276,19 +1276,39 @@ export const RESIZE_CORNER_SE = 2
 const MIN_RESIZE_SIZE = MIN_TOY_SIZE // never let a drag shrink a toy below this
 const MAX_RESIZE_SIZE = 4000         // generous sanity cap
 
-function clampResizeDim(value) {
-  return Math.min(MAX_RESIZE_SIZE, Math.max(MIN_RESIZE_SIZE, Math.round(value)))
+function clampResizeDim(value, lo = MIN_RESIZE_SIZE, hi = MAX_RESIZE_SIZE) {
+  return Math.min(hi, Math.max(lo, Math.round(value)))
+}
+
+function parseWH(attr, fallback) {
+  const [w, h] = String(attr ?? '').trim().split(/\s+/).map(parseFloat)
+  return {
+    w: Number.isFinite(w) ? w : fallback,
+    h: Number.isFinite(h) ? h : fallback,
+  }
 }
 
 /**
- * A toy's own corner-drag resize, at the toy's own minimum size. The
- * shared corner-opposite-fixed algorithm lives in geometry.js; this is
- * just layer_toys.js's own MIN_RESIZE_SIZE threaded through. Toys have one
+ * A toy's resize limits, from data-tt-resize-min / data-tt-resize-max
+ * ("width height") on its own root <svg>; the layer defaults otherwise.
+ */
+export function resizeLimits(domEl) {
+  const svg = domEl?.querySelector?.(':scope > svg')
+  return {
+    min: parseWH(svg?.getAttribute('data-tt-resize-min'), MIN_RESIZE_SIZE),
+    max: parseWH(svg?.getAttribute('data-tt-resize-max'), MAX_RESIZE_SIZE),
+  }
+}
+
+/**
+ * A toy's own corner-drag resize, within the toy's resize limits. The
+ * shared corner-opposite-fixed algorithm lives in geometry.js. Toys have one
  * resize flavor (corner-drag), so `mode` is unused -- it is there so every
  * layer's computeResize takes the same arguments.
  */
-export function computeResize(mode, startRect, corner, px, py) {
-  return Geometry.computeResizeCornerRect(startRect, corner, px, py, MIN_RESIZE_SIZE)
+export function computeResize(mode, startRect, corner, px, py, domEl) {
+  const { min, max } = resizeLimits(domEl)
+  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max)
 }
 
 /**
@@ -1300,8 +1320,9 @@ export function applyResize(domEl, x, y, width, height) {
   const domSvg = domEl.querySelector?.('svg')
   if (!domSvg) return
   const toyId = domEl.getAttribute('data-id')
-  const w = clampResizeDim(width)
-  const h = clampResizeDim(height)
+  const { min, max } = resizeLimits(domEl)
+  const w = clampResizeDim(width,  min.w, max.w)
+  const h = clampResizeDim(height, min.h, max.h)
 
   domSvg.setAttribute('x', String(Math.round(x)))
   domSvg.setAttribute('y', String(Math.round(y)))
@@ -1512,6 +1533,20 @@ export const TOOLS = [
       { kind: 'bool', key: 'start_shuffled', label: 'Start shuffled', show: ['add'] },
     ],
   },
+  {
+    name:    'note_card',
+    toyType: 'note_card',
+    file: 'note_card.svg',
+    label: 'Note Card',
+    iconUrl: 'toy/note_card.svg',
+    layer:   'toys',
+    defaults: { fill: '#f4ffb3', front_text: '', back_text: '' },
+    options: [
+      { kind: 'color-hsl', key: 'fill', label: 'Card color', show: ['add', 'edit', 'addQuick'] },
+      { kind: 'string', key: 'front_text', label: 'Front text', show: ['add'] },
+      { kind: 'string', key: 'back_text', label: 'Back text', show: ['add'] },
+    ],
+  },
 ];
 export const TOY_TYPES = {
   dice_d6: TOOLS[0],
@@ -1524,6 +1559,7 @@ export const TOY_TYPES = {
   token_glass: TOOLS[7],
   single_poker_card: TOOLS[8],
   poker_deck: TOOLS[9],
+  note_card: TOOLS[10],
   poker_card_pile: {
     name:    'poker_card_pile',
     toyType: 'poker_card_pile',
@@ -2016,16 +2052,47 @@ function runPositionsChangeCascadeInto(allRecords, layerEl, events) {
   runContentsChangeCascadeInto(allRecords, layerEl)
 }
 
+/**
+ * Run on_resized(elem, { width, height }) for each toy this gesture resized,
+ * each in its own envelope, so whatever the toy redraws for its new size
+ * lands in the resize's own op.
+ */
+function runResizedCascadeInto(allRecords, layerEl, resizedIds) {
+  if (!resizedIds || !resizedIds.length) return
+  const stepRecords = []
+  for (const id of new Set(resizedIds)) {
+    const elem = layerEl.querySelector(`[data-id="${id}"]`)
+    if (!elem) continue
+    const handlers = getNamespacesForType(elem.getAttribute('data-toy-type'))
+      .map(name => globalThis[name])
+      .filter(ns => ns && typeof ns.on_resized === 'function')
+    if (!handlers.length) continue
+    const svg = elem.querySelector(':scope > svg')
+    const size = {
+      width:  parseFloat(svg?.getAttribute('width'))  || 0,
+      height: parseFloat(svg?.getAttribute('height')) || 0,
+    }
+    const records = runInEnvelope(elem, () => {
+      handlers.forEach(ns => ns.on_resized(elem, size))
+    })
+    stepRecords.push(...records)
+  }
+  if (!stepRecords.length) return
+  allRecords.push(...stepRecords)
+  runContentsChangeCascadeInto(allRecords, layerEl)
+}
+
 export const TOYS_LAYER = defineOpLayer({
   name:     'toys',
   selector: '#toys-layer',
   hooks: {
-    // The contents_change / positions_change cascades run inside the
+    // The contents_change / positions_change / on_resized cascades run inside the
     // gesture's own op.
     afterCapture: (records, layerEl, opts) => {
       const all = [...records]
       runContentsChangeCascadeInto(all, layerEl)
       runPositionsChangeCascadeInto(all, layerEl, opts.positionEvents)
+      runResizedCascadeInto(all, layerEl, opts.resizedIds)
       return all.slice(records.length)
     },
     afterProject: (ydoc, layerEl) => activateLayerToyScripts(ydoc, layerEl),
@@ -2232,6 +2299,9 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
         moveToyAndStack(root, el, x, y)  // el + its whole stack, to the new spot
       }, { positionEvents }).op          // runGesture's own cascade
     },
+    applyResize: (el, x, y, w, h) =>
+      gesture('resize', () => applyResize(el, x, y, w, h),
+              { resizedIds: [el?.getAttribute('data-id')].filter(Boolean) }).op,
     importMany: (els) => {
       const op = base.importMany(els)
       activateLayerToyScripts(ydoc, layerEl())

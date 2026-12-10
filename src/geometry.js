@@ -66,30 +66,38 @@ export function rotatePoint(pt, rot) {
 
 /**
  * Corner-drag resize: the corner OPPOSITE the dragged one stays fixed;
- * width/height clamp to minSize so the drag can never cross it. minSize
- * has no default -- each layer (rect, toy, boun_pos) picks its own floor.
+ * width/height clamp between minSize and maxSize so the drag can never
+ * cross the fixed corner. Each is a number or { w, h }. minSize has no
+ * default -- each layer (rect, toy, boun_pos) picks its own floor.
  */
-export function computeResizeCornerRect(startRect, corner, px, py, minSize) {
+export function computeResizeCornerRect(startRect, corner, px, py, minSize, maxSize = Infinity) {
   const { x, y, width, height } = startRect;
   const left = x, top = y, right = x + width, bottom = y + height;
+  const minW = minSize?.w ?? minSize, minH = minSize?.h ?? minSize;
+  const maxW = maxSize?.w ?? maxSize, maxH = maxSize?.h ?? maxSize;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // A dragged left/top edge stays within [far edge - max, far edge - min].
+  const leftOf = () => clamp(px, right - maxW, right - minW);
+  const topOf  = () => clamp(py, bottom - maxH, bottom - minH);
+  const widthOf  = () => clamp(px - left, minW, maxW);
+  const heightOf = () => clamp(py - top,  minH, maxH);
 
   switch (corner) {
     case 0: { // NW
-      const newLeft = Math.min(px, right - minSize);
-      const newTop  = Math.min(py, bottom - minSize);
+      const newLeft = leftOf(), newTop = topOf();
       return { x: newLeft, y: newTop, width: right - newLeft, height: bottom - newTop };
     }
     case 1: { // NE
-      const newTop = Math.min(py, bottom - minSize);
-      return { x: left, y: newTop, width: Math.max(px - left, minSize), height: bottom - newTop };
+      const newTop = topOf();
+      return { x: left, y: newTop, width: widthOf(), height: bottom - newTop };
     }
     case 3: { // SW
-      const newLeft = Math.min(px, right - minSize);
-      return { x: newLeft, y: top, width: right - newLeft, height: Math.max(py - top, minSize) };
+      const newLeft = leftOf();
+      return { x: newLeft, y: top, width: right - newLeft, height: heightOf() };
     }
     case 2: // SE
     default: {
-      return { x: left, y: top, width: Math.max(px - left, minSize), height: Math.max(py - top, minSize) };
+      return { x: left, y: top, width: widthOf(), height: heightOf() };
     }
   }
 }
