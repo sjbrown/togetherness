@@ -20,8 +20,15 @@ import {
   setDropTargetHover,
   syncFromAwareness,
   render,
+  PING_MS,
   init as overlayInit,
 } from '../../src/overlay.js'
+import { chargeRadiusFor } from '../../src/layer_delight.js'
+
+// My own bowstring gesture, as layer_delight.js reports it; null when idle.
+let myCharge = null
+vi.mock('../../src/layer_delight.js', async (orig) => ({ ...await orig(), getBowstringState: () => myCharge?.() ?? null }))
+import { stopAll } from '../../src/frames.js'
 
 const BBOX = { x: 10, y: 10, width: 50, height: 50 }
 let geo = {} // per-test bbox overrides
@@ -32,6 +39,7 @@ const awareness       = () => document.getElementById('awareness')
 const selectionLocal  = () => document.getElementById('selection_local')
 
 beforeEach(() => {
+  vi.useFakeTimers()
   document.body.innerHTML = `
     <svg id="canvas">
       <defs></defs>
@@ -51,6 +59,7 @@ beforeEach(() => {
   }, document.getElementById('canvas'), { id: 'me' })
   syncFromAwareness(new Map(), 1)
 })
+afterEach(() => { stopAll(); vi.useRealTimers() })
 
 const held = (elId) => ({ [elId]: { ts: 0, holding: true } })
 
@@ -126,10 +135,80 @@ describe('overlay layers', () => {
   })
 })
 
+describe('bowstring charges', () => {
+  beforeEach(() => {
+    for (const id of ['die-1', 'die-9']) {
+      const toy = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+      toy.setAttribute('data-id', id)
+      toy.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+      document.getElementById('canvas').appendChild(toy)
+    }
+  })
+
+  const charge = (elId, pull) => syncFromAwareness(new Map([[2, { user: PEER, bowstring: { elId, pull } }]]), 1)
+  const clone = () => awareness().querySelector('[data-key="charge-clone:peer-2"]')
+  const ring = () => awareness().querySelector('[data-key="charge-ring:peer-2"]')
+
+  test('fades its clone in from first sight with no further awareness traffic, then holds', () => {
+    charge('die-1', 100)
+    expect(+clone().getAttribute('opacity')).toBe(0)
+    vi.advanceTimersByTime(250)
+    expect(+clone().getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    vi.advanceTimersByTime(500)
+    expect(+clone().getAttribute('opacity')).toBe(1)
+  })
+
+  test('stops repainting once the fade is done, though the charge goes on', () => {
+    charge('die-1', 100)
+    vi.advanceTimersByTime(600)
+    expect(clone()).not.toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('a continuing charge keeps its fade and its nodes as the pull changes', () => {
+    charge('die-1', 100)
+    vi.advanceTimersByTime(250)
+    const c = clone(), r = ring()
+    charge('die-1', 300)
+    expect(clone()).toBe(c)
+    expect(ring()).toBe(r)
+    expect(+c.getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    expect(+r.getAttribute('r')).toBe(chargeRadiusFor(300))
+  })
+
+  test('a charge on another element starts its own fade', () => {
+    charge('die-1', 100)
+    vi.advanceTimersByTime(600)
+    charge('die-9', 100)
+    expect(+clone().getAttribute('opacity')).toBe(0)
+  })
+
+  test('mine repaints #selection_local every frame while held, then stops', () => {
+    const t0 = performance.now()
+    myCharge = () => ({ elId: 'die-1', pull: 100, heldMs: performance.now() - t0 })
+    render()
+    const mine = () => selectionLocal().querySelector('[data-key="charge-clone:die-1"]')
+    vi.advanceTimersByTime(250)
+    expect(+mine().getAttribute('opacity')).toBeCloseTo(0.5, 1)
+    myCharge = null
+    vi.advanceTimersByTime(20)
+    expect(mine()).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('goes when the peer lets go', () => {
+    charge('die-1', 100)
+    syncFromAwareness(new Map([[2, { user: PEER, bowstring: null }]]), 1)
+    expect(clone()).toBeNull()
+    expect(ring()).toBeNull()
+  })
+})
+
 // #selection_shared is reconciled too, and an open request keeps the
 // animation-delay it was first drawn with, so its CSS animation runs on.
 describe('a peer\'s double-click ping', () => {
   const ping = () => awareness().querySelector('.remote-ping')
+  const pingAt = (x, y) => syncFromAwareness(new Map([[2, { user: PEER, ping: { x, y } }]]), 1)
 
   test('draws a dot and an r=15 ring in the peer\'s gradient on #awareness while its field is set', () => {
     syncFromAwareness(new Map([[2, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
@@ -153,6 +232,24 @@ describe('a peer\'s double-click ping', () => {
     expect(ping()).toBeNull()
   })
 
+  test('goes PING_MS after this client first saw it, though the peer never clears it', () => {
+    pingAt(30, 40)
+    vi.advanceTimersByTime(PING_MS - 100)
+    pingAt(30, 40)                       // re-sent unchanged: still the same ping
+    expect(ping()).not.toBeNull()
+    vi.advanceTimersByTime(150)
+    expect(ping()).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('a ping somewhere new starts its own time', () => {
+    pingAt(30, 40)
+    vi.advanceTimersByTime(PING_MS - 100)
+    pingAt(90, 40)
+    vi.advanceTimersByTime(150)
+    expect(ping().querySelector('circle').getAttribute('cx')).toBe('90')
+  })
+
   test('my own ping is not drawn there', () => {
     syncFromAwareness(new Map([[1, { user: PEER, ping: { x: 30, y: 40 } }]]), 1)
     expect(ping()).toBeNull()
@@ -161,8 +258,7 @@ describe('a peer\'s double-click ping', () => {
 
 describe('#selection_shared keeps its nodes across renders', () => {
   const NOW = 1_700_000_000_000
-  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
-  afterEach(() => vi.useRealTimers())
+  beforeEach(() => vi.setSystemTime(NOW))
 
   const CASS = { id: 'cass', gradient: { c1: '#00aa00' } }
   const bidTick = (bidTs = NOW - 1000) => syncFromAwareness(new Map([

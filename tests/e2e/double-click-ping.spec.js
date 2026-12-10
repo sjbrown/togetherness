@@ -2,7 +2,7 @@
  * tests/e2e/double-click-ping.spec.js
  *
  * A double-click on empty canvas shows the other peer a marker on
- * #awareness, which the sender takes down again after a moment.
+ * #awareness, which goes again after a moment.
  */
 
 import { test, expect, chromium } from '@playwright/test';

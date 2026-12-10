@@ -6,7 +6,7 @@
  */
 
 import { describe, test, expect, beforeEach } from 'vitest'
-import { T, createSender, anchoredAge, makeAnchor, clickLifeMs } from '../../src/layer_attention.js'
+import { T, createSender, clickLifeMs } from '../../src/layer_attention.js'
 
 let clock, writes, sender
 
@@ -20,16 +20,6 @@ const lastField = (k) => [...writes].reverse().find((w) => k in w)?.[k]
 const states = (entries) => new Map(entries)
 
 beforeEach(() => make())
-
-describe('anchoredAge', () => {
-  test('ignores clock skew between peers', () => {
-    // Sender clock is an hour ahead; its newest timestamp arrived at local 500.
-    const skew = 3_600_000
-    const age = anchoredAge(makeAnchor(10_000 + skew, 500), 800)
-    expect(age(10_000 + skew)).toBe(300)
-    expect(age(9_000 + skew)).toBe(1300)
-  })
-})
 
 describe('entering', () => {
   test('writes a live attention and an origin with no end', () => {

@@ -222,8 +222,8 @@ age of an entry with sender timestamp t, at local time now:
 
 `age(last)` is how long since the peer's last input as best this client can
 tell, without skew, and is what the receiver-side idle check in §2.4 uses.
-The anchor is per peer and survives `syncFromAwareness` rebuilds, as the
-bowstring's `firstSeenAt` does.
+The anchor is per peer and survives every rebuild. `makeAnchor` and
+`anchoredAge` are in frames.js.
 
 The origin's spin uses `age(attnOrigin.t)` and `age(attnOrigin.end)` from the
 same anchor. Once it has coasted to rest the origin is static and needs no
@@ -310,8 +310,8 @@ to `ORIGIN_R`.
   r0 = max(hypot(vx - x, vy - y) * s, ORIGIN_R * ORIGIN_INTRO_SCALE)   // sender px
   ```
 
-  over `ORIGIN_RX_INTRO_MS`, timed from local receipt (recorded per peer, like
-  the bowstring's `firstSeenAt`). The centre never moves; only the radius
+  over `ORIGIN_RX_INTRO_MS`, timed from local receipt (recorded per peer, as
+  overlay.js times a peer's bowstring charge). The centre never moves; only the radius
   depends on the receiver. At its first frame the dashed rim passes through
   the middle of the receiver's screen, then sweeps in onto the origin, so a
   receiver looking elsewhere sees it cross their view in the direction of the
@@ -497,15 +497,14 @@ same constraints apply to it:
   gesture has its own `#delight-layer`.
 
 Every animated value in §5 is therefore a pure function of `age()`, computed
-in JS at draw time. layer_attention.js runs its own `requestAnimationFrame`
-pump while any live attention, intro, coast or fade-out is visible, and stops
-it when none is, as `_pumpRemoteCharge` does for the bowstring charge. It also
-renders once on every awareness change. This survives any number of
+in JS at draw time. layer_attention.js paints through frames.js's shared
+loop while any live attention, intro, coast or fade-out is visible, and lets
+it stop when none is. It also renders once on every awareness change. This survives any number of
 rebuilds, and the formulas are unit-testable as plain math.
 
 Expired origins come to rest within `EXIT_MS` and are static from then on.
 One can sit on the table for an entire session, and a spinning one would keep
-the pump running every frame for as long as it stayed.
+the loop running every frame for as long as it stayed.
 
 If the click ripple looks less smooth than a CSS version would, the fallback
 is CSS keyframes with `animation-delay: -<age>ms` on each rebuilt node, which
@@ -591,16 +590,15 @@ layer_attention.js owns the feature. In file order:
 1. **Tunables**: the §7 table as one exported object.
 2. **Formulas**: pure functions of their arguments and the tunables (§5),
    with unit tests. The only part a tuning page needs.
-3. **Time**: `age()` and the per-peer anchor (§4).
-4. **Sender**: the local player's attention state machine (§2, §3). It
+3. **Sender**: the local player's attention state machine (§2, §3). It
    produces the three awareness fields and is driven by an injected clock and
    write function, so it is testable without a browser.
-5. **Receiver**: the model of every peer's attention built from awareness
-   states: anchors, intros, presumed ends, dismissals, fades (§2.4, §2.5,
-   §3.1).
-6. **Render**: draws sender and receiver models into `#attention-layer`.
-7. **Wiring**: `init()`, the rAF pump, and the handful of entry points other
-   modules call.
+4. **Receiver**: the model of every peer's attention built from awareness
+   states: anchors (frames.js's `makeAnchor`, §4), intros, presumed ends,
+   dismissals, fades (§2.4, §2.5, §3.1).
+5. **Render**: draws sender and receiver models into `#attention-layer`.
+6. **Wiring**: `init()`, its painter for frames.js's loop, and the handful
+   of entry points other modules call.
 
 Outside it, the feature touches:
 
