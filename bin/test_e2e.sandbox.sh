@@ -17,7 +17,7 @@ fi
 # run has to fit in a single shell invocation — an agent's background
 # processes don't survive from one tool call to the next.
 
-PW_CHROME="${PW_CHROME:-/opt/pw-browsers/chromium-1194/chrome-linux/chrome}"
+PW_CHROME="${PW_CHROME:-/opt/pw-browsers/chromium-1243/chrome-linux64/chrome}"
 if [ ! -x "$PW_CHROME" ]; then
   echo "No browser at $PW_CHROME"
   echo "Set PW_CHROME to a Chromium binary, or run bin/test_e2e.docker.sh instead."

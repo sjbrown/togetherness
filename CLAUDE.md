@@ -28,9 +28,11 @@ and kills them on exit.
 
 ### What it needs
 
-- **A Chromium binary.** Defaults to
-  `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`; override with
-  `PW_CHROME`. The script fails fast with a clear message if it isn't there.
+- **A Chromium binary.** The script defaults to a build under
+  `/opt/pw-browsers/`; override with `PW_CHROME`. The script fails fast with
+  a clear message if it isn't there. If it does, `ls /opt/pw-browsers/` to
+  find the build the sandbox actually has, and point `PW_CHROME` at its
+  `chrome` binary.
 - **`--no-sandbox`.** Sandboxes run as root, where Chromium won't start
   otherwise. Already passed, both in `playwright.config.js`'s `launchOptions`
   and in each spec's own `chromium.launch()`.
@@ -45,9 +47,8 @@ in one `bash` call and running tests in the next gets
 happen in a single invocation, which is why the runner starts its own servers
 rather than assuming they're up.
 
-**The cached browser may be older than `@playwright/test` expects.** As of
-writing, 1.60.0 wants build 1223 and the sandbox has 1194. Everything passes,
-but a failure that reproduces here and not on your machine (or vice versa) is
+**The cached browser may not be the build `@playwright/test` expects.**
+Usually everything passes anyway, but a failure that reproduces here and not on your machine (or vice versa) is
 worth suspecting. `npx playwright install` needs network access that usually
 isn't available, so the version gap is normally the thing to work around
 rather than fix.
