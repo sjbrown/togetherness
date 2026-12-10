@@ -90,6 +90,26 @@ export function releaseDeform(t, d0) {
     (Math.cos(wd * ts) + (DAMPING * w / wd) * Math.sin(wd * ts));
 }
 
+/**
+ * The matrix taking `to`'s user space into `from`'s, given each one's CTM
+ * ({ a, b, c, d, e, f }): from⁻¹ · to. Null if from is singular.
+ */
+export function relativeMatrix(from, to) {
+  const det = from.a * from.d - from.b * from.c;
+  if (!det) return null;
+  const ia = from.d / det, ib = -from.b / det, ic = -from.c / det, id = from.a / det;
+  const ie = (from.c * from.f - from.d * from.e) / det;
+  const iF = (from.b * from.e - from.a * from.f) / det;
+  return {
+    a: ia * to.a + ic * to.b,
+    b: ib * to.a + id * to.b,
+    c: ia * to.c + ic * to.d,
+    d: ib * to.c + id * to.d,
+    e: ia * to.e + ic * to.f + ie,
+    f: ib * to.e + id * to.f + iF,
+  };
+}
+
 /** Uniform scale for a deformation. */
 export function scaleFor(d) {
   return Math.max(0.05, 1 - d * SPREAD_GAIN);
@@ -212,7 +232,13 @@ export function attach(L, toyEl) {
   if (!L || L.done || !toyEl) return;
   L.toyId = toyEl.getAttribute('data-id');
   Object.assign(L, sizeOf(toyEl));
-  L.pose.replaceChildren(el('use', { href: `#${toyEl.id}` }));
+  const use = el('use', { href: `#${toyEl.id}` });
+  // A <use> draws toyEl in the delight layer's space, dropping its own
+  // ancestors' transforms; a toy inside a container needs them put back.
+  const layerCtm = _layerEl.getCTM?.(), toyCtm = toyEl.getCTM?.();
+  const m = layerCtm && toyCtm && relativeMatrix(layerCtm, toyCtm);
+  if (m) use.setAttribute('transform', `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);
+  L.pose.replaceChildren(use);
   L.hasContent = true;
   syncHideRules();
   if (L.phase === 'release' && L.t0 === null) startRelease(L);
