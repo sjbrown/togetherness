@@ -230,11 +230,25 @@ describes the parameter:
 |-----------|------------------|---------|
 | `param`   | all              | the property name your handler receives it as |
 | `type`    | all              | `'integer'`, `'float'` or `'enum'` |
-| `default` | all              | the value used when nothing is picked; falls back to `min`, or the first enum value |
+| `default` | all              | the value used when nothing is picked; falls back to `min`, or the first enum value. An enum's `default: null` marks no segment, and the handler gets `null` |
 | `min`, `max` | integer, float | required; max >= min |
 | `step`    | integer, float   | optional; picked values snap to it (integers default to 1) |
 | `values`  | enum             | required; the values, inside to outside |
-| `labels`  | enum             | optional; what to display for each value, if not the value itself |
+| `labels`  | enum             | optional; what to display for each value, if not the value itself. An array, or a function of the value returning a string or an SVG element (see below) |
+
+An element from a `labels` function is drawn in screen pixels about
+(0, 0), centred on its segment and the same size at any zoom. Leave its
+`fill` unset to follow the menu's hover and disabled colours:
+
+```js
+labels: (font) => {
+  const t = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+  t.setAttribute('font-family', font)
+  t.setAttribute('font-size', 16)
+  t.textContent = '0Az'
+  return t
+},
+```
 
 Integers and enums are drawn as one segment per value. An integer range
 of more than 10 values, and any float, is drawn as a continuous spoke

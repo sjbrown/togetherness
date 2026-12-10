@@ -58,6 +58,19 @@ describe('paramSpec', () => {
     expect(param).toMatchObject({ segmented: true, values: ['a', 'b'], labels: ['A', 'B'], default: 'b' })
   })
 
+  it('takes labels as a function of each value, kept for draw time', () => {
+    const fn = (v) => `<${v}>`
+    const { ok, param } = paramSpec({ Font: { param: 'f', type: 'enum', values: ['a', 'b', 'c'], labels: fn } })
+    expect(ok).toBe(true)
+    expect(param).toMatchObject({ values: ['a', 'b', 'c'], labels: ['a', 'b', 'c'], labelFor: fn })
+  })
+
+  it('marks no default segment for an enum with default: null', () => {
+    const radial = { Size: { param: 'step', type: 'enum', values: [-1, 1], labels: ['−', '+'], default: null } }
+    expect(paramSpec(radial).param.default).toBeNull()
+    expect(defaultParams(radial)).toEqual({ step: null })
+  })
+
   it('falls back to min, or the first enum value, when the default is missing or out of range', () => {
     expect(paramSpec({ N: { param: 'n', type: 'integer', min: 3, max: 6 } }).param.default).toBe(3)
     expect(paramSpec({ N: { param: 'n', type: 'integer', min: 3, max: 6, default: 99 } }).param.default).toBe(6)
