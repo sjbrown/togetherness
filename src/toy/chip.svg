@@ -22,12 +22,27 @@
                  1.0 0.0 0.0 0.0  0.0
                  0.0 0.0 0.0 1.0  0.0" />
     </filter>
-    <!-- Turns the dashed ring, already tinted to the chip's colour, to the
-         opposite hue. Not a tt_color_filter, so recolouring leaves it be. -->
+    <!-- Flips the dashed ring's luminance against the chip it sits on: a
+         ring already tinted to the chip's colour goes lighter on dark chips
+         and darker on light ones. Not a tt_color_filter, so recolouring
+         leaves it be. -->
     <filter
-       id="chip-ring-hue"
+       id="chip-ring-lum"
        color-interpolation-filters="sRGB">
-      <feColorMatrix type="hueRotate" values="180" />
+      <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum" />
+      <feComponentTransfer in="lum" result="isLight">
+        <feFuncA type="linear" slope="255" intercept="-127.5" />
+      </feComponentTransfer>
+      <feComponentTransfer in="lum" result="isDark">
+        <feFuncA type="linear" slope="-255" intercept="127.5" />
+      </feComponentTransfer>
+      <feColorMatrix in="SourceGraphic" type="matrix" result="darker"
+         values="0.4 0 0 0 0  0 0.4 0 0 0  0 0 0.4 0 0  0 0 0 1 0" />
+      <feColorMatrix in="SourceGraphic" type="matrix" result="lighter"
+         values="0.4 0 0 0 0.6  0 0.4 0 0 0.6  0 0 0.4 0 0.6  0 0 0 1 0" />
+      <feComposite in="darker" in2="isLight" operator="in" result="d" />
+      <feComposite in="lighter" in2="isDark" operator="in" result="l" />
+      <feMerge><feMergeNode in="d" /><feMergeNode in="l" /></feMerge>
     </filter>
   </defs>
   <script
@@ -172,7 +187,7 @@ var chip = {
     </text>
     </g>
   </g>
-  <g filter="url(#chip-ring-hue)">
+  <g filter="url(#chip-ring-lum)">
     <g class="tt_colored" filter="url(#app-filter-colorize)">
       <circle
          r="34"
