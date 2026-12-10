@@ -1841,6 +1841,19 @@ export function activateToyScripts(ydoc, toyType) {
 
 // ── menu ─────────────────────────────────────────────────────────────────
 
+// An entry's optional uiSelector is a CSS selector matched against the menu
+// element asking (the pill, the radial menu). No selector, or no menu given,
+// means no restriction. A bad selector hides nothing and is reported.
+function onUiMenu(entry, uiMenu, where) {
+  if (!entry.uiSelector || !uiMenu) return true
+  try {
+    return uiMenu.matches(entry.uiSelector)
+  } catch (e) {
+    console.warn(`[toys] ${where}: bad uiSelector ${JSON.stringify(entry.uiSelector)}`)
+    return true
+  }
+}
+
 function namespacesFor(toyType) {
   return getNamespacesForType(toyType)
     .map(name => ({ name, ns: globalThis[name] }))
@@ -1852,14 +1865,16 @@ function namespacesFor(toyType) {
  *   { namespace, key, eventName, label }[]
  * applicable(svgEl) is evaluated now — entries that fail it are omitted
  * entirely. label resolves uiLabel (string or function(svgEl)), falling
- * back to the menu key.
+ * back to the menu key. With uiMenu (an element), entries whose uiSelector
+ * doesn't match it are omitted.
  */
-export function getMenuActions(svgEl) {
+export function getMenuActions(svgEl, { uiMenu } = {}) {
   const toyType = svgEl?.getAttribute?.('data-toy-type')
   if (!toyType) return []
   const actions = []
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
+      if (!onUiMenu(entry, uiMenu, `${name}.${key}`)) continue
       if (typeof entry.applicable === 'function' && !entry.applicable(svgEl)) continue
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)
@@ -1874,14 +1889,16 @@ export function getMenuActions(svgEl) {
  * out the bowstring's radial menu:
  *   { namespace, key, label, enabled, radial }[]
  * Unlike getMenuActions, nothing is filtered out: a non-applicable action
- * still holds its spoke, greyed.
+ * still holds its spoke, greyed. uiMenu filters by uiSelector as in
+ * getMenuActions.
  */
-export function getRadialItems(svgEl) {
+export function getRadialItems(svgEl, { uiMenu } = {}) {
   const toyType = svgEl?.getAttribute?.('data-toy-type')
   if (!toyType) return []
   const items = []
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
+      if (!onUiMenu(entry, uiMenu, `${name}.${key}`)) continue
       const enabled = typeof entry.applicable !== 'function' || !!entry.applicable(svgEl)
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)
