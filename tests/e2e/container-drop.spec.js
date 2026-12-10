@@ -176,6 +176,24 @@ test.describe('adding a toy over a container', () => {
     await page1.mouse.down();
     await page1.mouse.up();
 
+    // The landing animation plays over the die where it sits in the tray,
+    // not at the die's tray-local x/y. The <use>'s own rect reports the
+    // referenced toy's; its .landing group's rect is what's drawn.
+    const landing = await page1.waitForFunction(() => {
+      const real = document.querySelector('#toys-layer [data-toy-type="dice_d6"]');
+      const use = real && document.querySelector(`#delight-layer .landing use[href="#${real.id}"]`);
+      if (!use) return null;
+      const g = use.closest('.landing');
+      const r = g.getBoundingClientRect(), d = real.getBoundingClientRect();
+      return { landing: [r.x, r.y, r.right, r.bottom], die: [d.x, d.y, d.right, d.bottom] };
+    }, null, { timeout: 5000 }).then(h => h.jsonValue());
+    // Squash, stretch and shadow spread it a little past the die, no more
+    const slack = 40;
+    expect(landing.landing[0]).toBeGreaterThan(landing.die[0] - slack);
+    expect(landing.landing[1]).toBeGreaterThan(landing.die[1] - slack);
+    expect(landing.landing[2]).toBeLessThan(landing.die[2] + slack);
+    expect(landing.landing[3]).toBeLessThan(landing.die[3] + slack);
+
     const inTray = (page) => page.locator(
       `#toys-layer > [data-id="${trayId}"] .tt_contents [data-toy-type="dice_d6"]`);
     await expect(inTray(page1)).toHaveCount(1, { timeout: 5000 });
