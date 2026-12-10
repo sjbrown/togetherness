@@ -179,24 +179,27 @@ var single_poker_card = {
     return [...decks].filter(deck => deck.getAttribute('data-deck-name') === deckName)
   },
 
-  // Offered while a deck with the card's deck name is on the table, even
-  // several, so return_to_deck can say why it won't choose.
+  // Offered to any card with a home deck name, whether or not exactly one
+  // such deck is on the table, so return_to_deck can say why it can't.
   return_applicable: function(elem) {
-    return single_poker_card.home_decks(elem).length > 0
+    return !!elem.getAttribute('data-home-deck')
   },
 
   // The card moves into its home deck's contents as the toy it is. The deck
   // turns it face down and seats it; nothing else about the card changes.
-  // Distinct from deleting the card, which discards it. With more than one
-  // deck of that name the card stays put.
+  // Distinct from deleting the card, which discards it. With no deck of
+  // that name, or more than one, the card stays put.
   return_to_deck: function(elem) {
     const decks = single_poker_card.home_decks(elem)
+    const deckName = elem.getAttribute('data-home-deck')
     if (decks.length > 1) {
-      const deckName = elem.getAttribute('data-home-deck')
       single_poker_card._event('error', { msg: `Multiple "${deckName}" decks, consolidate first` })
       return
     }
-    if (!decks.length) return
+    if (!decks.length) {
+      single_poker_card._event('error', { msg: `No "${deckName}" deck found` })
+      return
+    }
     single_poker_card._event('toy:reparent', {
       id: elem.getAttribute('data-id'),
       containerId: decks[0].getAttribute('data-id'),

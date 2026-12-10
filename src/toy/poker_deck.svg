@@ -1013,22 +1013,6 @@ var poker_deck = {
       </g>
     </svg>
   </g>
-  <g class="deck_summary">
-    <g class="tt_colored" filter="url(#app-filter-colorize)">
-      <circle
-         class="circle_deck_summary"
-         cx="89" cy="139" r="11"
-         fill="#ffffff" />
-      <text
-         class="text_deck_summary"
-         x="89"
-         y="144"
-         style="font-style:normal;font-variant:normal;font-weight:normal;
-         font-size:14px;line-height:1.25;font-family:sans-serif;
-         text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1"
-         ><tspan class="tspan_count">52</tspan></text>
-    </g>
-  </g>
   <g class="deck_name_label">
     <g class="tt_colored" filter="url(#app-filter-colorize)">
       <rect
@@ -1043,6 +1027,22 @@ var poker_deck = {
          font-size:8px;line-height:1.25;font-family:monospace;
          text-anchor:start;fill:#000000;fill-opacity:1"
          ><tspan class="tspan_deck_name"></tspan></text>
+    </g>
+  </g>
+  <g class="deck_summary">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <circle
+         class="circle_deck_summary"
+         cx="89" cy="139" r="11"
+         fill="#ffffff" />
+      <text
+         class="text_deck_summary"
+         x="89"
+         y="144"
+         style="font-style:normal;font-variant:normal;font-weight:normal;
+         font-size:14px;line-height:1.25;font-family:sans-serif;
+         text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1"
+         ><tspan class="tspan_count">52</tspan></text>
     </g>
   </g>
 </svg>

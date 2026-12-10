@@ -417,6 +417,12 @@ describe('poker_deck: deck name', () => {
     }
   }
 
+  test('is drawn beneath the count', async () => {
+    const { layerEl } = await table()
+    const label = findEl(layerEl, 'deck1').querySelector('.deck_name_label')
+    expect(label.nextElementSibling?.matches('.deck_summary')).toBe(true)
+  })
+
   test('sits on the left, level with the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
@@ -591,7 +597,7 @@ describe('single_poker_card: deck name in the Edit panel', () => {
 })
 
 describe('single_poker_card: Return to deck', () => {
-  test('is offered only to a drawn card whose own deck is on the table', async () => {
+  test('is offered to a card with a home deck name, even once that deck is gone', async () => {
     const t = await table()
     draw(t, 'deck1')
     const drawn = onTable(t.layerEl)[0]
@@ -601,7 +607,25 @@ describe('single_poker_card: Return to deck', () => {
     expect(labels(plain)).not.toContain('Return to deck')
 
     deleteEl(t.layerEl, 'deck1')
-    expect(labels(drawn)).not.toContain('Return to deck')
+    expect(labels(drawn)).toContain('Return to deck')
+  })
+
+  test('with no deck of its name on the table, leaves the card and toasts an error', async () => {
+    const t = await table()
+    draw(t, 'deck1')
+    const card = onTable(t.layerEl)[0]
+    editEl(findEl(t.layerEl, 'deck1'), { deck_name: 'renamed' })
+    const errors = []
+    const onError = (e) => { errors.push(e.detail.msg); e.detail.retval = {} }
+    document.addEventListener('error', onError)
+    try {
+      giveBack(t, card)
+    } finally {
+      document.removeEventListener('error', onError)
+    }
+    expect(errors).toEqual(['No "deck1" deck found'])
+    expect(onTable(t.layerEl)).toEqual([card])
+    expect(inDeck(t.layerEl, 'deck1')).toHaveLength(51)
   })
 
   test('moves the same toy into its own deck, on top, and not into another', async () => {
