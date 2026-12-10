@@ -1832,7 +1832,7 @@ const App = {
     // were drawn at.
     _resizeState = {
       id, corner, mtype, mode: SelectionLocal.activeMode().mode, rotation: _rotationOf(id),
-      startRect: { ...bbox }, lastRect: { ...bbox },
+      startRect: { ...bbox }, lastRect: { ...bbox }, el: domEl,
     };
     Overlay.startResizeGhost(id);
   },
@@ -1843,7 +1843,7 @@ const App = {
   resize: (id, corner, px, py) => {
     if (!_resizeState || _resizeState.id !== id) return;
     const p = _toLocalPoint(id, px, py, _resizeState.rotation);
-    const local = _Layers[_resizeState.mtype].computeResize(_resizeState.mode, _resizeState.startRect, corner, p.x, p.y);
+    const local = _Layers[_resizeState.mtype].computeResize(_resizeState.mode, _resizeState.startRect, corner, p.x, p.y, _resizeState.el);
     const rect = _reanchorRotated(id, local, _resizeState.rotation);
     _resizeState.lastRect = rect;
     Overlay.updateResizeGhost(id, rect.x, rect.y, rect.width, rect.height);
@@ -1852,7 +1852,7 @@ const App = {
   commitResize: (id, corner, px, py) => {
     if (!_resizeState || _resizeState.id !== id) return;
     const p = _toLocalPoint(id, px, py, _resizeState.rotation);
-    const local = _Layers[_resizeState.mtype].computeResize(_resizeState.mode, _resizeState.startRect, corner, p.x, p.y);
+    const local = _Layers[_resizeState.mtype].computeResize(_resizeState.mode, _resizeState.startRect, corner, p.x, p.y, _resizeState.el);
     const toRect = _reanchorRotated(id, local, _resizeState.rotation);
     const mtype    = _resizeState.mtype;
     _resizeState = null;

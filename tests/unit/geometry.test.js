@@ -153,6 +153,22 @@ describe('computeResizeCornerRect — corner-opposite-fixed resize', () => {
     expect(byAny).toEqual(bySE)
   })
 
+  test('maxSize stops a grow, and the fixed corner still holds (NW drag)', () => {
+    const rect = computeResizeCornerRect(startRect, 0, -500, -500, minSize, 250)
+    expect(rect).toEqual({ x: 50, y: 0, width: 250, height: 250 })
+  })
+
+  test('maxSize stops a grow on SE, NE and SW drags', () => {
+    expect(computeResizeCornerRect(startRect, 2, 900, 900, minSize, 250)).toEqual({ x: 100, y: 100, width: 250, height: 250 })
+    expect(computeResizeCornerRect(startRect, 1, 900, -500, minSize, 250)).toEqual({ x: 100, y: 0, width: 250, height: 250 })
+    expect(computeResizeCornerRect(startRect, 3, -500, 900, minSize, 250)).toEqual({ x: 50, y: 100, width: 250, height: 250 })
+  })
+
+  test('min and max may differ per axis as { w, h }', () => {
+    expect(computeResizeCornerRect(startRect, 2, 0, 0, { w: 40, h: 60 })).toEqual({ x: 100, y: 100, width: 40, height: 60 })
+    expect(computeResizeCornerRect(startRect, 2, 900, 900, minSize, { w: 210, h: 170 })).toEqual({ x: 100, y: 100, width: 210, height: 170 })
+  })
+
   test('minSize is a required argument — every layer supplies its own, not a shared default', () => {
     const looser = computeResizeCornerRect(startRect, 2, 50, 50, 10)
     expect(looser.width).toBe(10)

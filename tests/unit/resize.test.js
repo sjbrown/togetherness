@@ -2,7 +2,7 @@
 import * as Y from 'yjs'
 import { describe, test, expect, beforeEach } from 'vitest'
 import {
-  addToyEl, computeResize, applyResize,
+  addToyEl, computeResize, applyResize, resizeLimits,
   RESIZE_CORNER_SE,
   reparentEl,
   _clearSvgTextCache,
@@ -21,6 +21,10 @@ const TRAY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
   </svg>
   <g id="tt_contents" class="tt_contents"></g>
 </svg>`
+
+// The tray fixture with its own resize limits declared.
+const LIMITED_SVG = TRAY_SVG
+  .replace('id="tray_fixture"', 'id="tray_fixture" data-tt-resize-min="50 60" data-tt-resize-max="300 250"')
 
 const NON_TRAY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" id="board_fixture" class="board_fixture">
@@ -49,6 +53,36 @@ describe('computeResize — layer_toys.js’s own wrapper around the shared corn
   test('delegates to computeResizeCornerRect with MIN_TOY_SIZE as the floor', () => {
     const rect = computeResize('sel-resize', startRect, RESIZE_CORNER_SE, 50, 50)
     expect(rect).toEqual({ x: 100, y: 100, width: 30, height: 30 }) // MIN_TOY_SIZE
+  })
+})
+
+describe('resize limits — data-tt-resize-min / -max on the toy\u2019s root <svg>', () => {
+  const startRect = { x: 100, y: 100, width: 200, height: 150 } // right=300, bottom=250
+
+  test('resizeLimits reads "width height" from the attributes', () => {
+    const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', LIMITED_SVG, 100, 100)
+    expect(resizeLimits(trayEl)).toEqual({ min: { w: 50, h: 60 }, max: { w: 300, h: 250 } })
+  })
+
+  test('resizeLimits falls back to the layer defaults without the attributes', () => {
+    const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', TRAY_SVG, 100, 100)
+    expect(resizeLimits(trayEl)).toEqual({ min: { w: 30, h: 30 }, max: { w: 4000, h: 4000 } })
+  })
+
+  test('computeResize stops the drag at the toy\u2019s own min and max', () => {
+    const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', LIMITED_SVG, 100, 100)
+    expect(computeResize('sel-resize', startRect, RESIZE_CORNER_SE, 110, 110, trayEl))
+      .toEqual({ x: 100, y: 100, width: 50, height: 60 })
+    expect(computeResize('sel-resize', startRect, RESIZE_CORNER_SE, 900, 900, trayEl))
+      .toEqual({ x: 100, y: 100, width: 300, height: 250 })
+  })
+
+  test('applyResize clamps to the toy\u2019s own limits', () => {
+    const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', LIMITED_SVG, 100, 100)
+    applyResize(trayEl, 0, 0, 900, 10)
+    const svg = trayEl.querySelector('svg')
+    expect(svg.getAttribute('width')).toBe('300')
+    expect(svg.getAttribute('height')).toBe('60')
   })
 })
 

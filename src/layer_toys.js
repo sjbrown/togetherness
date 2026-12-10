@@ -1229,19 +1229,39 @@ export const RESIZE_CORNER_SE = 2
 const MIN_RESIZE_SIZE = MIN_TOY_SIZE // never let a drag shrink a toy below this
 const MAX_RESIZE_SIZE = 4000         // generous sanity cap
 
-function clampResizeDim(value) {
-  return Math.min(MAX_RESIZE_SIZE, Math.max(MIN_RESIZE_SIZE, Math.round(value)))
+function clampResizeDim(value, lo = MIN_RESIZE_SIZE, hi = MAX_RESIZE_SIZE) {
+  return Math.min(hi, Math.max(lo, Math.round(value)))
+}
+
+function parseWH(attr, fallback) {
+  const [w, h] = String(attr ?? '').trim().split(/\s+/).map(parseFloat)
+  return {
+    w: Number.isFinite(w) ? w : fallback,
+    h: Number.isFinite(h) ? h : fallback,
+  }
 }
 
 /**
- * A toy's own corner-drag resize, at the toy's own minimum size. The
- * shared corner-opposite-fixed algorithm lives in geometry.js; this is
- * just layer_toys.js's own MIN_RESIZE_SIZE threaded through. Toys have one
+ * A toy's resize limits, from data-tt-resize-min / data-tt-resize-max
+ * ("width height") on its own root <svg>; the layer defaults otherwise.
+ */
+export function resizeLimits(domEl) {
+  const svg = domEl?.querySelector?.(':scope > svg')
+  return {
+    min: parseWH(svg?.getAttribute('data-tt-resize-min'), MIN_RESIZE_SIZE),
+    max: parseWH(svg?.getAttribute('data-tt-resize-max'), MAX_RESIZE_SIZE),
+  }
+}
+
+/**
+ * A toy's own corner-drag resize, within the toy's resize limits. The
+ * shared corner-opposite-fixed algorithm lives in geometry.js. Toys have one
  * resize flavor (corner-drag), so `mode` is unused -- it is there so every
  * layer's computeResize takes the same arguments.
  */
-export function computeResize(mode, startRect, corner, px, py) {
-  return Geometry.computeResizeCornerRect(startRect, corner, px, py, MIN_RESIZE_SIZE)
+export function computeResize(mode, startRect, corner, px, py, domEl) {
+  const { min, max } = resizeLimits(domEl)
+  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max)
 }
 
 /**
@@ -1253,8 +1273,9 @@ export function applyResize(domEl, x, y, width, height) {
   const domSvg = domEl.querySelector?.('svg')
   if (!domSvg) return
   const toyId = domEl.getAttribute('data-id')
-  const w = clampResizeDim(width)
-  const h = clampResizeDim(height)
+  const { min, max } = resizeLimits(domEl)
+  const w = clampResizeDim(width,  min.w, max.w)
+  const h = clampResizeDim(height, min.h, max.h)
 
   domSvg.setAttribute('x', String(Math.round(x)))
   domSvg.setAttribute('y', String(Math.round(y)))
