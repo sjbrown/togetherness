@@ -59,6 +59,7 @@
   .handle { position:absolute; right:-9px; bottom:-9px; width:18px; height:18px; border-radius:50%;
             background:#fff; border:2px solid #08f; cursor:nwse-resize; touch-action:none; }
   .compare { display:flex; gap:14px; overflow-x:auto; padding:8px 4px 2px; }
+  .steps figure.cur { outline:2px solid #08f; outline-offset:3px; }
   .compare figure { margin:0; flex:none; font-size:11px; color:#444; }
   .stats { font: 11px ui-monospace, monospace; color:#dfe; white-space:pre; }
 </style>
@@ -71,6 +72,7 @@
     <figure><div id="back_svg"></div><figcaption>back</figcaption></figure>
     <div class="stats" id="stats"></div>
   </div>
+  <div class="compare steps" id="steps"></div>
   <div class="compare" id="compare">
   </div>
 </div>
@@ -94,6 +96,7 @@
     <select id="font"><option value="Fira Mono">Fira Mono</option><option value="Literata">Literata</option><option value="Atkinson Hyperlegible" selected>Atkinson Hyperlegible</option><option value="Shantell Sans">Shantell Sans</option><option value="Luckiest Guy">Luckiest Guy</option></select><span></span></div>
   <div class="row"><label>fit math</label>
     <select id="basis"><option value="mono" selected>Fira Mono width (0.60) for all</option><option value="font">each font's own width</option></select><span></span></div>
+  <div class="check"><input id="nostretch" type="checkbox" checked><label for="nostretch">never stretch: squeeze a line only if the font's own width overflows</label></div>
   <div class="row"><label>char advance</label><input id="adv" type="range" min="0.35" max="0.7" step="0.001" value="0.6" disabled><output id="adv_o"></output></div>
   <div class="row"><label>chars limit</label>
     <select id="charsmode"><option value="auto" selected>auto: width step ÷ font</option><option value="table">from tier table</option></select><span></span></div>
@@ -107,6 +110,17 @@
   <div class="row"><label>text darkness</label><input id="ink" type="range" min="0" max="100" step="1" value="10"><output id="ink_o"></output></div>
   <div class="check"><input id="showguides" type="checkbox"><label for="showguides">show squeeze guides (red = squeezed line)</label></div>
 
+</section>
+<section>
+  <h2>Font size buttons</h2>
+  <div class="row"><label>font offset</label>
+    <span style="display:flex;gap:6px;align-items:center"><button id="fminus" style="width:44px;height:32px">A−</button><button id="fplus" style="width:44px;height:32px">A+</button><button id="freset">auto</button></span><output id="foff_o">0</output></div>
+  <div class="row"><label>step</label>
+    <select id="fstep"><option value="1" selected>1px</option><option value="2">2px</option><option value="tier">one tier's font</option></select><span></span></div>
+  <div class="row"><label>font limits</label><span><input id="fmin" type="number" value="6" min="4" max="20" style="width:44px"> – <input id="fmax" type="number" value="36" min="10" max="60" style="width:44px"> px</span><span></span></div>
+  <div class="row"><label>lines</label>
+    <select id="linesmode"><option value="auto" selected>auto: height step ÷ line height</option><option value="table">from tier table</option></select><span></span></div>
+  <div class="note">The offset is stored on the card and added to the size's own font, so it carries through later resizes. The strip under the cards shows offsets −4…+6 at the current size.</div>
 </section>
 <section>
   <h2>Tiers</h2>
@@ -254,11 +268,27 @@ const gray = pct => { const v = Math.round(255 * (1 - pct / 100)); return `rgb($
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 let filterSeq = 0
-function cardSVG(side, w, h, scale, family = $('font').value) {
+let fontOffset = 0
+// 'tier' steps borrow a neighbouring tier's font, past the ends +/-2px per step.
+function fontWithOffset(ft, off) {
+  const st = $('fstep').value
+  let f
+  if (st === 'tier') {
+    const t = ft + off
+    f = t < 1 ? state.rows[1].font + 2 * (t - 1) : t > 6 ? state.rows[6].font + 2 * (t - 6) : state.rows[t].font
+  } else f = state.rows[ft].font + off * +st
+  return Math.min(+$('fmax').value, Math.max(+$('fmin').value, f))
+}
+function cardSVG(side, w, h, scale, family = $('font').value, offset = fontOffset) {
   const ht = tierOf(h), wt = tierOf(w)
   const from = $('fontfrom').value
   const ft = from === 'h' ? ht : from === 'w' ? wt : Math.min(wt, ht)
-  const font = state.rows[ft].font, lines = state.rows[ht].lines
+  const font = fontWithOffset(ft, offset)
+  const pad0 = +$('pad').value
+  // Auto: lines only change when the height crosses a 50px step, or the font changes.
+  const lines = $('linesmode').value === 'auto'
+    ? Math.max(1, Math.floor((ht * 50 - 2 * pad0) / (font * +$('lh').value)))
+    : state.rows[ht].lines
   const pad = +$('pad').value, lh = +$('lh').value, adv = advOf(family)
   // Auto: the limit only changes when the width crosses a 50px step.
   const chars = $('charsmode').value === 'auto'
@@ -313,7 +343,8 @@ function cardSVG(side, w, h, scale, family = $('font').value) {
   let squeezed = 0, maxFill = 0, maxStretch = 1, minSq = 1
   lay.lines.forEach((ln, i) => {
     const natural = [...ln].length * font * adv
-    const squeeze = [...ln].length > chars || natural > innerW
+    const own = [...ln].length * font * FONT_ADV[family]
+    const squeeze = $('nostretch').checked ? own > innerW : ([...ln].length > chars || natural > innerW)
     if (squeeze) squeezed++
     const real = realWidth(ln, family, font)
     if (squeeze) { maxStretch = Math.max(maxStretch, innerW / real); minSq = Math.min(minSq, innerW / real) }
@@ -353,6 +384,13 @@ function render() {
   m.querySelectorAll('[data-w]').forEach(el => el.onclick = () => { $('w').value = el.dataset.w; $('h').value = el.dataset.h; render() })
 
   const W = +$('w').value, H = +$('h').value
+  $('foff_o').textContent = (fontOffset > 0 ? '+' : '') + fontOffset
+  const ssc = Math.min(1, 220 / W) * z * 0.6
+  $('steps').innerHTML = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(o => {
+    const fr = cardSVG('front', W, H, ssc, undefined, o), bk = cardSVG('back', W, H, ssc, undefined, o)
+    const n = i => `${i.used}/${i.lines} ln` + (i.squeezed ? ` · ${i.squeezed} sq ×${i.minSq.toFixed(2)}` : '') + (i.maxStretch > 1.01 ? ' STRETCH' : '') + (i.truncated ? ' · CUT' : '')
+    return `<figure${o === fontOffset ? ' class="cur"' : ''}><div style="display:flex;gap:4px">${fr.svg}${bk.svg}</div><figcaption><b>${o > 0 ? '+' : ''}${o} → ${fr.info.font}px</b> · ${fr.info.chars} ch/ln<br>F ${n(fr.info)}<br>B ${n(bk.info)}</figcaption></figure>`
+  }).join('')
   $('compare').innerHTML = Object.keys(FONT_ADV).map(f => {
     const sc = Math.min(1, 300 / W) * z * 0.7
     const fr = cardSVG('front', W, H, sc, f), bk = cardSVG('back', W, H, sc, f)
@@ -368,6 +406,7 @@ function settings() {
   return {
     color: state.color,
     eggshell: $('egghex').value,
+    noStretch: $('nostretch').checked, fontStep: $('fstep').value, fontMin: +$('fmin').value, fontMax: +$('fmax').value, linesMode: $('linesmode').value,
     font: $('font').value, fitMath: $('basis').value, charsMode: $('charsmode').value, charAdvance: +$('adv').value, lineHeight: +$('lh').value,
     padding: +$('pad').value, maxSqueeze: +$('maxsq').value,
     hAlign: $('halign').value, vAlign: $('valign').value, textDarkness: +$('ink').value,
@@ -418,6 +457,9 @@ function buildPicker() {
 document.querySelectorAll('.controls input, .controls select, .controls textarea')
   .forEach(el => el.addEventListener('input', render))
 $('prows').addEventListener('input', buildPicker)
+$('fminus').onclick = () => { fontOffset--; render() }
+$('fplus').onclick = () => { fontOffset++; render() }
+$('freset').onclick = () => { fontOffset = 0; render() }
 $('derive').onclick = () => { deriveTiers(); render() }
 $('egg').onclick = () => { state.color = $('egghex').value; render() }
 $('copy').onclick = () => navigator.clipboard?.writeText($('json').textContent)
