@@ -192,6 +192,12 @@ menu: {
   dynamic label (e.g. showing the current value).
 - **`radial`** — optional. Gives the action a spoke on the radial menu;
   see below.
+- **`uiSelector`** — optional. A CSS selector; the action is offered only
+  by menus it matches. The pill is `.pill-menu` and the radial menu is
+  `.radial-menu`, so `':not(.pill-menu)'` keeps an action off the pill
+  and `'.radial-menu'` makes it radial-only. Match only those stable
+  classes. Without it the action shows everywhere. Hiding it from the
+  pill doesn't affect clicks, double-clicks, or other toys calling it.
 
 The first applicable action is your toy's **default action**. The UI
 will give the user affordances to readily fire this action.

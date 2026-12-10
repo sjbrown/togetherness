@@ -1201,7 +1201,7 @@ const App = {
     if (!id) return [];
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl || moduleForElement(svgEl) !== 'toys') return [];
-    return Toys.getMenuActions(svgEl);
+    return Toys.getMenuActions(svgEl, { uiMenu: document.querySelector('.pill-menu') });
   },
 
   /**
@@ -1723,7 +1723,9 @@ const App = {
    */
   getRadialMenu: (id) => {
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
-    const items = Toys.getRadialItems(svgEl);
+    const stub = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    stub.setAttribute('class', Radial.RADIAL_MENU_CLASS);
+    const items = Toys.getRadialItems(svgEl, { uiMenu: stub });
     if (!items.some(it => it.radial !== undefined && it.radial !== false)) return null;
     const built = Radial.buildSpokes(items);
     if (built.error) {
