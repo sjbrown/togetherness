@@ -38,6 +38,30 @@ var poker_deck = {
   CARD_WIDTH:  100,
   CARD_HEIGHT: 150,
 
+  // The deck-name label's text is 8px monospace, about 0.6em per character.
+  // Past LABEL_MAX it is squeezed to fit the pill.
+  LABEL_ADVANCE: 4.8,
+  LABEL_MAX: 62,
+
+  // A deck placed without a deck name is named after its colour: the tool's
+  // default and the Tools panel picker's cells. Other colours use their hex.
+  COLOR_NAMES: {
+    '#fa2020': 'red',
+    '#ffffff': 'white', '#cfcfcf': 'silver', '#a0a0a0': 'gray', '#707070': 'dark gray',
+    '#b3f4ff': 'pale cyan', '#b3cdff': 'pale azure', '#beb3ff': 'pale blue', '#e4b3ff': 'pale violet',
+    '#ffb3f4': 'pale magenta', '#ffb3cd': 'pale pink', '#ffbeb3': 'pale scarlet', '#ffe4b3': 'pale orange',
+    '#f4ffb3': 'pale yellow', '#cdffb3': 'pale lime', '#b3ffbe': 'pale green', '#b3ffe4': 'pale mint',
+    '#6de9ff': 'light cyan', '#6da0ff': 'light azure', '#836dff': 'light blue', '#cc6dff': 'light violet',
+    '#ff6de9': 'light magenta', '#ff6da0': 'light pink', '#ff836d': 'light scarlet', '#ffcc6d': 'light orange',
+    '#e9ff6d': 'light yellow', '#a0ff6d': 'light lime', '#6dff83': 'light green', '#6dffcc': 'light mint',
+    '#27dfff': 'cyan', '#2773ff': 'azure', '#4727ff': 'blue', '#b327ff': 'violet',
+    '#ff27df': 'magenta', '#ff2773': 'pink', '#ff4727': 'scarlet', '#ffb327': 'orange',
+    '#dfff27': 'yellow', '#73ff27': 'lime', '#27ff47': 'green', '#27ffb3': 'mint',
+    '#00bfe0': 'dark cyan', '#004fe0': 'dark azure', '#2200e0': 'dark blue', '#9200e0': 'dark violet',
+    '#e000bf': 'dark magenta', '#e0004f': 'dark pink', '#e02200': 'dark scarlet', '#e09200': 'dark orange',
+    '#bfe000': 'dark yellow', '#4fe000': 'dark lime', '#00e022': 'dark green', '#00e092': 'dark mint',
+  },
+
   menu: {
     'Draw': {
       eventName: 'poker_deck_draw',
@@ -63,6 +87,12 @@ var poker_deck = {
 
   initialize: function(elem, options = {}) {
     if (options.show_count !== undefined) poker_deck.set_show_count(elem, !!options.show_count)
+    if (options.show_deck_name !== undefined) poker_deck.set_show_deck_name(elem, !!options.show_deck_name)
+    // A clone arrives with no options and keeps the deck name it was copied with.
+    const deckName = String(options.deck_name ?? '').trim()
+    if (deckName || !elem.getAttribute('data-deck-name')) {
+      poker_deck.set_deck_name(elem, deckName || poker_deck.color_deck_name(options.color ?? elem.getAttribute('data-color')))
+    }
     if (options.start_shuffled) poker_deck._shuffle(elem)
   },
 
@@ -77,15 +107,69 @@ var poker_deck = {
     else      summary.setAttribute('display', 'none')
   },
 
+  show_deck_name: function(elem) {
+    return elem.querySelector('.deck_name_label')?.getAttribute('display') !== 'none'
+  },
+
+  set_show_deck_name: function(elem, show) {
+    const label = elem.querySelector('.deck_name_label')
+    if (!label) return
+    if (show) label.removeAttribute('display')
+    else      label.setAttribute('display', 'none')
+  },
+
+  color_deck_name: function(color) {
+    const hex = String(color ?? '').toLowerCase()
+    return `${poker_deck.COLOR_NAMES[hex] ?? hex.replace(/^#/, '')} deck`
+  },
+
+  // data-deck-name is the deck name; cards dealt from or taken into the deck
+  // carry it in data-home-deck. The label displays it.
+  set_deck_name: function(elem, deckName) {
+    poker_deck._set(elem, 'data-deck-name', deckName)
+    const tspan = elem.querySelector('.tspan_deck_name')
+    if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
+    poker_deck._fit_label(elem)
+  },
+
+  // Squeezes the label's text into the pill only when it would overflow.
+  // Counts characters rather than measuring, so the result is plain
+  // attributes in the file.
+  _fit_label: function(elem) {
+    const text = elem.querySelector('.text_deck_name_label')
+    if (!text) return
+    const width = [...text.textContent].length * poker_deck.LABEL_ADVANCE
+    if (width > poker_deck.LABEL_MAX) {
+      poker_deck._set(text, 'textLength', poker_deck.LABEL_MAX)
+      poker_deck._set(text, 'lengthAdjust', 'spacingAndGlyphs')
+    } else {
+      text.removeAttribute('textLength')
+      text.removeAttribute('lengthAdjust')
+    }
+  },
+
   editableFields: function(elem) {
     return {
-      values: { show_count: poker_deck.show_count(elem) },
-      types:  { show_count: { kind: 'bool', show: ['edit'] } },
+      values: {
+        show_count: poker_deck.show_count(elem),
+        show_deck_name: poker_deck.show_deck_name(elem),
+        deck_name: elem.getAttribute('data-deck-name') ?? '',
+      },
+      types: {
+        show_count: { kind: 'bool', show: ['edit'] },
+        show_deck_name: { kind: 'bool', show: ['edit'] },
+        deck_name: { kind: 'string', label: 'deck name', show: ['edit'] },
+      },
     }
   },
 
   applyEdit: function(elem, editData) {
     if (editData.show_count !== undefined) poker_deck.set_show_count(elem, !!editData.show_count)
+    if (editData.show_deck_name !== undefined) poker_deck.set_show_deck_name(elem, !!editData.show_deck_name)
+    if (editData.deck_name !== undefined) {
+      const deckName = String(editData.deck_name).trim()
+      poker_deck.set_deck_name(elem, deckName || poker_deck.color_deck_name(elem.getAttribute('data-color')))
+    }
   },
 
   contents_change_handler: function(elem) {
@@ -102,6 +186,7 @@ var poker_deck = {
   // Preserve anything else -- this card may have been mutated in other
   // ways by the user.
   _ingest_all: function(elem) {
+    const deckName = elem.getAttribute('data-deck-name')
     poker_deck._cards(elem).filter(card => card.matches('.toy')).forEach(toy => {
       if (!toy.querySelector('.card_front + .card_back')) {
         globalThis.single_poker_card?.flip_card_to_back(toy)
@@ -112,7 +197,7 @@ var poker_deck = {
       }
       poker_deck._set(toy, 'data-above', '')
       poker_deck._set(toy, 'data-below', '')
-      poker_deck._set(toy, 'data-home-deck', elem.getAttribute('data-id'))
+      if (deckName) poker_deck._set(toy, 'data-home-deck', deckName)
     })
   },
 
@@ -213,7 +298,7 @@ var poker_deck = {
           initArgs: {
             suit: Number(card.getAttribute('data-suit')),
             rank: Number(card.getAttribute('data-rank')),
-            deck: elem.getAttribute('data-id'),
+            deck: elem.getAttribute('data-deck-name') || undefined,
             topSide: '.card_back',
           },
         })
@@ -927,6 +1012,22 @@ var poker_deck = {
         </g>
       </g>
     </svg>
+  </g>
+  <g class="deck_name_label">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <rect
+         class="rect_deck_name_label"
+         x="1" y="131" width="70" height="16" rx="8" ry="8"
+         fill="#ffffff" />
+      <text
+         class="text_deck_name_label"
+         x="5"
+         y="142"
+         style="font-style:normal;font-variant:normal;font-weight:normal;
+         font-size:8px;line-height:1.25;font-family:monospace;
+         text-anchor:start;fill:#000000;fill-opacity:1"
+         ><tspan class="tspan_deck_name"></tspan></text>
+    </g>
   </g>
   <g class="deck_summary">
     <g class="tt_colored" filter="url(#app-filter-colorize)">

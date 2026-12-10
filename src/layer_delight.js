@@ -5,41 +5,19 @@
  * selected toy. Click it for an immediate action; pull it back like a
  * bowstring and release for a charged action.
  *
- * ── Why this is its own module, and its own layer ─────────────────────────
- *
- * Overlay.render() makes each of its layers match what it draws: a node it
- * still draws is patched to match, anything else is removed. #selection_local,
- * where the resting square lives, is redrawn on every local selection, ghost
- * or doc change. A bowstring pull lasts seconds and builds nodes overlay.js
- * knows nothing about, so anything live in an overlay layer would be removed
- * or overwritten mid-gesture:
- * the rAF spin loop's target node, the CSS transition on the handle group,
- * the pending transitionend listener that fires the sparks, and the delight
- * clones.
- *
- * So the live gesture runs in its own #delight-layer, which overlay.js never
- * touches. This mirrors the existing reasoning for user gradients living in
- * their own page-root <defs> rather than an overlay layer (see user.js's
- * upsertUserGradient).
- *
- * Division of labour with overlay.js:
- *   overlay.js        — draws the RESTING affordance (the SE square, wrapped
- *                       in <g class="bowstring">), and nothing else. It may
- *                       be redrawn freely.
- *   layer_delight.js  — owns the LIVE gesture. On pointerdown it builds its
- *                       own handle chrome in #delight-layer and drives it to
- *                       completion, independent of any overlay re-render.
+ * ── Why its own layer ─────────────────────────────────────────────────────
+ * overlay.js draws only the resting square, in #selection_local, which it
+ * redraws on every selection, ghost or doc change, removing any node it
+ * didn't draw. A pull lasts seconds and builds its own nodes, so the live
+ * gesture runs in #delight-layer, which overlay.js never touches.
  *
  * ── CSS/JS split ──────────────────────────────────────────────────────────
- * Anything whose start and end states are both known when it begins is a CSS
- * transition or keyframe, triggered from here (press pop, snap-back travel,
- * ring/toy skew loops, spark burst). Anything that must keep reading a value
- * that changes continuously and isn't known in advance — pull distance,
- * pointer velocity — is a JS rAF loop (spin) or a per-pointermove handler
- * (the elastic string). Live JS values that must compose with a looping CSS
- * animation on the SAME property ride through CSS custom properties
- * (--drag-x/--drag-y), because CSS transform always beats the SVG transform
- * attribute.
+ * Anything fully known when it starts is CSS: press pop, snap-back, the
+ * ring/toy skew loops, sparks. Anything that keeps reading a live value is
+ * JS: the spin is a frames.js painter, the string follows pointermove. A
+ * live value that must compose with a looping CSS transform rides in a
+ * custom property (--drag-x/--drag-y): CSS transform beats the SVG
+ * transform attribute.
  *
  * Coordinates: the handle's resting position is canvas-space (so it tracks
  * the toy at any zoom), but the pull physics are screen-space px, so the
@@ -56,6 +34,7 @@
 import { LOCAL_ACTION_FILTER_ID, GLOW_FILTER_ID } from './defs.js';
 import { rotatePoint } from './geometry.js';
 import * as Radial from './ui_radial.js';
+import { animate } from './frames.js';
 import * as Plop from './delight_plop.js';
 import * as Skid from './delight_skid.js';
 import * as Cloudburst from './delight_cloudburst.js';
@@ -86,13 +65,7 @@ const BOWSTRING_BROADCAST_MS = 50;    // awareness update throttle while pulling
 
 // ── Pure math (unit-tested; no DOM) ───────────────────────────────────────
 
-/**
- * Spin speed in deg/sec as a function of pull distance: fastest at the
- * origin, coming to a full stop at MAX_PULL. Sampled every frame from the
- * live distance rather than driven by pointer events, so the handle keeps
- * spinning even while the pointer holds still — which is exactly why this
- * can't be a CSS animation (their timeline is fixed at start).
- */
+/** Spin speed in deg/sec: fastest at the origin, stopped at MAX_PULL. */
 export function spinSpeedFor(dist) {
   const t = Math.min(Math.max(dist, 0) / MAX_PULL, 1);
   return MAX_SPIN_DEG_PER_SEC * (1 - t);
@@ -114,15 +87,7 @@ export function wobbleAmpFor(dist, velocity) {
   return Math.min(velocity * 4.5, 14) * thinFactor;
 }
 
-/**
- * Charge-clone opacity: fades 0 -> 1 over CHARGE_FADE_MS, then holds.
- *
- * Deliberately computed in JS from heldMs rather than expressed as a CSS
- * transition/keyframe: a peer's charge is timed from when this client first
- * saw it, the local one from its own gesture, and both are redrawn every
- * frame, so each derives its state from elapsed time rather than from
- * animation state stored on the element.
- */
+/** Charge-clone opacity: fades 0 -> 1 over CHARGE_FADE_MS, then holds. */
 export function chargeOpacityFor(heldMs) {
   return Math.min(Math.max(heldMs, 0) / CHARGE_FADE_MS, 1);
 }
@@ -172,24 +137,12 @@ export function init(appBus, svgElement) {
 }
 
 /**
- * The live gesture's ephemeral state, or null when idle.
- *
- * This is the whole bridge to overlay.js. #selection_local is redrawn on
- * every render(), so it cannot HOLD state across a gesture — but it can READ
- * it. Keeping the flow pull-based (overlay asks delight at render time)
- * rather than push-based (delight reaches into overlay's DOM) means a redraw
- * is harmless: the next render draws itself from a source that outlived it.
- *
- * Both fields are ephemeral by the project's own taxonomy — they describe
- * how someone is manipulating a toy right now, not what the toy IS. They
- * never touch Yjs and never appear in exported SVG.
- *
- *   pull   — screen-space px from the origin (zoom-independent, as the
- *            rest of the pull physics are)
+ * The live gesture's state, or null when idle: overlay.js reads it to draw
+ * the charge. Never in the doc.
+ *   pull   — screen px from the origin
  *   t      — pull normalized to 0..1 against MAX_PULL
- *   heldMs — ms since pointerdown. Note this advances with NO pointer
- *            event at all, which is why the rAF loop has to drive renders
- *            (see spinStep) rather than pointermove alone.
+ *   heldMs — ms since pointerdown; it advances with no pointer event, so
+ *            overlay.js repaints the charge every frame
  */
 export function getBowstringState() {
   if (!_active) return null;
@@ -266,7 +219,7 @@ export function startBowstring(elId, e, stageEl) {
     wobblePhase: 0,
     lastMove: null,
     lastSpinTime: null,
-    spinAnimId: null,
+    spinning: true,
     radial,
     ...chrome,
     ...spawnDelights(toyEl, rot),
@@ -276,7 +229,8 @@ export function startBowstring(elId, e, stageEl) {
   // Announce immediately, before any movement, so peers start their fade at
   // the same moment the local one starts rather than on first pointermove.
   broadcastCharge(true);
-  _active.spinAnimId = requestAnimationFrame(spinStep);
+  App.requestOverlayRender();
+  animate(spinStep);
   return true;
 }
 
@@ -319,13 +273,8 @@ function buildChrome(origin, scale) {
 }
 
 /**
- * Clone the toy and its selection ring as "delight" echoes. Both are pure
- * CSS skew loops once in the DOM; JS only owns their lifetime and feeds the
- * one value CSS can't originate (the pull parallax, via --drag-x/--drag-y).
- *
- * The ring clones go in #delight-layer rather than next to the real ring,
- * because the real ring lives in #selection_local, whose next redraw would
- * remove anything overlay.js didn't draw.
+ * Clone the toy and its selection ring as "delight" echoes: CSS skew loops,
+ * fed the pull parallax by updateParallax.
  *
  * rot ({ deg, cx, cy } or null) is applied via a wrapping <g>, never as a
  * transform on the delight nodes themselves: each already carries a CSS
@@ -381,7 +330,7 @@ function applyHandleTransform() {
 }
 
 function spinStep(now) {
-  if (!_active) return;
+  if (!_active?.spinning) return false;
   if (_active.lastSpinTime === null) _active.lastSpinTime = now;
   const dt = (now - _active.lastSpinTime) / 1000;
   _active.lastSpinTime = now;
@@ -390,15 +339,7 @@ function spinStep(now) {
   const dist = Math.hypot(current.x - origin.x, current.y - origin.y) * scale;
   _active.angle = (_active.angle + spinSpeedFor(dist) * dt) % 360;
   applyHandleTransform();
-
-  // Drive the overlay's charge indicator from here rather than from
-  // pointermove: heldMs keeps advancing while the pointer holds perfectly
-  // still, and a press-and-hold with no movement fires no events at all.
-  // This loop's lifetime is exactly the hold's, so it can't leak a
-  // permanent render loop.
-  App.requestOverlayRender();
-
-  _active.spinAnimId = requestAnimationFrame(spinStep);
+  return true;
 }
 
 /** Called from canvas.js on every pointermove while a bowstring is in flight. */
@@ -435,10 +376,8 @@ function updateRadial() {
 }
 
 /**
- * Push the charge to peers, throttled. Only `pull` changes in a way peers
- * need told about — the fade is timed independently on each receiver — so
- * this rides pointermove rather than the rAF loop, and stays quiet when the
- * pointer holds still.
+ * Push the pull to peers, throttled, on pointermove only: each receiver
+ * times the fade itself, so a still pointer sends nothing.
  */
 function broadcastCharge(force = false) {
   if (!_active) return;
@@ -474,11 +413,7 @@ function updateString() {
 }
 
 /**
- * Feed the pull offset to the delight clones as custom properties. The
- * keyframes read var(--drag-x/--drag-y) inside their own transform, which
- * is the only way a live JS value can compose with a looping CSS animation
- * on the same property — a plain setAttribute('transform', ...) would be
- * silently overridden by the animation every frame.
+ * Feed the pull offset to the delight clones' keyframes as --drag-x/--drag-y.
  * delight-0 parallaxes at 2x delight-1, and both stay small: enough drift
  * to read as alive, not enough to look dragged along.
  */
@@ -500,8 +435,7 @@ export function endBowstring(e) {
 
   // Release effects cut instantly rather than easing out — deliberate: the
   // character of the piece is "cut the moment you let go".
-  if (a.spinAnimId != null) cancelAnimationFrame(a.spinAnimId);
-  a.spinAnimId = null;
+  a.spinning = false;
   destroyDelights();
 
   if (a.moved < CLICK_THRESHOLD) {
@@ -548,12 +482,8 @@ function resetHandleInstant() {
 }
 
 /**
- * Exactly two known points and one easing curve — a textbook CSS
- * transition. JS only picks the duration (from how far it was pulled) and
- * times the before/after attribute change.
- *
- * Accepted trade-off: the string no longer hugs the handle in flight, it
- * just fades/thins over a fixed 150ms.
+ * A CSS transition back to the origin, timed by how far it was pulled. The
+ * string doesn't follow the handle in flight; it fades over 150ms.
  */
 function snapBack(pull, done) {
   const a = _active;
@@ -602,18 +532,9 @@ function teardown() {
   _active.group.remove();
   _active = null;
   App.broadcastBowstring(null);
-  // One last render with no state, so the overlay's charge indicators
-  // (which only exist for as long as getBowstringState() is non-null)
-  // disappear on pointerup rather than lingering until the next
-  // unrelated render.
-  App.requestOverlayRender();
 }
 
-/**
- * JS creates N elements with randomized per-element custom properties; the
- * animation itself is 100% declarative CSS, and each spark removes itself
- * on animationend.
- */
+/** CSS sparks with randomized custom properties; each removes itself when done. */
 export function spawnSparks(x, y, scale = 1) {
   const count = 10;
   for (let i = 0; i < count; i++) {

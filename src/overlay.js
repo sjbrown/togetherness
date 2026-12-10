@@ -82,6 +82,7 @@ import { normalizeAngle, resolveRotation as elementRotation, rotationTransform }
 import { LOCAL_ACTION_FILTER_ID, TOY_OUTLINE_FILTER_ID } from './defs.js';
 import { getBowstringState, chargeOpacityFor, chargeRadiusFor, bowstringOrigin, ACTION_SQUARE_SIDE } from './layer_delight.js';
 import { drawAsteriskGlyph, drawCrosshairGlyph, drawRotateGlyph, drawPivotGlyph } from './icons.js';
+import { paintNow, createSeen } from './frames.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const HANDLE_SIZE = 12;  // px in canvas-space
@@ -201,18 +202,14 @@ let _localAddCursor = null;
 // rather than another mutually-exclusive `kind`.
 let _requests = new Map();
 
-// Remote bowstring charges, keyed by clientId. Rebuilt from awareness on
-// each syncFromAwareness() call, but firstSeenAt is CARRIED OVER for a
-// client that was already charging — that timestamp is what times the
-// fade-in locally, so resetting it every sync would restart the fade on
-// every awareness packet and it would never finish.
-let _remoteBowstrings = new Map();
-let _remoteChargeRafId = null;
-
-// Remote double-click markers — clientId -> { x, y, gradId, color }.
-// Rebuilt from awareness on each syncFromAwareness() call; the sender
-// clears its `ping` field, which is what takes a marker down.
-const _remotePings = new Map();
+// Remote bowstring charges and double-click markers, keyed by clientId and
+// rebuilt on each syncFromAwareness() call. Each is timed on this client's
+// clock from when it first saw it (_seen): a charge's clone fades in, and a
+// ping is drawn for PING_MS, after which its sender clears it too.
+const _remoteBowstrings = new Map();   // { elId, pull, gradId, seenAt }
+const _remotePings = new Map();        // { x, y, gradId, color, seenAt }
+const _seen = createSeen();
+export const PING_MS = 1500;
 const PING_R       = 15;
 const PING_DOT_R   = 5;
 const PING_STROKE  = 3;
@@ -328,8 +325,7 @@ export function syncFromAwareness(awarenessStates, myClientId) {
   _remoteDrags.clear();
   _remoteAddCursors.clear();
   _remotePings.clear();
-
-  const nextRemoteBowstrings = new Map();
+  _remoteBowstrings.clear();
 
   awarenessStates.forEach((state, clientId) => {
     if (clientId === myClientId) return;
@@ -355,15 +351,11 @@ export function syncFromAwareness(awarenessStates, myClientId) {
 
     // Remote bowstring charge
     if (state?.bowstring?.elId) {
-      const prev = _remoteBowstrings.get(clientId);
-      nextRemoteBowstrings.set(clientId, {
-        elId:  state.bowstring.elId,
-        pull:  state.bowstring.pull ?? 0,
+      _remoteBowstrings.set(clientId, {
+        elId:   state.bowstring.elId,
+        pull:   state.bowstring.pull ?? 0,
         gradId,
-        // Same peer, same continuing gesture → keep the original start time.
-        firstSeenAt: (prev && prev.elId === state.bowstring.elId)
-          ? prev.firstSeenAt
-          : performance.now(),
+        seenAt: _seen.at(`charge:${clientId}:${state.bowstring.elId}`),
       });
     }
 
@@ -384,7 +376,8 @@ export function syncFromAwareness(awarenessStates, myClientId) {
 
     // Remote double-click marker
     if (typeof state?.ping?.x === 'number' && typeof state.ping.y === 'number') {
-      _remotePings.set(clientId, { x: state.ping.x, y: state.ping.y, gradId, color });
+      const { x, y } = state.ping;
+      _remotePings.set(clientId, { x, y, gradId, color, seenAt: _seen.at(`ping:${clientId}:${x},${y}`) });
     }
 
     // Remote add-cursor — peer is hovering/placing with a non-'select'
@@ -398,10 +391,9 @@ export function syncFromAwareness(awarenessStates, myClientId) {
       });
     }
   });
-  _remoteBowstrings = nextRemoteBowstrings;
+  _seen.prune();
   renderSelectionShared();
-  renderAwareness();
-  _pumpRemoteCharge();
+  paintNow(renderAwareness);
 }
 
 /**
@@ -688,14 +680,15 @@ export function setDropTargetHover(containerElId) {
 
 // ── Render ────────────────────────────────────────────────────────────────────
 export function render() {
-  renderSelectionLocal();
+  paintNow(renderSelectionLocal);
   _selectionSharedKey = null;
   renderSelectionShared();
-  renderAwareness();
+  paintNow(renderAwareness);
 }
 
 // #selection_local: everything drawn from this client's own state. Awareness
-// ticks never reach here, so its nodes are rebuilt only on local or doc change.
+// ticks never reach here, so its nodes are rebuilt only on local or doc
+// change, and every frame while my bowstring charge is live.
 function renderSelectionLocal() {
   if (!_selectionLocalEl) return;
   // Collected rather than appended, then reconciled into the live layer, so
@@ -789,6 +782,7 @@ function renderSelectionLocal() {
   if (_localAddCursor) layer.appendChild(_localAddCursor.groupEl);
 
   reconcile(_selectionLocalEl, next);
+  return !!local;
 }
 
 // What #selection_shared was last drawn from. Awareness ticks that change
@@ -796,10 +790,9 @@ function renderSelectionLocal() {
 // clears it to force a redraw.
 let _selectionSharedKey = null;
 
-// Each open request's age when it was first drawn, `${elId}:${ts}` → ms.
-// Its ring's animation-delay comes from this and never changes, so a redraw
-// leaves the running CSS animation alone (see renderRequestedIndicator).
-let _requestAges = new Map();
+// When each open request was first drawn, on the wall clock its ts is on, so
+// its ring's animation-delay never changes and a redraw leaves it running.
+const _requestSeen = createSeen(() => Date.now());
 
 // #selection_shared: peers' claims and every open request. Reconciled like
 // #selection_local, so a ring that is still wanted keeps its node.
@@ -821,22 +814,20 @@ function renderSelectionShared() {
   // ── Requested/contested indicator — independent of the selection modes ──
   // Drawn regardless of who (if anyone) currently holds the element from
   // this client's point of view.
-  const ages = new Map();
   for (const [elId, req] of _requests) {
-    const ageKey = `${elId}:${req.ts}`;
-    const age = _requestAges.get(ageKey) ?? Math.max(0, Date.now() - req.ts);
-    ages.set(ageKey, age);
+    const age = Math.max(0, _requestSeen.at(`${elId}:${req.ts}`) - req.ts);
     const geo = App.getBBox(elId);
     if (!geo) continue;
     renderRequestedIndicator(geo, scale, App.getRotation?.(elId) ?? null, elId, req, age, layer);
   }
-  _requestAges = ages;
+  _requestSeen.prune();
 
   reconcile(_selectionSharedEl, next);
 }
 
-// #awareness: peers' movement. Rebuilt on every awareness tick.
-function renderAwareness() {
+// #awareness: peers' movement. Rebuilt on every awareness tick, and by
+// frames.js's loop for as long as it returns true.
+function renderAwareness(now) {
   if (!_awarenessEl) return;
   const next = [];
   const layer = { appendChild: (node) => (next.push(node), node) };
@@ -873,50 +864,26 @@ function renderAwareness() {
     );
   }
 
-  renderRemoteBowstringCharges(scale, layer);
-  renderRemotePings(layer);
+  const fading = renderRemoteBowstringCharges(now, scale, layer);
+  const pingsUntil = renderRemotePings(now, layer);
   renderRemoteAddCursors(layer);
 
   reconcile(_awarenessEl, next);
+  return fading || pingsUntil;
 }
 
 // ── Bowstring charge indicators ──────────────────────────────────────────────
-// Read (never written) from layer_delight.js's live gesture state. Pull-based
-// on purpose: the charge is redrawn every frame, so it reads from a source that
-// outlives any one render. layer_delight.js's rAF loop calls
-// App.requestOverlayRender() to keep this ticking even when the pointer isn't
-// moving.
-//
-// Nothing here is persisted: pull and heldMs describe how someone is
-// manipulating a toy right now, not what the toy is, so they stay out of
-// the document entirely.
+// Mine from layer_delight.js's getBowstringState(), peers' from awareness.
 
-// Peers' charges are drawn like the local one (see renderSelectionLocal), in
-// their own colour, with the fade timed from when this client first saw the
-// charge rather than from the sender's clock.
-function renderRemoteBowstringCharges(scale, layerEl) {
-  const now = performance.now();
+// Peers' charges, in their own colour. True while any is still fading in.
+function renderRemoteBowstringCharges(now, scale, layerEl) {
+  let fading = false;
   for (const [clientId, bs] of _remoteBowstrings) {
-    drawCharge(bs.elId, bs.pull, now - bs.firstSeenAt, `url(#${bs.gradId})`, scale, layerEl, `peer-${clientId}`);
+    const heldMs = now - bs.seenAt;
+    fading ||= chargeOpacityFor(heldMs) < 1;
+    drawCharge(bs.elId, bs.pull, heldMs, `url(#${bs.gradId})`, scale, layerEl, `peer-${clientId}`);
   }
-}
-
-/**
- * While any peer is charging, keep repainting: their heldMs advances with
- * no awareness traffic at all (the sender stays quiet when the pointer
- * holds still), so nothing else would drive the fade forward. Self-cancels
- * as soon as the last remote charge clears.
- */
-function _pumpRemoteCharge() {
-  if (_remoteChargeRafId !== null) return;
-  if (_remoteBowstrings.size === 0) return;
-  const step = () => {
-    _remoteChargeRafId = null;
-    if (_remoteBowstrings.size === 0) return;
-    renderAwareness();
-    _remoteChargeRafId = requestAnimationFrame(step);
-  };
-  _remoteChargeRafId = requestAnimationFrame(step);
+  return fading;
 }
 
 // `key` names this charge's nodes for reconcile(): one charge per key.
@@ -929,12 +896,11 @@ function drawCharge(elId, pull, heldMs, stroke, scale, layerEl, key) {
   const toyEl = _svgEl?.querySelector(`[data-id="${elId}"]`);
   const toySvgEl = toyEl?.querySelector('svg');
 
-  // 1. Toy clone, fading in over its first half-second and then holding.
-  //    Deep clone keeps the toy's own x/y/width/height/viewBox so it lands
-  //    exactly on the original with no positioning math. Text is stripped
-  //    so labels don't double up; any url(#...) inside still resolves,
-  //    since SVG id lookup is document-global and the original outlives
-  //    this clone.
+  // 1. Toy clone, fading in (chargeOpacityFor). A deep clone keeps the
+  //    toy's own x/y/width/height/viewBox, so it lands exactly on the
+  //    original. Text is stripped so labels don't double up; any url(#...)
+  //    inside still resolves, since SVG id lookup is document-global and
+  //    the original outlives this clone.
   if (toySvgEl) {
     // Clones the toy's own <svg>, not the outer <g> its rotation actually
     // lives on — carry rot over via a wrapping <g> below.
@@ -1534,8 +1500,13 @@ function renderRemoteAddCursors(layerEl) {
 }
 
 // A dot inside a ring, in the peer's gradient, where they double-clicked.
-function renderRemotePings(layerEl) {
+// Returns when the next one expires.
+function renderRemotePings(now, layerEl) {
+  let until;
   for (const [clientId, ping] of _remotePings) {
+    const end = ping.seenAt + PING_MS;
+    if (now >= end) continue;
+    until = Math.min(until ?? end, end);
     const paint = ping.gradId ? `url(#${ping.gradId})` : ping.color;
     const g = el('g', { class: 'remote-ping', 'data-key': `ping:${clientId}`, 'pointer-events': 'none' });
     g.appendChild(el('circle', { cx: ping.x, cy: ping.y, r: PING_DOT_R, fill: paint }));
@@ -1544,6 +1515,7 @@ function renderRemotePings(layerEl) {
     }));
     layerEl.appendChild(g);
   }
+  return until;
 }
 
 /**

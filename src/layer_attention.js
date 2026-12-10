@@ -15,6 +15,8 @@
  * the table the sender saw it cover.
  */
 
+import { animate, makeAnchor, anchoredAge } from './frames.js';
+
 // ── Tunables ──────────────────────────────────────────────────────────────────
 export const T = Object.freeze({
   IDLE_MS:                3000,
@@ -372,19 +374,6 @@ export function fancyRingPath(R, r) {
   R = Math.max(R, 0.5);
   const circle = (q) => `M${200 - q} 200a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z`;
   return circle(R) + (r > 0.5 ? circle(r) : '');
-}
-
-// ── Time ──────────────────────────────────────────────────────────────────────
-// Peers' clocks disagree, so a receiver only compares a peer's timestamps to
-// each other, pinned to its own clock when the peer's newest one arrived.
-
-export function makeAnchor(senderT, localT) {
-  return { senderT, localT };
-}
-
-/** age(t) for a peer's timestamp t, as seen at local time localNow. */
-export function anchoredAge(anchor, localNow) {
-  return (t) => (anchor.senderT - t) + (localNow - anchor.localT);
 }
 
 // ── Sender ────────────────────────────────────────────────────────────────────
@@ -902,9 +891,6 @@ export function createRenderer(layerEl) {
 
 let _sender = null, _receiver = null, _renderer = null;
 let _awareness = null, _stageEl = null, _user = null, _getView = null;
-let _rafId = null;
-
-const _raf = (fn) => (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 16)))(fn);
 
 function _viewCentre() {
   const v = _getView();
@@ -924,22 +910,17 @@ function _render() {
   return _sender.active() || sceneAnimating(items);
 }
 
-function _pump() {
-  if (_rafId !== null) return;
-  const step = () => {
-    _rafId = null;
-    _sender.tick();
-    _receiver.tick();
-    if (_render()) _rafId = _raf(step);
-  };
-  _rafId = _raf(step);
+function _frame() {
+  _sender.tick();
+  _receiver.tick();
+  return _render();
 }
 
 function _onAwareness() {
   const states = _awareness.getStates();
   _sender.observe(states, _awareness.clientID);
   _receiver.sync(states, _awareness.clientID);
-  if (_render()) _pump();
+  if (_render()) animate(_frame);
 }
 
 export function init({ awareness, layerEl, stageEl, user, getView }) {
@@ -964,7 +945,7 @@ export const isActive = () => !!_sender?.active();
 export function enter(x, y, sx, sy) {
   _sender.enter(x, y, sx, sy, _getView().scale);
   _render();
-  _pump();
+  animate(_frame);
 }
 
 export function move(x, y, sx, sy) {
@@ -973,13 +954,13 @@ export function move(x, y, sx, sy) {
 
 export function press(x, y) {
   _sender.press(x, y);
-  _pump();
+  animate(_frame);
 }
 
 export function exit() {
   _sender.exit();
   _render();
-  _pump();
+  animate(_frame);
 }
 
 /**
@@ -996,7 +977,7 @@ export function dismissAt(x, y) {
     _sender.dismiss(hit.userId, hit.t);
   }
   _render();
-  _pump();
+  animate(_frame);
   return true;
 }
 

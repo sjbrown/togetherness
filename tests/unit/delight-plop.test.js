@@ -15,6 +15,7 @@ import {
   init, press, release, attach, cancel,
 } from '../../src/delight_plop.js'
 import { PUFF } from '../../src/delight_puff.js'
+import { stopAll } from '../../src/frames.js'
 
 describe('pressDeform', () => {
   it('starts at rest', () => {
@@ -127,6 +128,7 @@ describe('landing lifecycle', () => {
   })
 
   afterEach(() => {
+    stopAll()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
