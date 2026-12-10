@@ -111,8 +111,20 @@
   <h2>Face</h2>
   <div class="row"><label>border width</label><input id="bw" type="range" min="0" max="3" step="0.25" value="0.5"><output id="bw_o"></output></div>
   <div class="row"><label>border dark</label><input id="bd" type="range" min="0" max="100" step="1" value="45"><output id="bd_o"></output></div>
-  <div class="check"><input id="ruled" type="checkbox"><label for="ruled">ruled lines on front (index card look)</label></div>
-  <div class="check"><input id="header" type="checkbox"><label for="header">red header rule on front</label></div>
+  <div class="check"><input id="ruled" type="checkbox" checked><label for="ruled">ruled lines on front (index card look)</label></div>
+  <div class="row"><label>rule color</label>
+    <select id="rulemode">
+      <option value="gray" selected>gray (darker card color)</option>
+      <option value="hue">hue shift</option>
+      <option value="blue">fixed blue (old)</option>
+    </select><span></span></div>
+  <div class="row"><label>rule gray</label><input id="rgray" type="range" min="0" max="100" step="1" value="78"><output id="rgray_o"></output></div>
+  <div class="row"><label>rule hue °</label><input id="rhue" type="range" min="0" max="360" step="5" value="180"><output id="rhue_o"></output></div>
+  <div class="row"><label>rule width</label><input id="rw" type="range" min="0.25" max="2" step="0.25" value="0.5"><output id="rw_o"></output></div>
+  <div class="check"><input id="header" type="checkbox"><label for="header">header rule on front</label></div>
+  <div class="row"><label>header gray</label><input id="hgray" type="range" min="0" max="100" step="1" value="60"><output id="hgray_o"></output></div>
+  <div class="row"><label>header hue °</label><input id="hhue" type="range" min="0" max="360" step="5" value="150"><output id="hhue_o"></output></div>
+  <div class="note">Gray: lines sit inside the toy's colorize filter, so gray g becomes g × card color. Hue shift: the same, then wrapped in a <code>hueRotate</code> filter. Low-saturation colors (eggshell) barely shift; vivid ones swing hard.</div>
   <div class="check"><input id="backtint" type="checkbox" checked><label for="backtint">back a shade darker than front</label></div>
   <div class="row"><label>back shade</label><input id="bshade" type="range" min="0" max="25" step="1" value="6"><output id="bshade_o"></output></div>
 
@@ -227,6 +239,7 @@ function shade(hex, pct) {
 const gray = pct => { const v = Math.round(255 * (1 - pct / 100)); return `rgb(${v},${v},${v})` }
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
+let filterSeq = 0
 function cardSVG(side, w, h, scale) {
   const ht = tierOf(h), wt = tierOf(w)
   const from = $('fontfrom').value
@@ -248,13 +261,36 @@ function cardSVG(side, w, h, scale) {
   const guides = $('showguides').checked
   let parts = []
   parts.push(`<rect x="0" y="0" width="${w}" height="${h}" fill="${fill}" stroke="${gray(+$('bd').value)}" stroke-width="${bw}"/>`)
-  if (side === 'front' && $('ruled').checked) {
-    for (let y = top + lineH; y < h - 2; y += lineH)
-      parts.push(`<line x1="0" x2="${w}" y1="${(y + font * 0.25).toFixed(1)}" y2="${(y + font * 0.25).toFixed(1)}" stroke="#7aa7d6" stroke-width="0.5"/>`)
-  }
-  if (side === 'front' && $('header').checked) {
-    const y = Math.min(h - 4, Math.max(8, top - 2))
-    parts.push(`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="#d66" stroke-width="0.75"/>`)
+  if (side === 'front' && ($('ruled').checked || $('header').checked)) {
+    // Mirrors the toy: colorize matrix (tt_color_filter) on a grays group,
+    // optionally inside a hueRotate filter the recolor code never touches.
+    const uid = 'f' + (++filterSeq)
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(state.color.slice(i, i + 2), 16) / 255)
+    parts.push(`<defs><filter id="${uid}c" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0 0 0 0 1 0"/></filter>` +
+      `<filter id="${uid}r" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${$('rhue').value}"/></filter>` +
+      `<filter id="${uid}h" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${$('hhue').value}"/></filter></defs>`)
+    const mode = $('rulemode').value
+    const wrap = (inner, hueId, grayPct, fixed) => {
+      if (mode === 'blue') return inner(fixed)
+      const g = `<g filter="url(#${uid}c)">${inner(gray(100 - grayPct))}</g>`
+      return mode === 'hue' ? `<g filter="url(#${hueId})">${g}</g>` : g
+    }
+    if ($('ruled').checked) {
+      const ys = []
+      const base = top + font * 1.05
+      for (let i = Math.floor(-base / lineH); ; i++) {
+        const y = base + i * lineH
+        if (y > h - 2) break
+        if (y > 2) ys.push(y)
+      }
+      parts.push(wrap(c => ys.map(y => `<line x1="0" x2="${w}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="${$('rw').value}"/>`).join(''),
+        uid + 'r', +$('rgray').value, '#7aa7d6'))
+    }
+    if ($('header').checked) {
+      const y = Math.min(h - 4, Math.max(8, top - 2))
+      parts.push(wrap(c => `<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="0.75"/>`,
+        uid + 'h', +$('hgray').value, '#d66'))
+    }
   }
   if (guides) parts.push(`<rect x="${pad}" y="${pad}" width="${innerW}" height="${h - 2 * pad}" fill="none" stroke="#08f" stroke-width="0.5" stroke-dasharray="2 2"/>`)
   let squeezed = 0
@@ -273,7 +309,7 @@ function cardSVG(side, w, h, scale) {
 
 function render() {
   for (const id of ['w', 'h']) $(id + '_o').textContent = $(id).value
-  for (const id of ['zoom', 'adv', 'lh', 'pad', 'maxsq', 'ink', 'bw', 'bd', 'bshade'])
+  for (const id of ['zoom', 'adv', 'lh', 'pad', 'maxsq', 'ink', 'bw', 'bd', 'bshade', 'rgray', 'rhue', 'rw', 'hgray', 'hhue'])
     $(id + '_o').textContent = $(id).value
   const w = +$('w').value, h = +$('h').value, z = +$('zoom').value
   const f = cardSVG('front', w, h, z), b = cardSVG('back', w, h, z)
@@ -308,6 +344,8 @@ function settings() {
     fontTierFrom: $('fontfrom').value,
     border: { width: +$('bw').value, darkness: +$('bd').value },
     ruled: $('ruled').checked, headerRule: $('header').checked,
+    rules: { mode: $('rulemode').value, gray: +$('rgray').value, hue: +$('rhue').value, width: +$('rw').value,
+             headerGray: +$('hgray').value, headerHue: +$('hhue').value },
     backShade: $('backtint').checked ? +$('bshade').value : 0,
     charsByWidth: Object.fromEntries(TIERS.map(t => [t * 50, state.chars[t]])),
     byHeight: Object.fromEntries(TIERS.map(t => [t * 50, state.rows[t]])),
