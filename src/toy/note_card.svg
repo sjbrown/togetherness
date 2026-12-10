@@ -1,0 +1,465 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="150"
+   height="100"
+   viewBox="0 0 150 100"
+   version="1.1"
+   id="note_card"
+   class="note_card card tt_able_rotate tt-mode-resize"
+   data-tt-resize-min="50 50"
+   data-tt-resize-max="300 300"
+   >
+  <defs id="defs1">
+    <filter class="tt_color_filter"
+       id="app-filter-colorize"
+       color-interpolation-filters="sRGB">
+      <feColorMatrix
+         id="recolorize-filter-matrix"
+         type="matrix"
+         values="1.0 0.0 0.0 0.0  0.0
+                 1.0 0.0 0.0 0.0  0.0
+                 1.0 0.0 0.0 0.0  0.0
+                 0.0 0.0 0.0 1.0  0.0" />
+    </filter>
+    <!-- Turns the ruled lines, already tinted to the card's colour, to the
+         opposite hue. Not a tt_color_filter, so recolouring leaves it be. -->
+    <filter
+       id="note-card-rule-hue"
+       color-interpolation-filters="sRGB">
+      <feColorMatrix type="hueRotate" values="180" />
+    </filter>
+  </defs>
+  <script
+     type="text/javascript"
+     data-namespace="note_card"
+     id="note_card_script"><![CDATA[
+
+var note_card = {
+  SVGNS: 'http://www.w3.org/2000/svg',
+
+  FONTS: [
+    { name: 'Atkinson Hyperlegible', fallback: 'sans-serif' },
+    { name: 'Literata',              fallback: 'serif' },
+    { name: 'Fira Mono',             fallback: 'monospace' },
+    { name: 'Shantell Sans',         fallback: 'cursive' },
+    { name: 'Luckiest Guy',          fallback: 'fantasy' },
+  ],
+  DEFAULT_FONT: 'Atkinson Hyperlegible',
+
+  // Every 50px of the smaller side picks a font size; the player's offset
+  // is added to it.
+  FONT_BY_TIER: { 1: 9, 2: 11, 3: 12, 4: 14, 5: 16, 6: 18 },
+  FONT_MIN: 6,
+  FONT_MAX: 36,
+  OFFSET_MIN: -12,
+  OFFSET_MAX: 27,
+  // Fitting counts characters at Fira Mono's advance, the widest of the
+  // fonts, so every font breaks lines in the same places.
+  ADVANCE: 0.6,
+  PADDING: 4,
+  LINE_HEIGHT: 1.2,
+  MAX_SQUEEZE: 1.8,
+  TEXT_FILL: '#1a1a1a',
+  RULE_STROKE: '#cccccc',
+
+  tier: function(px) {
+    return Math.min(6, Math.max(1, Math.floor(px / 50)))
+  },
+
+  // Greedy word wrap at `limit` characters. A word longer than the limit
+  // keeps a line to itself, and is squeezed.
+  wrap: function(text, limit) {
+    const lines = []
+    let line = ''
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      if (!line) line = word
+      else if (line.length + 1 + word.length <= limit) line += ' ' + word
+      else { lines.push(line); line = word }
+    }
+    if (line) lines.push(line)
+    return lines
+  },
+
+  // Lays text out on a width x height card. The character and line limits
+  // change only when a side crosses a 50px step, or the font changes. Past
+  // the character limit the budget widens, up to MAX_SQUEEZE times, until
+  // the text fits the lines; lines over the limit are squeezed. Text that
+  // still doesn't fit is cut with an ellipsis.
+  layout: function(text, width, height, offset = 0) {
+    const nc = note_card
+    const wt = nc.tier(width), ht = nc.tier(height)
+    const base = nc.FONT_BY_TIER[Math.min(wt, ht)]
+    const font = Math.min(nc.FONT_MAX, Math.max(nc.FONT_MIN, base + offset))
+    const chars = Math.max(3, Math.floor((wt * 50 - 2 * nc.PADDING) / (font * nc.ADVANCE)))
+    const maxLines = Math.max(1, Math.floor((ht * 50 - 2 * nc.PADDING) / (font * nc.LINE_HEIGHT)))
+    const innerWidth = width - 2 * nc.PADDING
+    const maxBudget = Math.max(chars, Math.floor(chars * nc.MAX_SQUEEZE))
+    let lines = []
+    const clean = String(text ?? '').trim()
+    if (clean) {
+      for (let budget = chars; budget <= maxBudget; budget++) {
+        lines = nc.wrap(clean, budget)
+        if (lines.length <= maxLines) break
+      }
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines)
+        const last = lines[maxLines - 1]
+        lines[maxLines - 1] = last.length >= maxBudget ? last.slice(0, maxBudget - 1) + '…' : last + '…'
+      }
+    }
+    const squeezed = lines.map(line =>
+      line.length > chars || line.length * font * nc.ADVANCE > innerWidth)
+    return { font, chars, maxLines, lines, squeezed, innerWidth }
+  },
+
+  size_of: function(elem) {
+    const svg = elem.querySelector(':scope > svg')
+    return {
+      width:  parseFloat(svg?.getAttribute('width'))  || 150,
+      height: parseFloat(svg?.getAttribute('height')) || 100,
+    }
+  },
+
+  font_of: function(elem) {
+    const name = elem.getAttribute('data-font')
+    return note_card.FONTS.find(f => f.name === name) ?? note_card.FONTS[0]
+  },
+
+  offset_of: function(elem) {
+    return parseInt(elem.getAttribute('data-font-offset'), 10) || 0
+  },
+
+  _set: function(el, attr, value) {
+    const v = String(value)
+    if (el.getAttribute(attr) !== v) el.setAttribute(attr, v)
+  },
+
+  // Gives group exactly n children of tag, reusing the ones already there.
+  _children: function(group, n, tag) {
+    while (group.children.length > n) group.lastElementChild.remove()
+    while (group.children.length < n) {
+      group.appendChild(group.ownerDocument.createElementNS(note_card.SVGNS, tag))
+    }
+    return [...group.children]
+  },
+
+  _own: function(elem, selector) {
+    return elem.querySelector(`:scope > svg ${selector}`)
+  },
+
+  // Draws both faces' text, and the front's ruled lines, for the card's
+  // current size, font and offset.
+  render: function(elem) {
+    const nc = note_card
+    const { width, height } = nc.size_of(elem)
+    const font = nc.font_of(elem)
+    const family = `'${font.name}', ${font.fallback}`
+    const offset = nc.offset_of(elem)
+    for (const side of ['front', 'back']) {
+      const group = nc._own(elem, `.text_${side}`)
+      if (!group) continue
+      const lay = nc.layout(elem.getAttribute(`data-${side}-text`), width, height, offset)
+      const lineHeight = lay.font * nc.LINE_HEIGHT
+      const top = Math.max(nc.PADDING, (height - lay.lines.length * lineHeight) / 2)
+      nc._children(group, lay.lines.length, 'text').forEach((t, i) => {
+        nc._set(t, 'x', width / 2)
+        nc._set(t, 'y', (top + i * lineHeight + lay.font * 0.85).toFixed(1))
+        nc._set(t, 'text-anchor', 'middle')
+        nc._set(t, 'font-family', family)
+        nc._set(t, 'font-size', lay.font)
+        nc._set(t, 'fill', nc.TEXT_FILL)
+        if (lay.squeezed[i]) {
+          nc._set(t, 'textLength', lay.innerWidth)
+          nc._set(t, 'lengthAdjust', 'spacingAndGlyphs')
+        } else {
+          t.removeAttribute('textLength')
+          t.removeAttribute('lengthAdjust')
+        }
+        if (t.textContent !== lay.lines[i]) t.textContent = lay.lines[i]
+      })
+      if (side === 'front') nc._render_rules(elem, width, height, lay, top)
+    }
+    const pos = nc._own(elem, '.tt_positions circle')
+    if (pos) {
+      nc._set(pos, 'cx', width / 2)
+      nc._set(pos, 'cy', Math.max(10, height / 2 - 15))
+    }
+  },
+
+  // Ruled lines across the whole front, spaced and placed to sit under the
+  // front text's lines.
+  _render_rules: function(elem, width, height, lay, top) {
+    const nc = note_card
+    const group = nc._own(elem, '.rules')
+    if (!group) return
+    const lineHeight = lay.font * nc.LINE_HEIGHT
+    const first = top + lay.font * 1.05
+    const ys = []
+    for (let i = Math.floor(-first / lineHeight); ; i++) {
+      const y = first + i * lineHeight
+      if (y > height - 2) break
+      if (y > 2) ys.push(y)
+    }
+    nc._children(group, ys.length, 'line').forEach((line, i) => {
+      nc._set(line, 'x1', 0)
+      nc._set(line, 'x2', width)
+      nc._set(line, 'y1', ys[i].toFixed(1))
+      nc._set(line, 'y2', ys[i].toFixed(1))
+      nc._set(line, 'stroke', nc.RULE_STROKE)
+      nc._set(line, 'stroke-width', 0.5)
+    })
+  },
+
+  set_text: function(elem, side, text) {
+    note_card._set(elem, `data-${side}-text`, String(text ?? '').replace(/\s+/g, ' ').trim())
+  },
+
+  set_font: function(elem, name) {
+    if (!note_card.FONTS.some(f => f.name === name)) return
+    note_card._set(elem, 'data-font', name)
+    note_card.render(elem)
+  },
+
+  step_font_size: function(elem, step) {
+    if (!step) return
+    const nc = note_card
+    const offset = Math.min(nc.OFFSET_MAX, Math.max(nc.OFFSET_MIN, nc.offset_of(elem) + Math.sign(step)))
+    nc._set(elem, 'data-font-offset', offset)
+    nc.render(elem)
+  },
+
+  flip_card_to_front: function(cardEl) {
+    const back = cardEl.querySelector('.card_back')
+    const front = cardEl.querySelector('.card_front')
+    back.parentNode.insertBefore(back, front)
+  },
+
+  flip_card_to_back: function(cardEl) {
+    const back = cardEl.querySelector('.card_back')
+    const front = cardEl.querySelector('.card_front')
+    back.parentNode.insertBefore(front, back)
+  },
+
+  flip_card: function(cardEl) {
+    // The back is on top iff it comes after the front.
+    if (cardEl.querySelector('.card_front + .card_back')) {
+      note_card.flip_card_to_front(cardEl)
+    } else {
+      note_card.flip_card_to_back(cardEl)
+    }
+  },
+
+  // Puts the face matching selector on top: '.card_front' for face up,
+  // '.card_back' for face down. Throws if it matches neither face.
+  set_top_side: function(cardEl, selector) {
+    const faces = [...cardEl.querySelectorAll(':scope > svg > .card_front, :scope > svg > .card_back')]
+    const top = faces.find(face => face.matches(selector))
+    if (!top) {
+      throw new Error(`[note_card] topSide ${selector} matches neither face`)
+    }
+    const other = faces.find(face => face !== top)
+    if (top.previousElementSibling !== other) other.after(top)
+  },
+
+  // Placing a card passes front_text, back_text, and optionally font,
+  // font_offset and topSide. A clone passes nothing and keeps the text,
+  // font and face it was copied with. Without topSide a fresh card is face
+  // up, because the template draws the front last.
+  initialize: function(elem, options = {}) {
+    const nc = note_card
+    if (options.front_text !== undefined) nc.set_text(elem, 'front', options.front_text)
+    if (options.back_text !== undefined)  nc.set_text(elem, 'back', options.back_text)
+    if (options.font !== undefined || !elem.getAttribute('data-font')) {
+      nc._set(elem, 'data-font', nc.FONTS.some(f => f.name === options.font) ? options.font : nc.DEFAULT_FONT)
+    }
+    if (options.font_offset !== undefined) nc._set(elem, 'data-font-offset', parseInt(options.font_offset, 10) || 0)
+    if (options.topSide) nc.set_top_side(elem, options.topSide)
+    elem.setAttribute('data-below', '')
+    elem.setAttribute('data-above', '')
+    nc.render(elem)
+  },
+
+  on_resized: function(elem) {
+    note_card.render(elem)
+  },
+
+  // Walk a data-above/data-below chain starting at elem, collecting the
+  // card ids found along the way (nearest neighbor first).
+  chain: function(elem, attr) {
+    const layer = elem.closest('#toys-layer')
+    const ids = []
+    let nextId = elem.getAttribute(attr)
+    while (nextId && !ids.includes(nextId)) {
+      const nextEl = layer?.querySelector(`[data-id="${nextId}"]`)
+      if (!nextEl || nextEl.parentNode !== layer) break
+      ids.push(nextId)
+      nextId = nextEl.getAttribute(attr)
+    }
+    return ids
+  },
+
+  // Only cards lying directly on the table stack; one already inside a
+  // pile (or any other container) has no neighbors of its own.
+  pile_applicable: function(elem) {
+    if (elem.parentNode !== elem.closest('#toys-layer')) return false
+    return note_card.chain(elem, 'data-above').length > 0
+        || note_card.chain(elem, 'data-below').length > 0
+  },
+
+  // Gathers the cards stacked with elem (bottom to top) into a poker_card_pile
+  // placed where the bottom card lies.
+  pile: function(elem) {
+    const layer = elem.closest('#toys-layer')
+    const ids = [
+      ...note_card.chain(elem, 'data-above').reverse(),
+      elem.getAttribute('data-id'),
+      ...note_card.chain(elem, 'data-below'),
+    ]
+    const bottomEl = layer.querySelector(`[data-id="${ids[0]}"]`) ?? elem
+    const { x, y } = note_card.anchor_of(bottomEl)
+    note_card._event('toy:add', { toyType: 'poker_card_pile', x, y, initArgs: ids })
+  },
+
+  // Centre point of a placed toy, in its layer's coordinate space.
+  anchor_of: function(toyEl) {
+    const svg = toyEl.querySelector(':scope > svg')
+    const x = parseFloat(svg?.getAttribute('x')) || 0
+    const y = parseFloat(svg?.getAttribute('y')) || 0
+    const w = parseFloat(svg?.getAttribute('width')) || 0
+    const h = parseFloat(svg?.getAttribute('height')) || 0
+    return { x: x + w / 2, y: y + h / 2 }
+  },
+
+  _event: function(evName, args) {
+    const detail = { ...args, retval: {} }
+    document.dispatchEvent(new CustomEvent(evName, { detail }))
+    if (detail.error) throw new Error(detail.error)
+    return detail.retval
+  },
+
+  on_position_occupied: function(elem, posId, ownerId, movingId) {
+    elem.setAttribute('data-below', movingId)
+  },
+
+  on_position_vacated: function(elem, posId, ownerId, movingId) {
+    elem.setAttribute('data-below', '')
+  },
+
+  on_arrive_position: function(elem, posId, ownerId) {
+    elem.setAttribute('data-above', ownerId)
+  },
+
+  on_depart_position: function(elem, posId, ownerId) {
+    elem.setAttribute('data-above', '')
+  },
+
+  editableFields: function(elem) {
+    return {
+      values: {
+        front_text: elem.getAttribute('data-front-text') ?? '',
+        back_text:  elem.getAttribute('data-back-text') ?? '',
+      },
+      types: {
+        front_text: { kind: 'string', label: 'front text', show: ['edit'] },
+        back_text:  { kind: 'string', label: 'back text', show: ['edit'] },
+      },
+    }
+  },
+
+  applyEdit: function(elem, editData) {
+    if (editData.front_text !== undefined) note_card.set_text(elem, 'front', editData.front_text)
+    if (editData.back_text !== undefined)  note_card.set_text(elem, 'back', editData.back_text)
+    note_card.render(elem)
+  },
+
+  // A font's segment on the Font spoke: '0Az' set in that font.
+  font_label: function(name) {
+    const t = document.createElementNS(note_card.SVGNS, 'text')
+    t.setAttribute('font-family', `'${name}'`)
+    t.setAttribute('font-size', 16)
+    t.textContent = '0Az'
+    return t
+  },
+
+  menu: {
+    'Flip': {
+      otherEvents: ['dblclick'],
+      eventName: 'note_card_flip',
+      applicable: (node) => true,
+      handler: function(evt) {
+        note_card.flip_card(this)
+      },
+      radial: true,
+    },
+    'Pile': {
+      eventName: 'note_card_pile',
+      applicable: (node) => note_card.pile_applicable(node),
+      handler: function(evt) {
+        note_card.pile(this)
+      },
+      radial: true,
+    },
+    'Font': {
+      eventName: 'note_card_font',
+      applicable: (node) => true,
+      handler: function(evt, { font } = {}) {
+        note_card.set_font(this, font)
+      },
+      radial: (node) => ({
+        'Typeface': {
+          param: 'font', type: 'enum',
+          values: note_card.FONTS.map(f => f.name),
+          labels: note_card.font_label,
+          default: note_card.font_of(node).name,
+        },
+      }),
+    },
+    'Size': {
+      eventName: 'note_card_size',
+      applicable: (node) => true,
+      handler: function(evt, { step } = {}) {
+        note_card.step_font_size(this, step)
+      },
+      radial: {
+        'Text size': { param: 'step', type: 'enum', values: [-1, 1], labels: ['−', '+'], default: null },
+      },
+    },
+  },
+}
+
+    ]]></script>
+
+  <g class="card_back">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" fill="#ffffff" />
+    </g>
+    <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100"
+       fill="none" stroke="#333333" stroke-width="0.5" />
+    <g class="text_back"></g>
+  </g>
+  <g class="card_front">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" fill="#ffffff" />
+    </g>
+    <g filter="url(#note-card-rule-hue)">
+      <g class="tt_colored rules" filter="url(#app-filter-colorize)">
+        <line x1="0" x2="150" y1="3.8" y2="3.8" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="17.0" y2="17.0" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="30.2" y2="30.2" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="43.4" y2="43.4" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="56.6" y2="56.6" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="69.8" y2="69.8" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="83.0" y2="83.0" stroke="#cccccc" stroke-width="0.5" />
+        <line x1="0" x2="150" y1="96.2" y2="96.2" stroke="#cccccc" stroke-width="0.5" />
+      </g>
+    </g>
+    <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100"
+       fill="none" stroke="#333333" stroke-width="0.5" />
+    <g class="text_front"></g>
+  </g>
+  <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".card">
+    <circle cx="75" cy="35" r="10" fill="#fff" fill-opacity="0.1"></circle>
+  </g>
+</svg>

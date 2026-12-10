@@ -1486,6 +1486,20 @@ export const TOOLS = [
       { kind: 'bool', key: 'start_shuffled', label: 'Start shuffled', show: ['add'] },
     ],
   },
+  {
+    name:    'note_card',
+    toyType: 'note_card',
+    file: 'note_card.svg',
+    label: 'Note Card',
+    iconUrl: 'toy/note_card.svg',
+    layer:   'toys',
+    defaults: { fill: '#f4ffb3', front_text: '', back_text: '' },
+    options: [
+      { kind: 'color-hsl', key: 'fill', label: 'Card color', show: ['add', 'edit', 'addQuick'] },
+      { kind: 'string', key: 'front_text', label: 'Front text', show: ['add'] },
+      { kind: 'string', key: 'back_text', label: 'Back text', show: ['add'] },
+    ],
+  },
 ];
 export const TOY_TYPES = {
   dice_d6: TOOLS[0],
@@ -1498,6 +1512,7 @@ export const TOY_TYPES = {
   token_glass: TOOLS[7],
   single_poker_card: TOOLS[8],
   poker_deck: TOOLS[9],
+  note_card: TOOLS[10],
   poker_card_pile: {
     name:    'poker_card_pile',
     toyType: 'poker_card_pile',
