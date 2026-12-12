@@ -56,7 +56,7 @@ async function actionSquare(page, card) {
   return { x: sq.x + sq.width / 2, y: sq.y + sq.height / 2 };
 }
 
-// Spoke spots fill 4, 3, 5, 2 in declaration order: Flip, Pile, Font, Size.
+// Spoke spots fill 4, 3, 5 in declaration order: Flip, Font, Size.
 // Spot n spans compass bearings (n-1)*45 .. n*45.
 async function pickOnSpoke(page, square, spot, index, count) {
   const r = INNER_R + (OUTER_R - INNER_R) * (index + 0.5) / count;
@@ -107,8 +107,8 @@ test('the Font spoke shows each font and sets the one picked', async () => {
   const { card } = await placeCard(page);
   const square = await actionSquare(page, card);
 
-  // Font is spot 5; Shantell Sans is the fourth of five segments.
-  await pickOnSpoke(page, square, 5, 3, 5);
+  // Font is spot 3; Shantell Sans is the fourth of five segments.
+  await pickOnSpoke(page, square, 3, 3, 5);
   const labels = page.locator('#delight-layer .radial-menu text[font-family]');
   await expect(labels).toHaveCount(5);
   await expect(labels.first()).toHaveText('0Az');
@@ -125,12 +125,12 @@ test('the Size spoke’s + makes the text a step bigger', async () => {
   const { card } = await placeCard(page);
   const square = await actionSquare(page, card);
 
-  // Size is spot 2; + is the outer of its two segments.
-  await pickOnSpoke(page, square, 2, 1, 2);
+  // Size is spot 5; + is the third of its four segments (--, −, +, ++).
+  await pickOnSpoke(page, square, 5, 2, 4);
   await expect(page.locator('#delight-layer .radial-menu .spoke.hover .seg-text.chosen')).toHaveText('+');
   await page.mouse.up();
 
-  await expect(card).toHaveAttribute('data-font-offset', '1', { timeout: 3000 });
-  await expect(frontLines(card).first()).toHaveAttribute('font-size', '12');
+  await expect(card).toHaveAttribute('data-font-offset', '2', { timeout: 3000 });
+  await expect(frontLines(card).first()).toHaveAttribute('font-size', '13');
   await browser.close();
 });
