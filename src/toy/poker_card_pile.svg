@@ -219,7 +219,7 @@ var poker_card_pile = {
   <g class="pile_name_label" display="none">
     <rect class="rect_pile_name_label" x="1" y="138" width="70" height="16" rx="8" ry="8"
           fill="#ffffff" stroke="#000" stroke-width="0.5" />
-    <text class="text_pile_name_label" x="6" y="149"
+    <text class="text_pile_name_label tt_toy_name" x="6" y="149"
           style="font-size:8px;font-family:monospace;text-anchor:start;fill:#000000"
           ><tspan class="tspan_pile_name"></tspan></text>
   </g>

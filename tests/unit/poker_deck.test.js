@@ -797,6 +797,12 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
   })
 
+  test('the deck and pile name <text> elements carry the tt_toy_name class', async () => {
+    const t = await stackedCards()
+    expect(fillPile(t).querySelector('.pile_name_label text').classList.contains('tt_toy_name')).toBe(true)
+    expect(findEl(t.layerEl, 'deck1').querySelector('.deck_name_label text').classList.contains('tt_toy_name')).toBe(true)
+  })
+
   test('toggling show_pile_name shows the label, whether or not it has a name', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
