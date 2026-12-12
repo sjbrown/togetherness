@@ -476,6 +476,41 @@ during the drag), in the same envelope, so whatever it redraws is part of
 the resize: one operation, one undo.
 
 
+## Rotating: the `tt_rotor` group
+
+A toy that players may turn declares `tt_able_rotate` on its root `<svg>`,
+wraps its artwork in one `<g class="tt_rotor">`, and sets
+`overflow="visible"` so a turned toy isn't clipped to its unrotated box:
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"
+     class="card tt_able_rotate" viewBox="0 0 100 150" overflow="visible">
+  <script ...>...</script>
+  <g class="tt_rotor">
+    <g class="card_back">...</g>
+    <g class="card_front">...</g>
+    <g class="tt_positions">...</g>
+  </g>
+</svg>
+```
+
+The angle is stored as `data-rotate` on the toy's `<g>` wrapper. The
+platform draws it as a plain `transform="rotate(deg cx cy)"` on the rotor,
+about the centre of your viewBox. That transform doesn't depend on where the
+toy is, so your code can set the toy's `x`/`y` (or move it into and out of a
+container) without knowing whether it is turned. It is ordinary SVG, so an
+exported table shows the turn in Inkscape too.
+
+- Don't put a `transform` of your own on the rotor: the platform owns it.
+  Put yours on a group inside it.
+- Your artwork is one level deeper than the root `<svg>`. Look it up with
+  `:scope > svg > .tt_rotor > ...`, or a plain descendant selector, never
+  `:scope > svg > .card_front`.
+- `tt_positions` inside the rotor turn with the toy, so whatever stacks on
+  it lands on the turned spot.
+- Keep your artwork inside your own box. With `overflow="visible"`, anything
+  drawn outside it shows, and can be clicked.
+
 ## Don't alter element IDs
 
 Everything will break in weird unexpected ways if you alter or delete
