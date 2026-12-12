@@ -2084,6 +2084,25 @@ function runResizedCascadeInto(allRecords, layerEl, resizedIds) {
   runContentsChangeCascadeInto(allRecords, layerEl)
 }
 
+/**
+ * Re-derive the rotate() transform of every rotated toy whose embedded
+ * <svg> x/y changed this gesture. The transform bakes in the pivot, so any
+ * code that repositions a card directly (a reparent, a pile seating or
+ * ejecting its cards) leaves it rotating about the old spot until this runs.
+ */
+function runRotationResyncInto(allRecords, layerEl) {
+  const toyEls = new Set()
+  for (const r of allRecords) {
+    if (r.type !== 'attributes' || (r.attributeName !== 'x' && r.attributeName !== 'y')) continue
+    const toyEl = r.target.parentElement
+    if (toyEl?.hasAttribute?.(ROTATE_ATTR) && layerEl.contains(toyEl)) toyEls.add(toyEl)
+  }
+  if (!toyEls.size) return
+  allRecords.push(...runInEnvelope(layerEl, () => {
+    for (const toyEl of toyEls) syncRotation(toyEl)
+  }))
+}
+
 export const TOYS_LAYER = defineOpLayer({
   name:     'toys',
   selector: '#toys-layer',
@@ -2095,6 +2114,7 @@ export const TOYS_LAYER = defineOpLayer({
       runContentsChangeCascadeInto(all, layerEl)
       runPositionsChangeCascadeInto(all, layerEl, opts.positionEvents)
       runResizedCascadeInto(all, layerEl, opts.resizedIds)
+      runRotationResyncInto(all, layerEl)
       return all.slice(records.length)
     },
     afterProject: (ydoc, layerEl) => activateLayerToyScripts(ydoc, layerEl),
