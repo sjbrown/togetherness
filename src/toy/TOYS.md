@@ -144,7 +144,7 @@ entire public contract. Recognized members:
 - **`editableFields(elem)`** — extra Edit-panel fields beyond the built-in
   color/name, as `{ values, types }` (same shape as a ttStateSchema — see
   `tools-schema.js`'s OptionField kinds). Merged in generically by
-  `getTtStateSchema`; see `single_poker_card.svg`'s suit/rank sliders.
+  `getTtStateSchema`; see `note_card.svg`'s text fields.
 - **`applyEdit(elem, editData)`** — counterpart to `editableFields`. Called
   with whatever edit keys `editEl` doesn't own itself (i.e. everything
   but `color`/`name`) whenever one of your fields is committed — and also,

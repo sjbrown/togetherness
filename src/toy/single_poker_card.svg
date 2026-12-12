@@ -55,8 +55,7 @@ var single_poker_card = {
   },
 
   // Paints a card element's face from (suit, rank) and records the
-  // numeric args on its own dataset, so editableFields/applyEdit can read
-  // the current selection back later.
+  // numeric args on its own dataset, so the card's identity can be read back.
   paint_card: function(cardEl, suit, rank) {
     const cardJSON = single_poker_card.card_json(suit, rank)
     cardEl.dataset.name = cardJSON.name
@@ -230,23 +229,11 @@ var single_poker_card = {
   },
 
   editableFields: function(elem) {
-    const suit = Number(elem.dataset.suit) || 1
-    const rank = Number(elem.dataset.rank) || 1
     const deck = elem.getAttribute('data-home-deck')
     return {
-      values: { suit, rank, ...(deck ? { deck } : {}) },
-      types: {
-        suit: { kind: 'number', min: 1, max: 4,  step: 1, show: ['edit'] },
-        rank: { kind: 'number', min: 1, max: 13, step: 1, show: ['edit'] },
-        ...(deck ? { deck: { kind: 'string', label: 'deck name', readonly: true, show: ['edit'] } } : {}),
-      },
+      values: deck ? { deck } : {},
+      types: deck ? { deck: { kind: 'string', label: 'deck name', readonly: true, show: ['edit'] } } : {},
     }
-  },
-
-  applyEdit: function(elem, editData) {
-    const suit = editData.suit ?? Number(elem.dataset.suit)
-    const rank = editData.rank ?? Number(elem.dataset.rank)
-    single_poker_card.paint_card(elem, suit, rank)
   },
 
   menu: {

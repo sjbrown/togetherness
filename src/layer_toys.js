@@ -1587,7 +1587,7 @@ export const TOY_TYPES = {
 /**
  * A toy's own namespace(s) may define `editableFields(elem)`, returning
  * extra { values, types } beyond the generic color/name fields below — see
- * single_poker_card's suit/rank sliders. First namespace that defines it
+ * note_card's text fields. First namespace that defines it
  * wins; { values: {}, types: {} } if none do.
  */
 function toyEditableFields(svgEl, toyType) {
@@ -1676,8 +1676,8 @@ export function previewEdit(ghostEl, editData) {
   }
   // A toy-defined applyEdit (see toyEditableFields) also gets a shot at the
   // ghost — its own clone of the real toy, attribute-per-key isn't enough
-  // to preview e.g. single_poker_card's suit/rank, which repaint several
-  // descendant nodes together.
+  // to preview e.g. note_card's text, which repaints several descendant
+  // nodes together.
   const toyType = ghostEl.getAttribute?.('data-toy-type')
   const ns = getNamespacesForType(toyType)
     .map(nsName => globalThis[nsName])
