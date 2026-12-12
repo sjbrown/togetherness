@@ -4,6 +4,7 @@
    width="120"
    height="170"
    viewBox="-10 -10 120 170"
+   overflow="visible"
    version="1.1"
    id="poker_card_pile"
    class="poker_card_pile tt-mode-rummage"
