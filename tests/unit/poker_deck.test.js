@@ -790,20 +790,9 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
   test('a pile has an empty, hidden name by default', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
-    expect(pile.getAttribute('data-pile-name')).toBe('')
+    expect(pile.getAttribute('data-pile-name')).toBeNull()
     expect(pile.querySelector('.pile_name_label').getAttribute('visibility')).toBe('hidden')
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
-  })
-
-  test('pile_name and show_pile_name init options set the label', async () => {
-    const t = await stackedCards()
-    const pile = findEl(t.layerEl, 'pile1')
-    runInitializers(pile, 'poker_card_pile', { pile_name: '  Discards ', show_pile_name: false })
-    const label = pile.querySelector('.pile_name_label')
-    expect(pile.getAttribute('data-pile-name')).toBe('Discards')
-    expect(pile.querySelector('.tspan_pile_name').textContent).toBe('Discards')
-    expect(label.getAttribute('display')).toBe('none')
-    expect(label.getAttribute('visibility')).toBe(null)
   })
 
   test('the Edit panel offers the name and its toggle, and applies them', async () => {

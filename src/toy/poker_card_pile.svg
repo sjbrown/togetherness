@@ -51,17 +51,8 @@ var poker_card_pile = {
     },
   },
 
-  // initArgs is either the ids of the cards to gather, or an options object
-  // ({ pile_name, show_pile_name }).
-  initialize: function(elem, initArgs) {
-    const options = (initArgs && !Array.isArray(initArgs)) ? initArgs : {}
-    const cardIds = Array.isArray(initArgs) ? initArgs : []
-    if (options.show_pile_name !== undefined) poker_card_pile.set_show_pile_name(elem, !!options.show_pile_name)
-    // A clone arrives with no options and keeps the name it was copied with.
-    if (options.pile_name !== undefined || !elem.getAttribute('data-pile-name')) {
-      poker_card_pile.set_pile_name(elem, options.pile_name ?? '')
-    }
-    if (!cardIds.length) return
+  initialize: function(elem, cardIds) {
+    if (!Array.isArray(cardIds) || !cardIds.length) return
     const containerId = elem.getAttribute('data-id')
     for (const id of cardIds) {
       poker_card_pile._event('toy:reparent', { id, containerId })

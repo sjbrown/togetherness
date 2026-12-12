@@ -1567,11 +1567,8 @@ export const TOY_TYPES = {
     label: 'Card Pile',
     iconUrl: 'toy/poker_card_pile.svg',
     layer:   'toys',
-    defaults: { pile_name: '', show_pile_name: true },
-    options: [
-      { kind: 'string', key: 'pile_name', label: 'Pile name', show: ['add'] },
-      { kind: 'bool', key: 'show_pile_name', label: 'Show pile name', show: ['add'] },
-    ],
+    defaults: {},
+    options: [],
   },
   stack: {
     name:    'stack',
