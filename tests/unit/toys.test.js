@@ -863,7 +863,7 @@ describe('token_glass: value from the Tools panel range slider (real assets)', (
 
 // ─────────────────────────────────────────────────────────────────────────────
 // single_poker_card: Tools panel suit/rank sliders → initialize(elem, options),
-// and Edit panel suit/rank sliders → editableFields()/applyEdit() (real assets)
+// and the Edit panel leaving them fixed (real assets)
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // Like chip/token_glass above, app.js's commitToy forwards every tool
@@ -873,7 +873,7 @@ describe('token_glass: value from the Tools panel range slider (real assets)', (
 // editableFields/applyEdit hooks — layer_toys.js's generic
 // getTtStateSchema/editEl/previewEdit delegate any non-color/name field
 // to whichever namespace declares them.
-describe('single_poker_card: suit/rank from the Tools + Edit panel sliders (real assets)', () => {
+describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (real assets)', () => {
   beforeEach(() => {
     _resetToyScriptState()
     delete globalThis.single_poker_card
@@ -992,7 +992,7 @@ describe('single_poker_card: suit/rank from the Tools + Edit panel sliders (real
     expect(cardEl.getAttribute('data-above')).toBe('')                    // links are not carried over
   })
 
-  test('getTtStateSchema merges in suit/rank as edit-mode range fields, reading the card\'s current values', async () => {
+  test('getTtStateSchema offers no suit/rank fields: a card\'s identity is fixed after initialization', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const cardEl = await placedCard(ydoc, layerEl)
@@ -1000,26 +1000,26 @@ describe('single_poker_card: suit/rank from the Tools + Edit panel sliders (real
 
     const schema = getTtStateSchema(cardEl)
 
-    expect(schema.suit).toBe(2)
-    expect(schema.rank).toBe(7)
-    expect(schema.types.suit).toEqual({ kind: 'number', min: 1, max: 4, step: 1, show: ['edit'] })
-    expect(schema.types.rank).toEqual({ kind: 'number', min: 1, max: 13, step: 1, show: ['edit'] })
+    expect(schema).not.toHaveProperty('suit')
+    expect(schema).not.toHaveProperty('rank')
+    expect(schema.types).not.toHaveProperty('suit')
+    expect(schema.types).not.toHaveProperty('rank')
   })
 
-  test('editEl({ suit, rank }) repaints an already-placed card via applyEdit — the real commit path', async () => {
+  test('editEl({ suit, rank }) does not repaint a placed card', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const cardEl = await placedCard(ydoc, layerEl)
     initializeToy(ydoc, layerEl, cardEl, 'single_poker_card', 'tester', 'test-table', { color: '#fff', suit: 1, rank: 1 })
 
-    editEl(cardEl, { rank: 13 })
+    editEl(cardEl, { suit: 3, rank: 13 })
 
-    expect(cardEl.querySelector('.tspan_rank').textContent).toBe('K')
-    expect(cardEl.dataset.rank).toBe('13') // committed
-    expect(cardEl.dataset.suit).toBe('1')  // untouched — only rank was in editData
+    expect(cardEl.querySelector('.tspan_rank').textContent).toBe('A')
+    expect(cardEl.dataset.rank).toBe('1')
+    expect(cardEl.dataset.suit).toBe('1')
   })
 
-  test('previewEdit({ suit, rank }) repaints a detached ghost clone without touching the real card', async () => {
+  test('previewEdit({ suit, rank }) leaves a ghost clone as it was', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const cardEl = await placedCard(ydoc, layerEl)
@@ -1028,8 +1028,8 @@ describe('single_poker_card: suit/rank from the Tools + Edit panel sliders (real
 
     previewEdit(ghostEl, { suit: 4, rank: 13 })
 
-    expect(ghostEl.querySelector('.tspan_suit').textContent).toBe('♠')
-    expect(cardEl.querySelector('.tspan_suit').textContent).toBe('♥') // real card untouched
+    expect(ghostEl.querySelector('.tspan_suit').textContent).toBe('♥')
+    expect(ghostEl.querySelector('.tspan_rank').textContent).toBe('A')
   })
 })
 
