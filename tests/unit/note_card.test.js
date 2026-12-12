@@ -203,7 +203,7 @@ describe('note_card toy', () => {
 
   test('Flip swaps which face is on top', async () => {
     const { run, card } = await table()
-    const top = () => card().querySelector(':scope > svg > .card_front + .card_back') ? 'back' : 'front'
+    const top = () => card().querySelector(':scope > svg > .tt_rotor > .card_front + .card_back') ? 'back' : 'front'
     expect(top()).toBe('front')
     run('Flip')
     expect(top()).toBe('back')

@@ -965,7 +965,7 @@ describe('single_poker_card: suit/rank from the Tools + Edit panel sliders (real
     test('only the faces move: the positions group stays last', async () => {
       const c = await placed()
       init(c, '.card_back')
-      const kids = [...c.cardEl.querySelector(':scope > svg').children].map(k => k.getAttribute('class') ?? k.tagName)
+      const kids = [...c.cardEl.querySelector(':scope > svg > .tt_rotor').children].map(k => k.getAttribute('class') ?? k.tagName)
       expect(kids.at(-1)).toMatch(/tt_positions/)
     })
 

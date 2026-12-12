@@ -12,7 +12,7 @@
    version="1.1"
    id="single_poker_card"
    class="single_poker_card card tt_able_rotate"
-   >
+   overflow="visible">
   <defs id="defs1">
     <filter class="tt_color_filter"
        id="app-filter-colorize"
@@ -94,7 +94,7 @@ var single_poker_card = {
   // Puts the face matching selector on top: '.card_front' for face up,
   // '.card_back' for face down. Throws if it matches neither face.
   set_top_side: function(cardEl, selector) {
-    const faces = [...cardEl.querySelectorAll(':scope > svg > .card_front, :scope > svg > .card_back')]
+    const faces = [...cardEl.querySelectorAll(':scope > svg > .tt_rotor > .card_front, :scope > svg > .tt_rotor > .card_back')]
     const top = faces.find(face => face.matches(selector))
     if (!top) {
       throw new Error(`[single_poker_card] topSide ${selector} matches neither face`)
@@ -281,6 +281,7 @@ var single_poker_card = {
 }
 
     ]]></script>
+  <g class="tt_rotor">
 
     <g class="card_back">
     <rect
@@ -367,5 +368,6 @@ var single_poker_card = {
     </g>
   <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".card">
     <circle cx="50" cy="50" r="10" fill="#fff" fill-opacity="0.1"></circle>
+  </g>
   </g>
 </svg>
