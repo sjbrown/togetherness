@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
-  getMenuActions, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
+  getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { getOps } from '../../src/op_dag.js'
@@ -221,7 +221,7 @@ describe('note_card toy', () => {
     expect(lineText(card(), 'front')).toEqual(['New front'])
   })
 
-  test('its radial menu is valid: Flip, Pile, Font with five fonts, Size with − and +', async () => {
+  test('its radial menu is valid: Flip, Font with five fonts, Size with −− − + ++', async () => {
     const { card } = await table()
     const items = Object.entries(globalThis.note_card.menu).map(([key, m]) => ({
       namespace: 'note_card', key, label: key, enabled: m.applicable(card()),
@@ -229,17 +229,27 @@ describe('note_card toy', () => {
     }))
     const { spokes, error } = buildSpokes(items)
     expect(error).toBeUndefined()
-    expect(spokes.map(s => s.key)).toEqual(['Flip', 'Pile', 'Font', 'Size'])
+    expect(spokes.map(s => s.key)).toEqual(['Flip', 'Font', 'Size'])
     const font = paramSpec(items[2].radial).param
     expect(font.values).toHaveLength(5)
     expect(font.default).toBe('Atkinson Hyperlegible')
     expect(font.labelFor('Literata').textContent).toBe('0Az')
     const sizeSpec = paramSpec(items[3].radial).param
-    expect(sizeSpec).toMatchObject({ values: [-1, 1], labels: ['−', '+'], default: null })
+    expect(sizeSpec).toMatchObject({ values: [-6, -2, 2, 6], labels: ['--', '−', '+', '++'], default: null })
   })
 
   test('the toolbar offers it with front and back text', () => {
     expect(TOY_TYPES.note_card.options.map(o => o.key)).toEqual(['fill', 'front_text', 'back_text'])
+  })
+
+  test('the pill omits Font and Size; the radial menu keeps them', async () => {
+    const { layerEl } = await table()
+    const el = findEl(layerEl, 'n1')
+    const pill = getMenuActions(el, { forPill: true }).map(a => a.key)
+    expect(pill).toContain('Flip')
+    expect(pill).not.toContain('Font')
+    expect(pill).not.toContain('Size')
+    expect(getRadialItems(el).map(a => a.key)).toEqual(expect.arrayContaining(['Font', 'Size']))
   })
 
   test('menu actions are listed', async () => {

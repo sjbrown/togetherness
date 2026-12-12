@@ -192,6 +192,10 @@ menu: {
   dynamic label (e.g. showing the current value).
 - **`radial`** — optional. Gives the action a spoke on the radial menu;
   see below.
+- **`pill`** — optional. Set `false` to keep the action off the
+  selection pill; it still gets its radial spoke if it declares `radial`.
+  Clicks, double-clicks, and other toys calling the action are
+  unaffected.
 
 The first applicable action is your toy's **default action**. The UI
 will give the user affordances to readily fire this action.

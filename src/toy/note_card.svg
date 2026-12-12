@@ -23,8 +23,6 @@
                  1.0 0.0 0.0 0.0  0.0
                  0.0 0.0 0.0 1.0  0.0" />
     </filter>
-    <!-- Turns the ruled lines, already tinted to the card's colour, to the
-         opposite hue. Not a tt_color_filter, so recolouring leaves it be. -->
     <filter
        id="note-card-rule-hue"
        color-interpolation-filters="sRGB">
@@ -53,8 +51,6 @@ var note_card = {
   FONT_BY_TIER: { 1: 9, 2: 11, 3: 12, 4: 14, 5: 16, 6: 18 },
   FONT_MIN: 6,
   FONT_MAX: 36,
-  OFFSET_MIN: -12,
-  OFFSET_MAX: 27,
   // Fitting counts characters at Fira Mono's advance, the widest of the
   // fonts, so every font breaks lines in the same places.
   ADVANCE: 0.6,
@@ -64,12 +60,17 @@ var note_card = {
   TEXT_FILL: '#1a1a1a',
   RULE_STROKE: '#cccccc',
 
-  tier: function(px) {
-    return Math.min(6, Math.max(1, Math.floor(px / 50)))
+  _clamp: function(a, b, c) {
+    return Math.min(c, Math.max(a, b))
   },
 
-  // Greedy word wrap at `limit` characters. A word longer than the limit
-  // keeps a line to itself, and is squeezed.
+  tier: function(px) {
+    const nc = note_card
+    return nc._clamp(1, Math.floor(px / 50), 6)
+  },
+
+  // Greedy word wrap at `limit` characters.
+  // longer than the limit: keep line to itself, and squeezed.
   wrap: function(text, limit) {
     const lines = []
     let line = ''
@@ -91,9 +92,13 @@ var note_card = {
     const nc = note_card
     const wt = nc.tier(width), ht = nc.tier(height)
     const base = nc.FONT_BY_TIER[Math.min(wt, ht)]
-    const font = Math.min(nc.FONT_MAX, Math.max(nc.FONT_MIN, base + offset))
-    const chars = Math.max(3, Math.floor((wt * 50 - 2 * nc.PADDING) / (font * nc.ADVANCE)))
-    const maxLines = Math.max(1, Math.floor((ht * 50 - 2 * nc.PADDING) / (font * nc.LINE_HEIGHT)))
+    const font = nc._clamp(nc.FONT_MIN, base + offset, nc.FONT_MAX)
+    const chars = Math.max(
+      3, Math.floor((wt * 50 - 2 * nc.PADDING) / (font * nc.ADVANCE))
+    )
+    const maxLines = Math.max(
+      1, Math.floor((ht * 50 - 2 * nc.PADDING) / (font * nc.LINE_HEIGHT))
+    )
     const innerWidth = width - 2 * nc.PADDING
     const maxBudget = Math.max(chars, Math.floor(chars * nc.MAX_SQUEEZE))
     let lines = []
@@ -106,7 +111,11 @@ var note_card = {
       if (lines.length > maxLines) {
         lines = lines.slice(0, maxLines)
         const last = lines[maxLines - 1]
-        lines[maxLines - 1] = last.length >= maxBudget ? last.slice(0, maxBudget - 1) + '…' : last + '…'
+        lines[maxLines - 1] = (
+          last.length >= maxBudget
+          ? last.slice(0, maxBudget - 1) + '…'
+          : last + '…'
+        )
       }
     }
     const squeezed = lines.map(line =>
@@ -136,11 +145,13 @@ var note_card = {
     if (el.getAttribute(attr) !== v) el.setAttribute(attr, v)
   },
 
-  // Gives group exactly n children of tag, reusing the ones already there.
+  // Gives exactly n children, reusing the ones already there.
   _children: function(group, n, tag) {
     while (group.children.length > n) group.lastElementChild.remove()
     while (group.children.length < n) {
-      group.appendChild(group.ownerDocument.createElementNS(note_card.SVGNS, tag))
+      group.appendChild(
+        group.ownerDocument.createElementNS(note_card.SVGNS, tag)
+      )
     }
     return [...group.children]
   },
@@ -149,8 +160,6 @@ var note_card = {
     return elem.querySelector(`:scope > svg ${selector}`)
   },
 
-  // Draws both faces' text, and the front's ruled lines, for the card's
-  // current size, font and offset.
   render: function(elem) {
     const nc = note_card
     const { width, height } = nc.size_of(elem)
@@ -160,9 +169,13 @@ var note_card = {
     for (const side of ['front', 'back']) {
       const group = nc._own(elem, `.text_${side}`)
       if (!group) continue
-      const lay = nc.layout(elem.getAttribute(`data-${side}-text`), width, height, offset)
+      const lay = nc.layout(
+        elem.getAttribute(`data-${side}-text`), width, height, offset
+      )
       const lineHeight = lay.font * nc.LINE_HEIGHT
-      const top = Math.max(nc.PADDING, (height - lay.lines.length * lineHeight) / 2)
+      const top = Math.max(
+        nc.PADDING, (height - lay.lines.length * lineHeight) / 2
+      )
       nc._children(group, lay.lines.length, 'text').forEach((t, i) => {
         nc._set(t, 'x', width / 2)
         nc._set(t, 'y', (top + i * lineHeight + lay.font * 0.85).toFixed(1))
@@ -213,7 +226,9 @@ var note_card = {
   },
 
   set_text: function(elem, side, text) {
-    note_card._set(elem, `data-${side}-text`, String(text ?? '').replace(/\s+/g, ' ').trim())
+    note_card._set(
+      elem, `data-${side}-text`, String(text ?? '').replace(/\s+/g, ' ').trim()
+    )
   },
 
   set_font: function(elem, name) {
@@ -225,7 +240,7 @@ var note_card = {
   step_font_size: function(elem, step) {
     if (!step) return
     const nc = note_card
-    const offset = Math.min(nc.OFFSET_MAX, Math.max(nc.OFFSET_MIN, nc.offset_of(elem) + Math.sign(step)))
+    const offset = nc._clamp(-10, nc.offset_of(elem) + parseInt(step), 30)
     nc._set(elem, 'data-font-offset', offset)
     nc.render(elem)
   },
@@ -243,7 +258,6 @@ var note_card = {
   },
 
   flip_card: function(cardEl) {
-    // The back is on top iff it comes after the front.
     if (cardEl.querySelector('.card_front + .card_back')) {
       note_card.flip_card_to_front(cardEl)
     } else {
@@ -251,10 +265,10 @@ var note_card = {
     }
   },
 
-  // Puts the face matching selector on top: '.card_front' for face up,
-  // '.card_back' for face down. Throws if it matches neither face.
   set_top_side: function(cardEl, selector) {
-    const faces = [...cardEl.querySelectorAll(':scope > svg > .card_front, :scope > svg > .card_back')]
+    const faces = [...cardEl.querySelectorAll(
+      ':scope > svg > .card_front, :scope > svg > .card_back'
+    )]
     const top = faces.find(face => face.matches(selector))
     if (!top) {
       throw new Error(`[note_card] topSide ${selector} matches neither face`)
@@ -269,20 +283,26 @@ var note_card = {
   // up, because the template draws the front last.
   initialize: function(elem, options = {}) {
     const nc = note_card
-    if (options.front_text !== undefined) nc.set_text(elem, 'front', options.front_text)
-    if (options.back_text !== undefined)  nc.set_text(elem, 'back', options.back_text)
-    if (options.font !== undefined || !elem.getAttribute('data-font')) {
-      nc._set(elem, 'data-font', nc.FONTS.some(f => f.name === options.font) ? options.font : nc.DEFAULT_FONT)
+    if (options.front_text !== undefined) {
+      nc.set_text(elem, 'front', options.front_text)
     }
-    if (options.font_offset !== undefined) nc._set(elem, 'data-font-offset', parseInt(options.font_offset, 10) || 0)
+    if (options.back_text !== undefined) {
+      nc.set_text(elem, 'back', options.back_text)
+    }
+    if (options.font !== undefined || !elem.getAttribute('data-font')) {
+      nc._set(
+        elem,
+        'data-font',
+        nc.FONTS.some(f => f.name === options.font) ? options.font : nc.DEFAULT_FONT
+      )
+    }
+    if (options.font_offset !== undefined) {
+      nc._set(elem, 'data-font-offset', parseInt(options.font_offset, 10) || 0)
+    }
     if (options.topSide) nc.set_top_side(elem, options.topSide)
     elem.setAttribute('data-below', '')
     elem.setAttribute('data-above', '')
     nc.render(elem)
-  },
-
-  on_resized: function(elem) {
-    note_card.render(elem)
   },
 
   // Walk a data-above/data-below chain starting at elem, collecting the
@@ -355,6 +375,10 @@ var note_card = {
     elem.setAttribute('data-above', '')
   },
 
+  on_resized: function(elem) {
+    note_card.render(elem)
+  },
+
   editableFields: function(elem) {
     return {
       values: {
@@ -369,12 +393,15 @@ var note_card = {
   },
 
   applyEdit: function(elem, editData) {
-    if (editData.front_text !== undefined) note_card.set_text(elem, 'front', editData.front_text)
-    if (editData.back_text !== undefined)  note_card.set_text(elem, 'back', editData.back_text)
+    if (editData.front_text !== undefined) {
+      note_card.set_text(elem, 'front', editData.front_text)
+    }
+    if (editData.back_text !== undefined) {
+      note_card.set_text(elem, 'back', editData.back_text)
+    }
     note_card.render(elem)
   },
 
-  // A font's segment on the Font spoke: '0Az' set in that font.
   font_label: function(name) {
     const t = document.createElementNS(note_card.SVGNS, 'text')
     t.setAttribute('font-family', `'${name}'`)
@@ -399,9 +426,9 @@ var note_card = {
       handler: function(evt) {
         note_card.pile(this)
       },
-      radial: true,
     },
     'Font': {
+      pill: false,
       eventName: 'note_card_font',
       applicable: (node) => true,
       handler: function(evt, { font } = {}) {
@@ -417,13 +444,20 @@ var note_card = {
       }),
     },
     'Size': {
+      pill: false,
       eventName: 'note_card_size',
       applicable: (node) => true,
       handler: function(evt, { step } = {}) {
         note_card.step_font_size(this, step)
       },
       radial: {
-        'Text size': { param: 'step', type: 'enum', values: [-1, 1], labels: ['−', '+'], default: null },
+        'Text size': {
+          param: 'step',
+          type: 'enum',
+          values: [-6, -2, 2, 6],
+          labels: ['--', '−', '+', '++'],
+          default: null 
+        },
       },
     },
   },

@@ -1201,7 +1201,7 @@ const App = {
     if (!id) return [];
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl || moduleForElement(svgEl) !== 'toys') return [];
-    return Toys.getMenuActions(svgEl);
+    return Toys.getMenuActions(svgEl, { forPill: true });
   },
 
   /**
