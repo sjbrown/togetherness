@@ -787,19 +787,33 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
   }
   const cardsOf = (pile) => [...pile.querySelectorAll('.tt_contents > .toy')]
 
-  test('a pile has an empty, hidden name by default', async () => {
+  test('a pile has no color picker, and its name label is white and off by default', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
-    expect(pile.getAttribute('data-pile-name')).toBeNull()
-    expect(pile.querySelector('.pile_name_label').getAttribute('visibility')).toBe('hidden')
+    const schema = getTtStateSchema(pile)
+    expect(schema.types.color).toBeUndefined()
+    expect(schema.types.pile_name.kind).toBe('string')
+    expect(schema.show_pile_name).toBe(false)
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
+  })
+
+  test('toggling show_pile_name shows the label, whether or not it has a name', async () => {
+    const t = await stackedCards()
+    const pile = fillPile(t)
+    const label = pile.querySelector('.pile_name_label')
+    editEl(pile, { show_pile_name: true })
+    expect(label.getAttribute('display')).toBeNull()
+    editEl(pile, { pile_name: 'Draw' })
+    expect(pile.querySelector('.tspan_pile_name').textContent).toBe('Draw')
+    editEl(pile, { show_pile_name: false })
+    expect(label.getAttribute('display')).toBe('none')
   })
 
   test('the Edit panel offers the name and its toggle, and applies them', async () => {
     const t = await stackedCards()
     const pile = findEl(t.layerEl, 'pile1')
     const { values, types } = globalThis.poker_card_pile.editableFields(pile)
-    expect(values).toEqual({ show_pile_name: true, pile_name: '' })
+    expect(values).toEqual({ show_pile_name: false, pile_name: '' })
     expect(types.pile_name.kind).toBe('string')
     expect(types.show_pile_name.kind).toBe('bool')
     globalThis.poker_card_pile.applyEdit(pile, { pile_name: 'Draw', show_pile_name: false })

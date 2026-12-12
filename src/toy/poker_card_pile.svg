@@ -8,19 +8,6 @@
    id="poker_card_pile"
    class="poker_card_pile tt-mode-rummage"
    >
-  <defs id="defs_poker_card_pile">
-    <filter class="tt_color_filter"
-       id="app-filter-colorize"
-       color-interpolation-filters="sRGB">
-      <feColorMatrix
-         id="recolorize-filter-matrix"
-         type="matrix"
-         values="1.0 0.0 0.0 0.0  0.0
-                 1.0 0.0 0.0 0.0  0.0
-                 1.0 0.0 0.0 0.0  0.0
-                 0.0 0.0 0.0 1.0  0.0" />
-    </filter>
-  </defs>
   <script
      type="text/javascript"
      src="js/container.js"
@@ -75,18 +62,12 @@ var poker_card_pile = {
     else      label.setAttribute('display', 'none')
   },
 
-  // data-pile-name is the name; the label displays it, and is hidden while
-  // the name is empty.
+  // data-pile-name is the name; the label displays it when shown.
   set_pile_name: function(elem, pileName) {
     const name = String(pileName ?? '').trim()
     if (elem.getAttribute('data-pile-name') !== name) elem.setAttribute('data-pile-name', name)
     const tspan = elem.querySelector('.tspan_pile_name')
     if (tspan && tspan.textContent !== name) tspan.textContent = name
-    const label = elem.querySelector('.pile_name_label')
-    if (label) {
-      if (name) label.removeAttribute('visibility')
-      else      label.setAttribute('visibility', 'hidden')
-    }
     // Squeezes the text into the pill only when it would overflow.
     const text = elem.querySelector('.text_pile_name_label')
     if (!text) return
@@ -235,7 +216,7 @@ var poker_card_pile = {
 
   <rect class="tt_hit_plate" x="-10" y="-10" width="120" height="170" fill="transparent" />
   <g class="tt_contents" data-tt-matches=".card"></g>
-  <g class="pile_name_label" visibility="hidden">
+  <g class="pile_name_label" display="none">
     <rect class="rect_pile_name_label" x="1" y="138" width="70" height="16" rx="8" ry="8"
           fill="#ffffff" stroke="#000" stroke-width="0.5" />
     <text class="text_pile_name_label" x="6" y="149"
