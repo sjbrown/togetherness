@@ -428,7 +428,7 @@ var note_card = {
       },
     },
     'Font': {
-      uiSelector: ':not(.pill-menu)',
+      pill: false,
       eventName: 'note_card_font',
       applicable: (node) => true,
       handler: function(evt, { font } = {}) {
@@ -444,7 +444,7 @@ var note_card = {
       }),
     },
     'Size': {
-      uiSelector: ':not(.pill-menu)',
+      pill: false,
       eventName: 'note_card_size',
       applicable: (node) => true,
       handler: function(evt, { step } = {}) {
