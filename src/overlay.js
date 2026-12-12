@@ -72,7 +72,7 @@
  */
 
 import * as SelectionShared from './selection_shared.js';
-import { colorMatrixValues, toolInitArgs } from './layer_toys.js';
+import { colorMatrixValues, toolInitArgs, syncRotation as syncToyRotation } from './layer_toys.js';
 import { previewResize as previewBounPosResize } from './layer_boun_pos.js';
 import {
   previewResize     as previewDrawingResize,
@@ -514,6 +514,8 @@ export function updateResizeGhost(elId, x, y, width, height) {
       el.setAttribute('width', width);
       el.setAttribute('height', height);
     }
+    // The rotor turns about the viewBox centre, which the new size moves.
+    syncToyRotation(entry.ghostEl);
   } else if (entry.ghostEl.getAttribute?.('data-module') === 'drawing') {
     // Drawing-layer shapes have no embedded <svg> to resize — the ghost
     // clone IS the shape. layer_drawing.js owns which attributes that means,
@@ -558,12 +560,17 @@ function _sizeGhostRing(entry, x, y, width, height) {
 export function updateRotateGhost(elId, deg, geo) {
   const entry = _resizeGhosts.get(elId);
   if (!entry || !geo) return;
-  // An explicit geom, not a shape-keyed getGeom default, keeps this
-  // tagName-agnostic — a rotated <rect> ghost or a toy's <g> ghost alike.
   entry.ghostEl.setAttribute('data-rotate', String(normalizeAngle(deg)));
-  const transform = rotationTransform(elementRotation(entry.ghostEl, geo));
-  if (transform) entry.ghostEl.setAttribute('transform', transform);
-  else           entry.ghostEl.removeAttribute('transform');
+  if (entry.ghostEl.getAttribute('data-module') === 'toys') {
+    // A toy turns its .tt_rotor, not its outer <g>.
+    syncToyRotation(entry.ghostEl);
+  } else {
+    // An explicit geom, not a shape-keyed getGeom default, keeps this
+    // tagName-agnostic across drawing shapes.
+    const transform = rotationTransform(elementRotation(entry.ghostEl, geo));
+    if (transform) entry.ghostEl.setAttribute('transform', transform);
+    else           entry.ghostEl.removeAttribute('transform');
+  }
   _sizeGhostRing(entry, geo.x, geo.y, geo.width, geo.height);
 }
 

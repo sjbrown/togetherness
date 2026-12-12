@@ -51,13 +51,16 @@ vi.mock('../../src/canvas.js', () => ({
 
 // A stand-in for chip.svg — real toyType 'chip' (so TOY_TYPES['chip']
 // exists and addToy's fetch resolves), pared down to the one thing this
-// test cares about: tt_able_rotate on the root <svg>. 100x100 so the
+// test cares about: tt_able_rotate on the root <svg>, and the .tt_rotor
+// the rotation is drawn on. 100x100 so the
 // centre and corner math below stays readable. The fetch mock below serves
 // this content for whatever toyType is requested.
 const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" class="chip tt_able_rotate" id="chip">
-  <g id="layer1" class="colorable">
-    <circle id="chip_face" r="48" cx="50" cy="50"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" overflow="visible" class="chip tt_able_rotate" id="chip">
+  <g class="tt_rotor">
+    <g id="layer1" class="colorable">
+      <circle id="chip_face" r="48" cx="50" cy="50"/>
+    </g>
   </g>
 </svg>`
 
@@ -136,6 +139,7 @@ async function inRotateMode() {
 }
 
 const toyG = (svgEl, id) => svgEl.querySelector(`[data-id="${id}"]`)
+const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
 describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', () => {
   test('a fresh selection is in neither resize nor rotate mode', async () => {
@@ -194,13 +198,14 @@ describe('dragging a toy’s rotate handle', () => {
     expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('0')
   })
 
-  test('the rendered toy carries the derived transform about its own centre', async () => {
+  test('the rendered toy turns its .tt_rotor about its own centre, in its own viewBox units', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
     App.startRotate(id, 2)
     App.commitRotate(id, 2, 50, 150)   // 90°, per the ground-truth case above
 
-    expect(toyG(svgEl, id).getAttribute('transform')).toBe('rotate(90 100 100)')
+    expect(rotorOf(toyG(svgEl, id)).getAttribute('transform')).toBe('rotate(90 50 50)')
+    expect(toyG(svgEl, id).hasAttribute('transform')).toBe(false)
   })
 
   test('cancelling mid-drag leaves the doc untouched', async () => {
@@ -221,7 +226,7 @@ describe('dragging a toy’s rotate handle', () => {
     expect(App.getRotateModeId()).toBe(id)
   })
 
-  test('rotation survives a subsequent move, re-pivoting on the new centre — the pivot never changes, but it does follow', async () => {
+  test('rotation survives a subsequent move, still about the toy\'s own centre', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
     App.startRotate(id, 2)
@@ -231,7 +236,7 @@ describe('dragging a toy’s rotate handle', () => {
     App.commitMove(id, 300, 300)
 
     expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('90')
-    expect(toyG(svgEl, id).getAttribute('transform')).toBe('rotate(90 300 300)')
+    expect(rotorOf(toyG(svgEl, id)).getAttribute('transform')).toBe('rotate(90 50 50)')
   })
 
   test('the ghost mid-drag already shows the turned toy, not stuck at rotate(deg 0 0)', async () => {
@@ -247,7 +252,8 @@ describe('dragging a toy’s rotate handle', () => {
 
     const ghost = svgEl.querySelector('#selection_local [opacity="0.85"][data-rotate]')
     expect(ghost).not.toBeNull()
-    expect(ghost.getAttribute('transform')).toBe('rotate(90 100 100)')
+    expect(rotorOf(ghost).getAttribute('transform')).toBe('rotate(90 50 50)')
+    expect(ghost.hasAttribute('transform')).toBe(false)
     App.cancelRotate()
   })
 })

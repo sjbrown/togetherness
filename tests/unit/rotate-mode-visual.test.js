@@ -23,6 +23,7 @@ import {
   endDragPlaceholder,
   startResizeGhost,
   updateRotateGhost,
+  updateResizeGhost,
   endResizeGhost,
   init as overlayInit,
 } from '../../src/overlay.js'
@@ -512,16 +513,16 @@ describe('updateRotateGhost', () => {
     endResizeGhost('shape1')
   })
 
-  test('a toy-shaped <g> ghost ALSO rotates about the explicit geom’s centre — the bug this generalization fixes', () => {
-    // Before the fix, this delegated to layer_drawing.js's previewRotate, which
-    // falls back to layer_drawing.js's own shape-keyed getGeom() when no geom is
-    // given — undefined for a <g>, collapsing the pivot to (0, 0) instead
-    // of the toy's actual centre.
+  test('a toy ghost turns its .tt_rotor about the centre of its own viewBox, not its outer <g>', () => {
     const g = document.createElementNS(SVGNS, 'g')
     g.setAttribute('data-id', 'toy1')
     g.setAttribute('data-module', 'toys')
     const svg = document.createElementNS(SVGNS, 'svg')
     Object.entries(GEO).forEach(([k, v]) => svg.setAttribute(k, v))
+    svg.setAttribute('viewBox', `0 0 ${GEO.width} ${GEO.height}`)
+    const rotor = document.createElementNS(SVGNS, 'g')
+    rotor.setAttribute('class', 'tt_rotor')
+    svg.appendChild(rotor)
     g.appendChild(svg)
     bootWithLiveEl(g)
 
@@ -531,7 +532,31 @@ describe('updateRotateGhost', () => {
     const ghost = liveGhost()
     expect(ghost.tagName).toBe('g')
     expect(ghost.getAttribute('data-rotate')).toBe('90')
-    expect(ghost.getAttribute('transform')).toBe('rotate(90 200 150)')   // NOT rotate(90 0 0)
+    expect(ghost.hasAttribute('transform')).toBe(false)
+    expect(ghost.querySelector(':scope > svg > .tt_rotor').getAttribute('transform')).toBe('rotate(90 100 50)')
+    expect(rotor.hasAttribute('transform')).toBe(false)   // the live toy waits for the commit
+    endResizeGhost('toy1')
+  })
+
+  test('a rotated toy\'s resize ghost re-pivots its .tt_rotor on the size being previewed', () => {
+    const g = document.createElementNS(SVGNS, 'g')
+    g.setAttribute('data-id', 'toy1')
+    g.setAttribute('data-module', 'toys')
+    g.setAttribute('data-rotate', '90')
+    const svg = document.createElementNS(SVGNS, 'svg')
+    Object.entries(GEO).forEach(([k, v]) => svg.setAttribute(k, v))
+    svg.setAttribute('viewBox', `0 0 ${GEO.width} ${GEO.height}`)
+    const rotor = document.createElementNS(SVGNS, 'g')
+    rotor.setAttribute('class', 'tt_rotor')
+    rotor.setAttribute('transform', 'rotate(90 100 50)')
+    svg.appendChild(rotor)
+    g.appendChild(svg)
+    bootWithLiveEl(g)
+
+    startResizeGhost('toy1')
+    updateResizeGhost('toy1', 100, 100, 300, 200)
+
+    expect(liveGhost().querySelector(':scope > svg > .tt_rotor').getAttribute('transform')).toBe('rotate(90 150 100)')
     endResizeGhost('toy1')
   })
 

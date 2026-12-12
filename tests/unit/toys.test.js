@@ -474,30 +474,39 @@ describe('selectModes / nextSelectMode', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Rotation. Only chip/single_poker_card (tt_able_rotate) rotate, always
+// Rotation. Only tt_able_rotate toys rotate, always
 // about their own fixed centre -- no placeable pivot the way a rect's
 // sel-rotate-pivot has, so this is deliberately the simple half of
 // layer_drawing.js's rotation design: a degree count and nothing else.
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('rotation (toys)', () => {
-  // getRotation/syncRotation/resolveRotation/applyRotate all key off the
-  // toy's OUTER <g> (data-id lives there), never the embedded <svg> --
+  // getRotation/syncRotation/resolveRotation/applyRotate all read data-rotate
+  // off the toy's OUTER <g> (data-id lives there), never the embedded <svg>;
+  // the transform itself is drawn on the <svg>'s .tt_rotor --
   // mirrors layer_drawing.js's rule that a shape's geometry (here: the embedded
   // svg's x/y/width/height) never reflects its own rotation.
-  function makeRotatableToyDom({ x = 50, y = 50, width = 100, height = 100, rotate } = {}) {
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+  function makeRotatableToyDom({ x = 50, y = 50, width = 100, height = 100, rotate, rotor = true } = {}) {
+    const NS = 'http://www.w3.org/2000/svg'
+    const g = document.createElementNS(NS, 'g')
     g.setAttribute('data-id', 't1')
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    const svg = document.createElementNS(NS, 'svg')
     svg.setAttribute('class', 'chip tt_able_rotate')
     svg.setAttribute('x', String(x))
     svg.setAttribute('y', String(y))
     svg.setAttribute('width', String(width))
     svg.setAttribute('height', String(height))
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+    if (rotor) {
+      const r = document.createElementNS(NS, 'g')
+      r.setAttribute('class', 'tt_rotor')
+      svg.appendChild(r)
+    }
     g.appendChild(svg)
     if (rotate != null) g.setAttribute('data-rotate', String(rotate))
     return g
   }
+  const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
   test('chips/cards turn in 45° steps, not layer_drawing.js\'s 15°', () => {
     expect(ROTATE_SNAP_DEG).toBe(45)
@@ -523,59 +532,80 @@ describe('rotation (toys)', () => {
     expect(resolveRotation(g)).toEqual({ deg: 30, cx: 0, cy: 0 })
   })
 
-  test('resolveRotation is null for an unrotated toy, { deg, cx, cy } otherwise', () => {
+  test('resolveRotation is null for an unrotated toy, { deg, cx, cy } in canvas space otherwise', () => {
     expect(resolveRotation(makeRotatableToyDom())).toBeNull()
     expect(resolveRotation(makeRotatableToyDom({ rotate: 30 }))).toEqual({ deg: 30, cx: 100, cy: 100 })
   })
 
-  test('syncRotation derives a transform about the toy\'s own centre', () => {
+  test('syncRotation turns the .tt_rotor about the centre of the toy\'s own viewBox, not the outer <g>', () => {
     const g = makeRotatableToyDom({ rotate: 30 })
     syncRotation(g)
-    expect(g.getAttribute('transform')).toBe('rotate(30 100 100)')
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(30 50 50)')
+    expect(g.hasAttribute('transform')).toBe(false)
+  })
+
+  test('the pivot is in viewBox units, whatever the viewBox origin and the drawn size', () => {
+    const g = makeRotatableToyDom({ width: 200, height: 100, rotate: 90 })
+    g.querySelector('svg').setAttribute('viewBox', '10 20 100 50')
+    syncRotation(g)
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(90 60 45)')
+  })
+
+  test('without a viewBox the pivot is the centre of width x height', () => {
+    const g = makeRotatableToyDom({ width: 80, height: 60, rotate: 90 })
+    g.querySelector('svg').removeAttribute('viewBox')
+    syncRotation(g)
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(90 40 30)')
   })
 
   test('a rotation of 0 carries no transform at all', () => {
     const g = makeRotatableToyDom({ rotate: 0 })
     syncRotation(g)
-    expect(g.getAttribute('transform')).toBeNull()
+    expect(rotorOf(g).getAttribute('transform')).toBeNull()
   })
 
   test('a toy with no data-rotate at all -- true of almost every toy -- is left completely alone', () => {
-    const g = makeRotatableToyDom()               // no `rotate` option -> no data-rotate attr
-    g.setAttribute('transform', 'translate(5 5)')  // stands in for anything already there
+    const g = makeRotatableToyDom()                         // no `rotate` option -> no data-rotate attr
+    rotorOf(g).setAttribute('transform', 'translate(5 5)')  // stands in for anything already there
     syncRotation(g)
-    expect(g.getAttribute('transform')).toBe('translate(5 5)')
+    expect(rotorOf(g).getAttribute('transform')).toBe('translate(5 5)')
+  })
+
+  test('a toy without a .tt_rotor is left alone, even with a data-rotate', () => {
+    const g = makeRotatableToyDom({ rotate: 90, rotor: false })
+    syncRotation(g)
+    expect(g.hasAttribute('transform')).toBe(false)
+    expect(g.querySelector('[transform]')).toBeNull()
   })
 
   test('applyRotate writes a normalized degree count and derives the transform in one call', () => {
     const g = makeRotatableToyDom()
     applyRotate(g, -30)
     expect(g.getAttribute('data-rotate')).toBe('330')
-    expect(g.getAttribute('transform')).toBe('rotate(330 100 100)')
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(330 50 50)')
   })
 
-  test('applyMove re-pivots a rotated toy on its NEW centre', () => {
+  test('applyMove leaves a rotated toy\'s transform as it was: it doesn\'t depend on position', () => {
     const g = makeRotatableToyDom({ rotate: 90 })
     syncRotation(g)
-    expect(g.getAttribute('transform')).toBe('rotate(90 100 100)')
-
-    applyMove(g, 300, 300)   // move centres the toy at (300, 300)
-    expect(g.getAttribute('transform')).toBe('rotate(90 300 300)')
-    expect(g.getAttribute('data-rotate')).toBe('90')   // the angle itself is untouched by a move
+    applyMove(g, 300, 300)
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(90 50 50)')
+    expect(g.getAttribute('data-rotate')).toBe('90')
   })
 
-  test('applyResize re-pivots a rotated toy on its new size (future-proofing -- no toy today has both capabilities)', () => {
+  test('applyResize re-pivots a rotated toy on its new size', () => {
     const g = makeRotatableToyDom({ x: 0, y: 0, width: 100, height: 100, rotate: 45 })
     syncRotation(g)
-    expect(g.getAttribute('transform')).toBe('rotate(45 50 50)')
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(45 50 50)')
 
     applyResize(g, 0, 0, 200, 200)
-    expect(g.getAttribute('transform')).toBe('rotate(45 100 100)')
+    expect(rotorOf(g).getAttribute('transform')).toBe('rotate(45 100 100)')
   })
 
   test('applyMove on a NEVER-rotated toy never touches transform at all -- near-zero overhead for the common case', () => {
     const g = makeRotatableToyDom()   // no data-rotate
     applyMove(g, 200, 200)
+    expect(g.querySelector('[transform]')).toBeNull()
     expect(g.hasAttribute('transform')).toBe(false)
   })
 })
