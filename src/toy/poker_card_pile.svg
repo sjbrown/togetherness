@@ -51,8 +51,17 @@ var poker_card_pile = {
     },
   },
 
-  initialize: function(elem, cardIds) {
-    if (!Array.isArray(cardIds) || !cardIds.length) return
+  // initArgs is either the ids of the cards to gather, or an options object
+  // ({ pile_name, show_pile_name }).
+  initialize: function(elem, initArgs) {
+    const options = (initArgs && !Array.isArray(initArgs)) ? initArgs : {}
+    const cardIds = Array.isArray(initArgs) ? initArgs : []
+    if (options.show_pile_name !== undefined) poker_card_pile.set_show_pile_name(elem, !!options.show_pile_name)
+    // A clone arrives with no options and keeps the name it was copied with.
+    if (options.pile_name !== undefined || !elem.getAttribute('data-pile-name')) {
+      poker_card_pile.set_pile_name(elem, options.pile_name ?? '')
+    }
+    if (!cardIds.length) return
     const containerId = elem.getAttribute('data-id')
     for (const id of cardIds) {
       poker_card_pile._event('toy:reparent', { id, containerId })
@@ -62,6 +71,59 @@ var poker_card_pile = {
       card?.setAttribute('data-above', '')
       card?.setAttribute('data-below', '')
     }
+  },
+
+  show_pile_name: function(elem) {
+    return elem.querySelector('.pile_name_label')?.getAttribute('display') !== 'none'
+  },
+
+  set_show_pile_name: function(elem, show) {
+    const label = elem.querySelector('.pile_name_label')
+    if (!label) return
+    if (show) label.removeAttribute('display')
+    else      label.setAttribute('display', 'none')
+  },
+
+  // data-pile-name is the name; the label displays it, and is hidden while
+  // the name is empty.
+  set_pile_name: function(elem, pileName) {
+    const name = String(pileName ?? '').trim()
+    if (elem.getAttribute('data-pile-name') !== name) elem.setAttribute('data-pile-name', name)
+    const tspan = elem.querySelector('.tspan_pile_name')
+    if (tspan && tspan.textContent !== name) tspan.textContent = name
+    const label = elem.querySelector('.pile_name_label')
+    if (label) {
+      if (name) label.removeAttribute('visibility')
+      else      label.setAttribute('visibility', 'hidden')
+    }
+    // Squeezes the text into the pill only when it would overflow.
+    const text = elem.querySelector('.text_pile_name_label')
+    if (!text) return
+    if ([...name].length * 5 > 60) {
+      text.setAttribute('textLength', '60')
+      text.setAttribute('lengthAdjust', 'spacingAndGlyphs')
+    } else {
+      text.removeAttribute('textLength')
+      text.removeAttribute('lengthAdjust')
+    }
+  },
+
+  editableFields: function(elem) {
+    return {
+      values: {
+        show_pile_name: poker_card_pile.show_pile_name(elem),
+        pile_name: elem.getAttribute('data-pile-name') ?? '',
+      },
+      types: {
+        show_pile_name: { kind: 'bool', show: ['edit'] },
+        pile_name: { kind: 'string', label: 'pile name', show: ['edit'] },
+      },
+    }
+  },
+
+  applyEdit: function(elem, editData) {
+    if (editData.show_pile_name !== undefined) poker_card_pile.set_show_pile_name(elem, !!editData.show_pile_name)
+    if (editData.pile_name !== undefined) poker_card_pile.set_pile_name(elem, editData.pile_name)
   },
 
   // The pile's tt_positions circles, in data-pos-index order, as the
@@ -182,6 +244,13 @@ var poker_card_pile = {
 
   <rect class="tt_hit_plate" x="-10" y="-10" width="120" height="170" fill="transparent" />
   <g class="tt_contents" data-tt-matches=".card"></g>
+  <g class="pile_name_label" visibility="hidden">
+    <rect class="rect_pile_name_label" x="1" y="138" width="70" height="16" rx="8" ry="8"
+          fill="#ffffff" stroke="#000" stroke-width="0.5" />
+    <text class="text_pile_name_label" x="6" y="149"
+          style="font-size:8px;font-family:monospace;text-anchor:start;fill:#000000"
+          ><tspan class="tspan_pile_name"></tspan></text>
+  </g>
   <g class="pile_summary">
     <circle cx="96" cy="146" r="11" fill="#fff" fill-opacity="0.85" stroke="#000" stroke-width="0.5" />
     <text x="96" y="151" text-anchor="middle" font-size="14" font-family="sans-serif"
