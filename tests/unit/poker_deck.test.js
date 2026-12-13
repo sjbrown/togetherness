@@ -792,14 +792,18 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     const pile = fillPile(t)
     const schema = getTtStateSchema(pile)
     expect(schema.types.color).toBeUndefined()
-    expect(schema.types.pile_name.kind).toBe('string')
+    expect(schema.types.name.kind).toBe('string')
     expect(schema.show_pile_name).toBe(false)
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
   })
 
-  test('the deck and pile name <text> elements carry the tt_toy_name class', async () => {
+  test('the pile name is its label tspan, the pile\'s own tt_name', async () => {
     const t = await stackedCards()
-    expect(fillPile(t).querySelector('.pile_name_label text').classList.contains('tt_toy_name')).toBe(true)
+    expect(fillPile(t).querySelector('.pile_name_label tspan').classList.contains('pile1__tt_name')).toBe(true)
+  })
+
+  test('the deck name <text> element carries the tt_toy_name class', async () => {
+    const t = await stackedCards()
     expect(findEl(t.layerEl, 'deck1').querySelector('.deck_name_label text').classList.contains('tt_toy_name')).toBe(true)
   })
 
@@ -809,21 +813,32 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     const label = pile.querySelector('.pile_name_label')
     editEl(pile, { show_pile_name: true })
     expect(label.getAttribute('display')).toBeNull()
-    editEl(pile, { pile_name: 'Draw' })
+    editEl(pile, { name: 'Draw' })
     expect(pile.querySelector('.tspan_pile_name').textContent).toBe('Draw')
     editEl(pile, { show_pile_name: false })
     expect(label.getAttribute('display')).toBe('none')
   })
 
-  test('the Edit panel offers the name and its toggle, and applies them', async () => {
+  test('the Edit panel offers the name and its toggle, and applies them, trimmed', async () => {
     const t = await stackedCards()
     const pile = findEl(t.layerEl, 'pile1')
-    const { values, types } = globalThis.poker_card_pile.editableFields(pile)
-    expect(values).toEqual({ show_pile_name: false, pile_name: '' })
-    expect(types.pile_name.kind).toBe('string')
+    const { name, show_pile_name, types } = getTtStateSchema(pile)
+    expect({ name, show_pile_name }).toEqual({ name: '', show_pile_name: false })
+    expect(types.name.kind).toBe('string')
     expect(types.show_pile_name.kind).toBe('bool')
-    globalThis.poker_card_pile.applyEdit(pile, { pile_name: 'Draw', show_pile_name: false })
-    expect(globalThis.poker_card_pile.editableFields(pile).values).toEqual({ show_pile_name: false, pile_name: 'Draw' })
+    editEl(pile, { name: '  Draw ', show_pile_name: false })
+    expect(getTtStateSchema(pile)).toMatchObject({ name: 'Draw', show_pile_name: false })
+    expect(pile.hasAttribute('data-pile-name')).toBe(false)
+  })
+
+  test('a long pile name is squeezed to fit the pill; a short one is left alone', async () => {
+    const t = await stackedCards()
+    const pile = findEl(t.layerEl, 'pile1')
+    const text = pile.querySelector('.text_pile_name_label')
+    editEl(pile, { name: 'the discards from last night' })
+    expect(text.getAttribute('textLength')).toBe('60')
+    editEl(pile, { name: 'Draw' })
+    expect(text.hasAttribute('textLength')).toBe(false)
   })
 
   test('the pile has six indexed positions laid out as a hexagon', async () => {

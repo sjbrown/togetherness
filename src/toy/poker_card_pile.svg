@@ -63,13 +63,12 @@ var poker_card_pile = {
     else      label.setAttribute('display', 'none')
   },
 
-  // data-pile-name is the name; the label displays it when shown.
+  // The label's tspan is the name; trims what the Edit panel wrote there and
+  // squeezes it into the pill only when it would overflow.
   set_pile_name: function(elem, pileName) {
     const name = String(pileName ?? '').trim()
-    if (elem.getAttribute('data-pile-name') !== name) elem.setAttribute('data-pile-name', name)
     const tspan = elem.querySelector('.tspan_pile_name')
     if (tspan && tspan.textContent !== name) tspan.textContent = name
-    // Squeezes the text into the pill only when it would overflow.
     const text = elem.querySelector('.text_pile_name_label')
     if (!text) return
     if ([...name].length * 5 > 60) {
@@ -83,20 +82,14 @@ var poker_card_pile = {
 
   editableFields: function(elem) {
     return {
-      values: {
-        show_pile_name: poker_card_pile.show_pile_name(elem),
-        pile_name: elem.getAttribute('data-pile-name') ?? '',
-      },
-      types: {
-        show_pile_name: { kind: 'bool', show: ['edit'] },
-        pile_name: { kind: 'string', label: 'pile name', show: ['edit'] },
-      },
+      values: { show_pile_name: poker_card_pile.show_pile_name(elem) },
+      types: { show_pile_name: { kind: 'bool', show: ['edit'] } },
     }
   },
 
   applyEdit: function(elem, editData) {
     if (editData.show_pile_name !== undefined) poker_card_pile.set_show_pile_name(elem, !!editData.show_pile_name)
-    if (editData.pile_name !== undefined) poker_card_pile.set_pile_name(elem, editData.pile_name)
+    if (editData.name !== undefined) poker_card_pile.set_pile_name(elem, editData.name)
   },
 
   // The pile's tt_positions circles, in data-pos-index order, as the
@@ -220,9 +213,9 @@ var poker_card_pile = {
   <g class="pile_name_label" display="none">
     <rect class="rect_pile_name_label" x="1" y="138" width="70" height="16" rx="8" ry="8"
           fill="#ffffff" stroke="#000" stroke-width="0.5" />
-    <text class="text_pile_name_label tt_toy_name" x="6" y="149"
+    <text class="text_pile_name_label" x="6" y="149"
           style="font-size:8px;font-family:monospace;text-anchor:start;fill:#000000"
-          ><tspan class="tspan_pile_name"></tspan></text>
+          ><tspan class="tspan_pile_name tt_name"></tspan></text>
   </g>
   <g class="pile_summary">
     <circle cx="96" cy="146" r="11" fill="#fff" fill-opacity="0.85" stroke="#000" stroke-width="0.5" />
