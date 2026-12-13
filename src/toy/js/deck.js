@@ -301,49 +301,6 @@ var deck = {
     deck.arrange_all(elem)
   },
 
-  // The card side, for a card toy that loads deck.js beside its own script.
-
-  // Every deck on the table named for this card's data-home-deck that takes
-  // its type of card. Each kind of deck marks its root <svg> with card_deck.
-  home_decks: function(card) {
-    const deckName = card.getAttribute('data-home-deck')
-    if (!deckName) return []
-    const svgs = card.closest('#toys-layer')?.querySelectorAll('.toy > svg.card_deck') ?? []
-    return [...svgs].map(svg => svg.parentNode).filter(d => {
-      if (d.querySelector(`.${d.getAttribute('data-id')}__tt_name`)?.textContent !== deckName) return false
-      const matches = d.querySelector(':scope > svg > .tt_contents')?.getAttribute('data-tt-matches')
-      try { return !matches || card.matches(matches) || !!card.querySelector(`:scope > svg`)?.matches(matches) }
-      catch { return false }
-    })
-  },
-
-  // Offered to any card with a home deck name, whether or not exactly one
-  // such deck is on the table, so return_card can say why it can't.
-  return_applicable: function(card) {
-    return !!card.getAttribute('data-home-deck')
-  },
-
-  // The card moves into its home deck's contents as the toy it is. The deck
-  // turns it face down and seats it; nothing else about the card changes.
-  // Distinct from deleting the card, which discards it. With no deck of
-  // that name, or more than one, the card stays put.
-  return_card: function(card) {
-    const decks = deck.home_decks(card)
-    const deckName = card.getAttribute('data-home-deck')
-    if (decks.length > 1) {
-      deck.event('error', { msg: `Multiple "${deckName}" decks, consolidate first` })
-      return
-    }
-    if (!decks.length) {
-      deck.event('error', { msg: `No "${deckName}" deck found` })
-      return
-    }
-    deck.event('toy:reparent', {
-      id: card.getAttribute('data-id'),
-      containerId: decks[0].getAttribute('data-id'),
-    })
-  },
-
   event: function(evName, args) {
     const detail = { ...args, retval: {} };
     document.dispatchEvent(new CustomEvent(evName, { detail }));

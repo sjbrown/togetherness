@@ -18,7 +18,7 @@ const TABLE   = 'test-table'
 const AUTHOR  = 'tester'
 const __dir   = path.dirname(fileURLToPath(import.meta.url))
 const CARD_SVG = fs.readFileSync(path.resolve(__dir, '../../src/toy/note_card.svg'), 'utf8')
-const DECK_JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/deck.js'), 'utf8')
+const CARD_JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/card.js'), 'utf8')
 
 const LONG = 'The innkeeper lies: he sold the caravan’s route to the bandits for forty gold pieces and a mule.'
 
@@ -28,7 +28,7 @@ beforeEach(() => {
   delete globalThis.note_card
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/note_card.svg') return { ok: true, text: async () => CARD_SVG }
-    if (url === 'toy/js/deck.js') return { ok: true, text: async () => DECK_JS }
+    if (url === 'toy/js/card.js') return { ok: true, text: async () => CARD_JS }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })

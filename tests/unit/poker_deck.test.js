@@ -25,6 +25,7 @@ const PILE_SVG = read('poker_card_pile.svg')
 const CREATED_SVG = read('created_deck.svg')
 const CONTAINER_JS = read('js/container.js')
 const DECK_JS = read('js/deck.js')
+const CARD_JS = read('js/card.js')
 const CHIP_SVG = read('chip.svg')
 const NOTE_SVG = read('note_card.svg')
 const BAG_SVG = read('bag.svg')
@@ -63,13 +64,14 @@ function wirePlatform(ydoc, layerEl) {
 beforeEach(() => {
   _clearSvgTextCache()
   _resetToyScriptState()
-  for (const ns of ['poker_deck', 'created_deck', 'note_card', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
+  for (const ns of ['poker_deck', 'created_deck', 'note_card', 'deck', 'card', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/poker_deck.svg')        return { ok: true, text: async () => DECK_SVG }
     if (url === 'toy/single_poker_card.svg') return { ok: true, text: async () => CARD_SVG }
     if (url === 'toy/poker_card_pile.svg')         return { ok: true, text: async () => PILE_SVG }
     if (url === 'toy/js/container.js')       return { ok: true, text: async () => CONTAINER_JS }
     if (url === 'toy/js/deck.js')            return { ok: true, text: async () => DECK_JS }
+    if (url === 'toy/js/card.js')            return { ok: true, text: async () => CARD_JS }
     if (url === 'toy/created_deck.svg')      return { ok: true, text: async () => CREATED_SVG }
     if (url === 'toy/note_card.svg')         return { ok: true, text: async () => NOTE_SVG }
     throw new Error(`unexpected fetch: ${url}`)

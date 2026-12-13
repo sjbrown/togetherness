@@ -28,9 +28,9 @@
   </defs>
   <script
      type="text/javascript"
-     src="js/deck.js"
-     data-namespace="deck"
-     id="script_deck" />
+     src="js/card.js"
+     data-namespace="card"
+     id="script_card" />
   <script
      type="text/javascript"
      data-namespace="single_poker_card"
@@ -74,37 +74,19 @@ var single_poker_card = {
   },
 
   flip_card_to_front: function(cardEl) {
-    back = cardEl.querySelector('.card_back')
-    front = cardEl.querySelector('.card_front')
-    back.parentNode.insertBefore(back, front)
+    card.flip_card_to_front(cardEl)
   },
 
   flip_card_to_back: function(cardEl) {
-    back = cardEl.querySelector('.card_back')
-    front = cardEl.querySelector('.card_front')
-    back.parentNode.insertBefore(front, back)
+    card.flip_card_to_back(cardEl)
   },
 
   flip_card: function(cardEl) {
-    // find the back iff it's after (above) the front
-    back = cardEl.querySelector('.card_front + .card_back')
-    if (back) {
-      single_poker_card.flip_card_to_front(cardEl)
-    } else {
-      single_poker_card.flip_card_to_back(cardEl)
-    }
+    card.flip_card(cardEl)
   },
 
-  // Puts the face matching selector on top: '.card_front' for face up,
-  // '.card_back' for face down. Throws if it matches neither face.
   set_top_side: function(cardEl, selector) {
-    const faces = [...cardEl.querySelectorAll(':scope > svg > .tt_rotor > .card_front, :scope > svg > .tt_rotor > .card_back')]
-    const top = faces.find(face => face.matches(selector))
-    if (!top) {
-      throw new Error(`[single_poker_card] topSide ${selector} matches neither face`)
-    }
-    const other = faces.find(face => face !== top)
-    if (top.previousElementSibling !== other) other.after(top)
+    card.set_top_side(cardEl, selector)
   },
 
   // Placing a card passes its suit and rank, and optionally topSide (see
@@ -126,90 +108,52 @@ var single_poker_card = {
     if (options.deck) elem.setAttribute('data-home-deck', options.deck)
   },
 
-  // Walk a data-above/data-below chain starting at elem, collecting the
-  // card ids found along the way (nearest neighbor first).
   chain: function(elem, attr) {
-    const layer = elem.closest('#toys-layer')
-    const ids = []
-    let nextId = elem.getAttribute(attr)
-    while (nextId && !ids.includes(nextId)) {
-      const nextEl = layer?.querySelector(`[data-id="${nextId}"]`)
-      if (!nextEl || nextEl.parentNode !== layer) break
-      ids.push(nextId)
-      nextId = nextEl.getAttribute(attr)
-    }
-    return ids
+    return card.chain(elem, attr)
   },
 
-  // Only cards lying directly on the table stack; one already inside a
-  // pile (or any other container) has no neighbors of its own.
   pile_applicable: function(elem) {
-    if (elem.parentNode !== elem.closest('#toys-layer')) return false
-    return single_poker_card.chain(elem, 'data-above').length > 0
-        || single_poker_card.chain(elem, 'data-below').length > 0
+    return card.pile_applicable(elem)
   },
 
-  // Gathers the cards stacked with elem (bottom to top) into a poker_card_pile
-  // placed where the bottom card lies.
   pile: function(elem) {
-    const layer = elem.closest('#toys-layer')
-    // data-above walks toward the base of the pile; data-below walks
-    // toward the most recently placed (top) card.
-    const ids = [
-      ...single_poker_card.chain(elem, 'data-above').reverse(),
-      elem.getAttribute('data-id'),
-      ...single_poker_card.chain(elem, 'data-below'),
-    ]
-    const bottomEl = layer.querySelector(`[data-id="${ids[0]}"]`) ?? elem
-    const { x, y } = single_poker_card.anchor_of(bottomEl)
-    single_poker_card._event('toy:add', { toyType: 'poker_card_pile', x, y, initArgs: ids })
+    card.pile(elem)
   },
 
-  // Centre point of a placed toy, in its layer's coordinate space.
   anchor_of: function(toyEl) {
-    const svg = toyEl.querySelector(':scope > svg')
-    const x = parseFloat(svg?.getAttribute('x')) || 0
-    const y = parseFloat(svg?.getAttribute('y')) || 0
-    const w = parseFloat(svg?.getAttribute('width')) || 0
-    const h = parseFloat(svg?.getAttribute('height')) || 0
-    return { x: x + w / 2, y: y + h / 2 }
+    return card.anchor_of(toyEl)
   },
 
-  // Every deck on the table with this card's deck name that takes poker
-  // cards.
   home_decks: function(elem) {
-    return deck.home_decks(elem)
+    return card.home_decks(elem)
   },
 
   return_applicable: function(elem) {
-    return deck.return_applicable(elem)
+    return card.return_applicable(elem)
   },
 
   return_to_deck: function(elem) {
-    deck.return_card(elem)
+    card.return_to_deck(elem)
   },
 
   _event: function(evName, args) {
-    const detail = { ...args, retval: {} };
-    document.dispatchEvent(new CustomEvent(evName, { detail }));
-    if (detail.error) throw new Error(detail.error);
-    return detail.retval;
+    return card.event(evName, args)
   },
 
   on_position_occupied: function(elem, posId, ownerId, movingId) {
-    elem.setAttribute('data-below', movingId)
+    card.occupied(elem, movingId)
   },
 
   on_position_vacated: function(elem, posId, ownerId, movingId) {
-    elem.setAttribute('data-below', '')
+    card.vacated(elem)
   },
 
   on_arrive_position: function(elem, posId, ownerId) {
-    elem.setAttribute('data-above', ownerId)
+    card.arrived(elem, ownerId)
   },
 
   on_depart_position: function(elem, posId, ownerId) {
-    elem.setAttribute('data-above', '')
+    card.departed(elem)
   },
 
   editableFields: function(elem) {
