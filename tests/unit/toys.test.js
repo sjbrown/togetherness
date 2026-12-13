@@ -482,8 +482,8 @@ describe('selectModes / nextSelectMode', () => {
 
 describe('rotation (toys)', () => {
   // getRotation/syncRotation/resolveRotation/applyRotate all read data-rotate
-  // off the toy's OUTER <g> (data-id lives there), never the embedded <svg>;
-  // the transform itself is drawn on the <svg>'s .tt_rotor --
+  // off the toy's OUTER <g> (data-id lives there); the transform itself is
+  // drawn on the <svg>'s .tt_rotor --
   // mirrors layer_drawing.js's rule that a shape's geometry (here: the embedded
   // svg's x/y/width/height) never reflects its own rotation.
   function makeRotatableToyDom({ x = 50, y = 50, width = 100, height = 100, rotate, rotor = true } = {}) {
@@ -537,7 +537,7 @@ describe('rotation (toys)', () => {
     expect(resolveRotation(makeRotatableToyDom({ rotate: 30 }))).toEqual({ deg: 30, cx: 100, cy: 100 })
   })
 
-  test('syncRotation turns the .tt_rotor about the centre of the toy\'s own viewBox, not the outer <g>', () => {
+  test('syncRotation turns the .tt_rotor about the centre of the toy\'s own viewBox', () => {
     const g = makeRotatableToyDom({ rotate: 30 })
     syncRotation(g)
     expect(rotorOf(g).getAttribute('transform')).toBe('rotate(30 50 50)')
@@ -571,7 +571,7 @@ describe('rotation (toys)', () => {
     expect(rotorOf(g).getAttribute('transform')).toBe('translate(5 5)')
   })
 
-  test('a toy without a .tt_rotor is left alone, even with a data-rotate', () => {
+  test('a toy without a .tt_rotor keeps its markup as it is, even with a data-rotate', () => {
     const g = makeRotatableToyDom({ rotate: 90, rotor: false })
     syncRotation(g)
     expect(g.hasAttribute('transform')).toBe(false)
@@ -585,7 +585,7 @@ describe('rotation (toys)', () => {
     expect(rotorOf(g).getAttribute('transform')).toBe('rotate(330 50 50)')
   })
 
-  test('applyMove leaves a rotated toy\'s transform as it was: it doesn\'t depend on position', () => {
+  test('applyMove keeps a rotated toy\'s transform as it was', () => {
     const g = makeRotatableToyDom({ rotate: 90 })
     syncRotation(g)
     applyMove(g, 300, 300)

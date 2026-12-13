@@ -513,7 +513,7 @@ describe('updateRotateGhost', () => {
     endResizeGhost('shape1')
   })
 
-  test('a toy ghost turns its .tt_rotor about the centre of its own viewBox, not its outer <g>', () => {
+  test('a toy ghost turns its .tt_rotor about the centre of its own viewBox', () => {
     const g = document.createElementNS(SVGNS, 'g')
     g.setAttribute('data-id', 'toy1')
     g.setAttribute('data-module', 'toys')

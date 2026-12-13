@@ -1186,14 +1186,10 @@ export function moveToyAndStack(layerEl, el, x, y) {
 }
 
 // ── Rotation ─────────────────────────────────────────────────────────────────
-// The model is geometry.js's. Offered only when a toy's embedded <svg>
-// declares class="tt_able_rotate", always about the toy's own fixed centre
-// -- no placeable pivot. The rotate attribute lives on the outer <g>, the
-// same element move/resize/select already key off of; the embedded <svg>
-// stays unrotated local geometry. The transform is drawn on the .tt_rotor
-// group inside that <svg>, in its viewBox units, so it depends only on the
-// toy's size: a move or reparent that rewrites the <svg>'s x/y leaves it
-// correct without touching it.
+// The model is geometry.js's. Offered when a toy's embedded <svg> declares
+// class="tt_able_rotate", always about the toy's own centre. data-rotate
+// lives on the outer <g>; the transform is drawn on the <svg>'s .tt_rotor,
+// in viewBox units, so it depends only on the toy's size.
 
 // Chips/cards' own rotation step, in degrees -- a fixed grain, not user-adjustable.
 export const ROTATE_SNAP_DEG = 45
@@ -1203,8 +1199,7 @@ export function resolveRotation(domEl, geom = getGeom(domEl)) {
   return Geometry.resolveRotation(domEl, geom, CENTER_PIVOT)
 }
 
-// The <svg>'s viewBox as { x, y, width, height }: the space .tt_rotor's
-// transform is written in. Without a viewBox, user units are its own pixels.
+// The <svg>'s viewBox as { x, y, width, height }, else 0 0 width height.
 function viewBoxGeom(svg) {
   const vb = (svg.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
   if (vb.length === 4 && vb.every(Number.isFinite)) {
@@ -1219,8 +1214,7 @@ function viewBoxGeom(svg) {
 
 /**
  * Project a toy's stored rotation onto its .tt_rotor as a transform about
- * the centre of its own viewBox. Only a rotate or a resize needs to call
- * this. A toy without a rotor can't turn, and is left alone.
+ * the centre of its own viewBox. Called after a rotate or a resize.
  */
 export function syncRotation(domEl) {
   if (!domEl?.hasAttribute?.(ROTATE_ATTR)) return

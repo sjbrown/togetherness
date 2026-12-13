@@ -562,11 +562,10 @@ export function updateRotateGhost(elId, deg, geo) {
   if (!entry || !geo) return;
   entry.ghostEl.setAttribute('data-rotate', String(normalizeAngle(deg)));
   if (entry.ghostEl.getAttribute('data-module') === 'toys') {
-    // A toy turns its .tt_rotor, not its outer <g>.
+    // A toy turns its .tt_rotor.
     syncToyRotation(entry.ghostEl);
   } else {
-    // An explicit geom, not a shape-keyed getGeom default, keeps this
-    // tagName-agnostic across drawing shapes.
+    // The explicit geom keeps this tagName-agnostic across drawing shapes.
     const transform = rotationTransform(elementRotation(entry.ghostEl, geo));
     if (transform) entry.ghostEl.setAttribute('transform', transform);
     else           entry.ghostEl.removeAttribute('transform');

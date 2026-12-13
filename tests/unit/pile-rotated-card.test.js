@@ -40,8 +40,8 @@ afterEach(() => {
 const rotorOf = (el) => el.querySelector(':scope > svg > .tt_rotor')
 
 describe('a rotated card drawn from a pile', () => {
-  // The card's own <svg> is placed by x/y; its rotation is drawn inside it,
-  // about its viewBox centre, so where the pile puts the card can't skew it.
+  // The card turns inside its own <svg>, about its viewBox centre, wherever
+  // the pile puts it.
   test('keeps rotating about its own centre', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS(SVG_NS, 'g')
