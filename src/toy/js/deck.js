@@ -1,0 +1,252 @@
+/**
+ * deck.js — shared helper namespace for card decks (poker_deck,
+ * created_deck).
+ *
+ * A deck is a literal collection of cards, ordered, so the last is the top
+ * card. Its markup provides .tt_contents, .deck_name_label (with
+ * .text_deck_name_label > .tspan_deck_name) and .deck_summary (with
+ * .tspan_count). None of the platform's hook names are defined here, so
+ * the platform never calls this namespace on its own; each deck toy calls
+ * it from its own hooks.
+ */
+var deck = {
+
+  // Each card sits CARD_STEP_Y higher and CARD_STEP_X further left than the
+  // one below it, so the deck visually shows its thickness
+  CARD_STEP_X: 0.2,
+  CARD_STEP_Y: 0.5,
+  CARD_WIDTH:  100,
+  CARD_HEIGHT: 150,
+
+  // The deck-name label's text is 8px monospace, about 0.6em per character.
+  // Past LABEL_MAX it is squeezed to fit the pill.
+  LABEL_ADVANCE: 4.8,
+  LABEL_MAX: 62,
+
+  show_count: function(elem) {
+    return elem.querySelector('.deck_summary')?.getAttribute('display') !== 'none'
+  },
+
+  set_show_count: function(elem, show) {
+    const summary = elem.querySelector('.deck_summary')
+    if (!summary) return
+    if (show) summary.removeAttribute('display')
+    else      summary.setAttribute('display', 'none')
+  },
+
+  show_deck_name: function(elem) {
+    return elem.querySelector('.deck_name_label')?.getAttribute('display') !== 'none'
+  },
+
+  set_show_deck_name: function(elem, show) {
+    const label = elem.querySelector('.deck_name_label')
+    if (!label) return
+    if (show) label.removeAttribute('display')
+    else      label.setAttribute('display', 'none')
+  },
+
+  // The label's tspan is the deck name; cards dealt from or taken into the
+  // deck carry it in data-home-deck.
+  deck_name: function(elem) {
+    return elem.querySelector('.tspan_deck_name')?.textContent ?? ''
+  },
+
+  set_deck_name: function(elem, deckName) {
+    const tspan = elem.querySelector('.tspan_deck_name')
+    if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
+    deck.fit_label(elem)
+  },
+
+  // Squeezes the label's text into the pill only when it would overflow.
+  // Counts characters rather than measuring, so the result is plain
+  // attributes in the file.
+  fit_label: function(elem) {
+    const text = elem.querySelector('.text_deck_name_label')
+    if (!text) return
+    const width = [...text.textContent].length * deck.LABEL_ADVANCE
+    if (width > deck.LABEL_MAX) {
+      deck.set(text, 'textLength', deck.LABEL_MAX)
+      deck.set(text, 'lengthAdjust', 'spacingAndGlyphs')
+    } else {
+      text.removeAttribute('textLength')
+      text.removeAttribute('lengthAdjust')
+    }
+  },
+
+  // The Edit-panel toggles every deck has, for its editableFields.
+  editable_fields: function(elem) {
+    return {
+      values: {
+        show_count: deck.show_count(elem),
+        show_deck_name: deck.show_deck_name(elem),
+      },
+      types: {
+        show_count: { kind: 'bool', show: ['edit'] },
+        show_deck_name: { kind: 'bool', show: ['edit'] },
+      },
+    }
+  },
+
+  // The applyEdit counterpart of editable_fields; the name is the caller's.
+  apply_toggles: function(elem, editData) {
+    if (editData.show_count !== undefined) deck.set_show_count(elem, !!editData.show_count)
+    if (editData.show_deck_name !== undefined) deck.set_show_deck_name(elem, !!editData.show_deck_name)
+  },
+
+  // What a deck's contents_change_handler does.
+  refresh: function(elem) {
+    deck.ingest_all(elem)
+    deck.arrange_all(elem)
+    const tspan = elem.querySelector('.tspan_count')
+    if (tspan) tspan.textContent = String(deck.cards(elem).length)
+    deck.fit(elem)
+  },
+
+  // New cards might have been added.  The deck enforces certain properties
+  // of its members: face down, unrotated, home-deck, and no data-above or
+  // data-below attributes.
+  // Preserve anything else -- this card may have been mutated in other
+  // ways by the user.
+  ingest_all: function(elem) {
+    const deckName = deck.deck_name(elem)
+    deck.cards(elem).filter(card => card.matches('.toy')).forEach(toy => {
+      if (!toy.querySelector('.card_front + .card_back')) {
+        globalThis.single_poker_card?.flip_card_to_back(toy)
+      }
+      if (parseFloat(toy.getAttribute('data-rotate'))) {
+        toy.setAttribute('data-rotate', '0')
+        toy.removeAttribute('transform')
+      }
+      deck.set(toy, 'data-above', '')
+      deck.set(toy, 'data-below', '')
+      if (deckName) deck.set(toy, 'data-home-deck', deckName)
+    })
+  },
+
+  set: function(el, name, value) {
+    if (el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value))
+  },
+
+  // Rounds away float noise (0.2 * 3), so attributes read cleanly.
+  round: function(v) {
+    return Math.round(v * 100) / 100
+  },
+
+  svg_of: function(card) {
+    return card.matches('svg') ? card : card.querySelector(':scope > svg')
+  },
+
+  arrange_all: function(elem) {
+    const { CARD_STEP_X, CARD_STEP_Y, round, svg_of } = deck
+    deck.cards(elem).forEach((card, i) => {
+      const svg = svg_of(card)
+      if (!svg) return
+      deck.set(svg, 'x', i === 0 ? 0 : round(-CARD_STEP_X * i))
+      deck.set(svg, 'y', i === 0 ? 0 : round(-CARD_STEP_Y * i))
+    })
+  },
+
+  // The deck's <svg> is exactly big enough for its stack of cards.
+  // The bottom and right edges are fixed, and it grows and shrinks up and
+  // to the left as cards come and go.
+  fit: function(elem) {
+    const outerSvg = elem.querySelector(':scope > svg')
+    if (!outerSvg) return
+    const { CARD_STEP_X, CARD_STEP_Y, CARD_WIDTH, CARD_HEIGHT, round } = deck
+    const extra = Math.max(0, deck.cards(elem).length - 1)
+    const lean = round(CARD_STEP_X * extra)
+    const rise = round(CARD_STEP_Y * extra)
+    const width = round(CARD_WIDTH + lean)
+    const height = round(CARD_HEIGHT + rise)
+    const right = (parseFloat(outerSvg.getAttribute('x')) || 0)
+                + (parseFloat(outerSvg.getAttribute('width')) || 0)
+    const bottom = (parseFloat(outerSvg.getAttribute('y')) || 0)
+                 + (parseFloat(outerSvg.getAttribute('height')) || 0)
+    deck.set(outerSvg, 'x', round(right - width))
+    deck.set(outerSvg, 'y', round(bottom - height))
+    deck.set(outerSvg, 'width', width)
+    deck.set(outerSvg, 'height', height)
+    deck.set(outerSvg, 'viewBox', `${-lean} ${-rise} ${width} ${height}`)
+  },
+
+  cards: function(elem) {
+    const group = elem.querySelector('.tt_contents')
+    // Only cards are let in (data-tt-matches); this keeps a hand-edited file's
+    // strangers from being treated as cards.
+    return group
+      ? [...group.querySelectorAll(':scope > svg.card, :scope > .toy[data-toy-type="single_poker_card"]')]
+      : []
+  },
+
+  bounding_box: function(elem) {
+    const svg = elem.querySelector(':scope > svg')
+    return {
+      x: parseFloat(svg?.getAttribute('x'))      || 0,
+      y: parseFloat(svg?.getAttribute('y'))      || 0,
+      w: parseFloat(svg?.getAttribute('width'))  || 0,
+      h: parseFloat(svg?.getAttribute('height')) || 0,
+    }
+  },
+
+  draw: function(elem, num) {
+    const cards = deck.cards(elem)
+    const { x, y, w, h } = deck.bounding_box(elem)
+    const color = elem.getAttribute('data-color') || undefined
+    const count = Math.min(num, cards.length)
+    for (let i = 0; i < count; i++) {
+      const card = cards.pop()
+      const cx = x + w + 60 + 20 * i
+      const cy = y + h - deck.CARD_HEIGHT / 2
+
+      // Two possibilities - the card is already a toy (it's been a standalone
+      // toy on the table already) or it's just a primordial <svg class="card">
+      // that hasn't been initialized
+      if (card.matches('.toy')) {
+        deck.event(
+          'toy:reparent',
+          { id: card.getAttribute('data-id'), containerId: null }
+        )
+        const svg = deck.svg_of(card)
+        const cw = parseFloat(svg.getAttribute('width'))  || deck.CARD_WIDTH
+        const ch = parseFloat(svg.getAttribute('height')) || deck.CARD_HEIGHT
+        svg.setAttribute('x', String(cx - cw / 2))
+        svg.setAttribute('y', String(cy - ch / 2))
+      } else {
+        deck.event('toy:add', {
+          toyType: 'single_poker_card',
+          x: cx,
+          y: cy,
+          color,
+          initArgs: {
+            suit: Number(card.getAttribute('data-suit')),
+            rank: Number(card.getAttribute('data-rank')),
+            deck: deck.deck_name(elem) || undefined,
+            topSide: '.card_back',
+          },
+        })
+        card.remove()
+      }
+    }
+  },
+
+  // Fisher-Yates https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle
+  // over the cards, then re-append them in the new order.
+  shuffle: function(elem) {
+    const cards = deck.cards(elem)
+    for (let i = 0; i < cards.length - 1; i++) {
+      const j = i + Math.floor(Math.random() * (cards.length - i))
+      ;[cards[i], cards[j]] = [cards[j], cards[i]]
+    }
+    const group = elem.querySelector('.tt_contents')
+    cards.forEach(card => group.appendChild(card))
+    deck.arrange_all(elem)
+  },
+
+  event: function(evName, args) {
+    const detail = { ...args, retval: {} };
+    document.dispatchEvent(new CustomEvent(evName, { detail }));
+    if (detail.error) throw new Error(detail.error);
+    return detail.retval;
+  },
+
+}

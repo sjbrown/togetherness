@@ -23,6 +23,7 @@ const DECK_SVG = read('poker_deck.svg')
 const CARD_SVG = read('single_poker_card.svg')
 const PILE_SVG = read('poker_card_pile.svg')
 const CONTAINER_JS = read('js/container.js')
+const DECK_JS = read('js/deck.js')
 const CHIP_SVG = read('chip.svg')
 const BAG_SVG = read('bag.svg')
 
@@ -60,12 +61,13 @@ function wirePlatform(ydoc, layerEl) {
 beforeEach(() => {
   _clearSvgTextCache()
   _resetToyScriptState()
-  for (const ns of ['poker_deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
+  for (const ns of ['poker_deck', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/poker_deck.svg')        return { ok: true, text: async () => DECK_SVG }
     if (url === 'toy/single_poker_card.svg') return { ok: true, text: async () => CARD_SVG }
     if (url === 'toy/poker_card_pile.svg')         return { ok: true, text: async () => PILE_SVG }
     if (url === 'toy/js/container.js')       return { ok: true, text: async () => CONTAINER_JS }
+    if (url === 'toy/js/deck.js')            return { ok: true, text: async () => DECK_JS }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })
@@ -257,11 +259,11 @@ describe('poker_deck: start_shuffled', () => {
 // deck, from its step constants, so retuning the look does not touch these.
 const round2 = (v) => Math.round(v * 100) / 100
 const stepsOf = (n, axis) => {
-  const step = axis === 'x' ? globalThis.poker_deck.CARD_STEP_X : globalThis.poker_deck.CARD_STEP_Y
+  const step = axis === 'x' ? globalThis.deck.CARD_STEP_X : globalThis.deck.CARD_STEP_Y
   return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : round2(-step * i)))
 }
 const boxFor = (n) => {
-  const { CARD_STEP_X, CARD_STEP_Y, CARD_WIDTH, CARD_HEIGHT } = globalThis.poker_deck
+  const { CARD_STEP_X, CARD_STEP_Y, CARD_WIDTH, CARD_HEIGHT } = globalThis.deck
   const lean = round2(CARD_STEP_X * Math.max(0, n - 1))
   const rise = round2(CARD_STEP_Y * Math.max(0, n - 1))
   return { lean, rise, w: round2(CARD_WIDTH + lean), h: round2(CARD_HEIGHT + rise) }
@@ -280,8 +282,8 @@ describe('poker_deck: the cards fan up and to the left and the deck is as big as
     const deck = findEl(t.layerEl, 'deck1')
     const before = { geom: geom(t.layerEl, 'deck1'), x: attr(t.layerEl, 'deck1', 'x'), y: attr(t.layerEl, 'deck1', 'y') }
 
-    globalThis.poker_deck._arrange_all(deck)
-    globalThis.poker_deck._fit(deck)
+    globalThis.deck.arrange_all(deck)
+    globalThis.deck.fit(deck)
 
     expect({ geom: geom(t.layerEl, 'deck1'), x: attr(t.layerEl, 'deck1', 'x'), y: attr(t.layerEl, 'deck1', 'y') }).toEqual(before)
     expect(attr(t.layerEl, 'deck1', 'y')).toEqual(stepsOf(52, 'y'))
@@ -341,7 +343,7 @@ describe('poker_deck: the cards fan up and to the left and the deck is as big as
   test('draws land level with the bottom card, not the middle of the tall deck', async () => {
     const t = await table()
     const { bottom } = geom(t.layerEl, 'deck1')
-    const { CARD_HEIGHT } = globalThis.poker_deck
+    const { CARD_HEIGHT } = globalThis.deck
     draw(t, 'deck1')
     const svg = onTable(t.layerEl)[0].querySelector(':scope > svg')
     expect(parseFloat(svg.getAttribute('y')) + CARD_HEIGHT / 2).toBeCloseTo(bottom - CARD_HEIGHT / 2, 0)
@@ -525,7 +527,7 @@ describe('poker_deck: deck name', () => {
   test('a long id is squeezed to fit the pill; a short one is left alone', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    const max = String(globalThis.poker_deck.LABEL_MAX)
+    const max = String(globalThis.deck.LABEL_MAX)
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)
 
     editEl(deck, { name: 'Bob’s Tuesday night poker deck' })
@@ -540,7 +542,7 @@ describe('poker_deck: deck name', () => {
   test('the label fits exactly LABEL_MAX worth of characters before squeezing', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    const { LABEL_MAX, LABEL_ADVANCE } = globalThis.poker_deck
+    const { LABEL_MAX, LABEL_ADVANCE } = globalThis.deck
     const fits = Math.floor(LABEL_MAX / LABEL_ADVANCE)
     editEl(deck, { name: 'x'.repeat(fits) })
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)

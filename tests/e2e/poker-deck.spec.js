@@ -56,7 +56,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   });
   const full = await geom();
   const sizeFor = (n) => page.evaluate((n) => {
-    const d = window.poker_deck, r = (v) => Math.round(v * 100) / 100;
+    const d = window.deck, r = (v) => Math.round(v * 100) / 100;
     return { w: r(d.CARD_WIDTH + d.CARD_STEP_X * (n - 1)), h: r(d.CARD_HEIGHT + d.CARD_STEP_Y * (n - 1)) };
   }, n);
   const fullSize = await sizeFor(52);
@@ -169,7 +169,7 @@ test('dragging a card onto the deck takes it back in', async () => {
   // Seated where the deck puts its top card, even though the app first moved
   // the toy to the drop point (a deck has no landing position).
   const seat = await page.evaluate(() => {
-    const d = window.poker_deck, r = (v) => Math.round(v * 100) / 100;
+    const d = window.deck, r = (v) => Math.round(v * 100) / 100;
     return [String(r(-d.CARD_STEP_X * 51)), String(r(-d.CARD_STEP_Y * 51))];
   });
   expect(await deck.locator(`.tt_contents > .toy[data-id="${drawnId}"] > svg`)
