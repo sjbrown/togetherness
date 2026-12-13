@@ -81,6 +81,17 @@ var progress_bar = {
     return elem.querySelector(`:scope > svg ${selector}`)
   },
 
+  // Sliders pass an index into STYLES or CORNERS; names work too.
+  _style_name: function(v) {
+    const names = Object.keys(progress_bar.STYLES)
+    return typeof v === 'number' || /^\d+$/.test(String(v)) ? names[Number(v)] : v
+  },
+
+  _corners_name: function(v) {
+    const names = Object.keys(progress_bar.CORNERS)
+    return typeof v === 'number' || /^\d+$/.test(String(v)) ? names[Number(v)] : v
+  },
+
   _style_class: function(name) {
     return 'style-' + name.replace(/\s+/g, '-')
   },
@@ -154,8 +165,9 @@ var progress_bar = {
     pb.set_value(elem, Math.min(pb.value_of(elem), m))
   },
 
-  set_style: function(elem, name) {
+  set_style: function(elem, which) {
     const pb = progress_bar
+    const name = pb._style_name(which)
     const style = pb.STYLES[name]
     if (!style) return
     const bar = pb._own(elem, '.bar')
@@ -178,7 +190,7 @@ var progress_bar = {
   },
 
   set_corners: function(elem, corners) {
-    const rx = progress_bar.CORNERS[corners]
+    const rx = progress_bar.CORNERS[progress_bar._corners_name(corners)]
     if (rx === undefined) return
     progress_bar._set(progress_bar._own(elem, '.bg'), 'rx', rx)
   },
@@ -317,8 +329,8 @@ var progress_bar = {
         full_color:  colors.full,
         empty_color: colors.empty,
         bg_color:    colors.bg,
-        style:       pb.style_of(elem),
-        corners:     pb.corners_of(elem),
+        style:       Object.keys(pb.STYLES).indexOf(pb.style_of(elem)),
+        corners:     Object.keys(pb.CORNERS).indexOf(pb.corners_of(elem)),
         show_name:   pb.shows_name(elem),
         show_value:  pb.shows_value(elem),
       },
@@ -328,8 +340,8 @@ var progress_bar = {
         full_color:  { kind: 'color-hsl', label: 'Full color', show: ['edit'] },
         empty_color: { kind: 'color-hsl', label: 'Empty color', show: ['edit'] },
         bg_color:    { kind: 'color-hsl', label: 'Background color', show: ['edit'] },
-        style:       { kind: 'enum', label: 'Style', values: Object.keys(pb.STYLES), show: ['edit'] },
-        corners:     { kind: 'enum', label: 'Corners', values: Object.keys(pb.CORNERS), show: ['edit'] },
+        style:       { kind: 'number', label: 'Style', min: 0, max: Object.keys(pb.STYLES).length - 1, step: 1, show: ['edit'] },
+        corners:     { kind: 'number', label: 'Corners', min: 0, max: Object.keys(pb.CORNERS).length - 1, step: 1, show: ['edit'] },
         show_name:   { kind: 'bool', label: 'Show name', show: ['edit'] },
         show_value:  { kind: 'bool', label: 'Show value', show: ['edit'] },
       },

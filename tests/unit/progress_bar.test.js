@@ -63,8 +63,9 @@ describe('progress_bar toy', () => {
     expect(TOY_TYPES.progress_bar.options.map(o => o.key)).toEqual([
       'fill', 'empty_color', 'bg_color', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
     ])
-    expect(TOY_TYPES.progress_bar.options.find(o => o.key === 'style').values)
-      .toEqual(Object.keys(globalThis.progress_bar.STYLES))
+    const slider = (key) => TOY_TYPES.progress_bar.options.find(o => o.key === key)
+    expect(slider('style')).toMatchObject({ kind: 'number', min: 0, max: Object.keys(globalThis.progress_bar.STYLES).length - 1 })
+    expect(slider('corners')).toMatchObject({ kind: 'number', min: 0, max: 1 })
   })
 
   test('placing it starts full, with the value in the fill line and max in the viewBox', async () => {
@@ -137,6 +138,18 @@ describe('progress_bar toy', () => {
       }
       expect(attr(bar(), '.fill', 'x2')).toBe('10')
     }
+  })
+
+  test('style and corners take a slider index or a name', async () => {
+    const { bar } = await table(placeArgs({ style: 2, corners: 1 }))
+    const pb = globalThis.progress_bar
+    expect(pb.style_of(bar())).toBe('beads')
+    expect(attr(bar(), '.bg', 'rx')).toBe('0')
+    editEl(bar(), { style: 7, corners: 0 })
+    expect(pb.style_of(bar())).toBe('capsule')
+    expect(attr(bar(), '.bg', 'rx')).toBe('8')
+    editEl(bar(), { style: 'rail' })
+    expect(getTtStateSchema(bar()).style).toBe(5)
   })
 
   test('changing max rewrites the viewBox and track, and clamps the fill', async () => {
@@ -254,8 +267,8 @@ describe('progress_bar toy', () => {
     const { bar } = await table(placeArgs({ name: 'Mana' }))
     const schema = getTtStateSchema(bar())
     expect(schema.name).toBe('Mana')
-    expect(schema).toMatchObject({ max: 10, value: 10, style: 'blocks', corners: 'rounded', show_name: true, show_value: true })
-    expect(schema.types.style).toMatchObject({ kind: 'enum' })
+    expect(schema).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
+    expect(schema.types.style).toMatchObject({ kind: 'number', min: 0, max: 7, step: 1 })
     expect(schema.types.full_color.kind).toBe('color-hsl')
     editEl(bar(), { name: 'Stamina', full_color: '#000000', corners: 'sharp' })
     expect(own(bar(), '.tt_name').textContent).toBe('Stamina')

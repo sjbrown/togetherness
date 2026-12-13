@@ -1566,16 +1566,17 @@ export const TOOLS = [
     layer:   'toys',
     defaults: {
       fill: '#3b7dd8', empty_color: '#d9dee7', bg_color: '#f5f6f8', max: 10,
-      style: 'blocks', corners: 'rounded', name: '', show_name: true, show_value: true,
+      style: 0, corners: 0, name: '', show_name: true, show_value: true,
     },
     options: [
       { kind: 'color-hsl', key: 'fill', label: 'Full color', show: ['add', 'addQuick'] },
       { kind: 'color-hsl', key: 'empty_color', label: 'Empty color', show: ['add'] },
       { kind: 'color-hsl', key: 'bg_color', label: 'Background color', show: ['add'] },
       { kind: 'number', key: 'max', label: 'Max value', min: 1, max: 100, step: 1, show: ['add'] },
-      { kind: 'enum', key: 'style', label: 'Style', show: ['add'],
-        values: ['blocks', 'chips', 'beads', 'dot rail', 'notched', 'rail', 'channel', 'capsule'] },
-      { kind: 'enum', key: 'corners', label: 'Corners', values: ['rounded', 'sharp'], show: ['add'] },
+      // Indices: blocks, chips, beads, dot rail, notched, rail, channel, capsule.
+      { kind: 'number', key: 'style', label: 'Style', min: 0, max: 7, step: 1, show: ['add'] },
+      // Indices: rounded, sharp.
+      { kind: 'number', key: 'corners', label: 'Corners', min: 0, max: 1, step: 1, show: ['add'] },
       { kind: 'string', key: 'name', label: 'Name', show: ['add'] },
       { kind: 'bool', key: 'show_name', label: 'Show name', show: ['add'] },
       { kind: 'bool', key: 'show_value', label: 'Show value', show: ['add'] },
