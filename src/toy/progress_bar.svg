@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="200"
+   height="56"
+   viewBox="0 0 200 56"
+   overflow="visible"
+   version="1.1"
+   id="progress_bar"
+   class="progress_bar tt_able_rotate tt-mode-resize"
+   data-tt-resize-min="50 36"
+   data-tt-resize-max="200 150"
+   >
+  <defs>
+    <!-- Luminance under 0.5 to white, the rest to black. Run on an opaque
+         rect so the whole rect goes one way; a mask gives it a glyph's shape.
+         luminanceToAlpha, not a matrix: placement rewrites every matrix
+         feColorMatrix with the toy's colour. -->
+    <filter id="pb-polarize" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="lum" />
+      <feComponentTransfer in="lum" result="white">
+        <feFuncR type="linear" slope="0" intercept="1" />
+        <feFuncG type="linear" slope="0" intercept="1" />
+        <feFuncB type="linear" slope="0" intercept="1" />
+        <feFuncA type="discrete" tableValues="1 0" />
+      </feComponentTransfer>
+      <feFlood flood-color="#000000" result="black" />
+      <feMerge>
+        <feMergeNode in="black" />
+        <feMergeNode in="white" />
+      </feMerge>
+    </filter>
+  </defs>
+  <script
+     type="text/javascript"
+     data-namespace="progress_bar"
+     id="progress_bar_script"><![CDATA[
+
+var progress_bar = {
+  // Height of the name row, the bar's inset, and the gap between the value
+  // and the end of the fill.
+  ROW: 24,
+  PAD_X: 8,
+  PAD_Y: 4,
+  GAP: 6,
+  MAX_LIMIT: 100,
+
+  // Stroke attributes per style, in the bar's units (one unit per step).
+  // A dash offset centres the gaps on the step boundaries.
+  STYLES: {
+    'blocks':   { track: { w: 1, dash: '0.9 0.1', off: -0.05 },
+                  fill:  { w: 1, dash: '0.9 0.1', off: -0.05 } },
+    'chips':    { track: { w: 1, dash: '0.6 0.4', off: -0.2 },
+                  fill:  { w: 1, dash: '0.6 0.4', off: -0.2 } },
+    'beads':    { cap: 'round',
+                  track: { w: 1, dash: '0 1', off: -0.5 },
+                  fill:  { w: 1, dash: '0 1', off: -0.5 } },
+    'dot rail': { cap: 'round',
+                  track: { w: 0.3, dash: '0 1', off: -0.5 },
+                  fill:  { w: 1, dash: '0 1', off: -0.5 } },
+    'notched':  { track: { w: 1, dash: '0.9 0.1', off: -0.05 },
+                  fill:  { w: 1 } },
+    'rail':     { track: { w: 0.3 }, fill: { w: 1 } },
+    'channel':  { track: { w: 1 }, fill: { w: 0.5 } },
+    'capsule':  { cap: 'round', track: { w: 0.7 }, fill: { w: 0.7 } },
+  },
+  DEFAULT_STYLE: 'blocks',
+  CORNERS: { rounded: 8, sharp: 0 },
+
+  _clamp: function(a, b, c) {
+    return Math.min(c, Math.max(a, b))
+  },
+
+  _set: function(el, attr, value) {
+    const v = String(value)
+    if (el.getAttribute(attr) !== v) el.setAttribute(attr, v)
+  },
+
+  _own: function(elem, selector) {
+    return elem.querySelector(`:scope > svg ${selector}`)
+  },
+
+  // Sliders pass an index into STYLES or CORNERS; names work too.
+  _style_name: function(v) {
+    const names = Object.keys(progress_bar.STYLES)
+    return typeof v === 'number' || /^\d+$/.test(String(v)) ? names[Number(v)] : v
+  },
+
+  _corners_name: function(v) {
+    const names = Object.keys(progress_bar.CORNERS)
+    return typeof v === 'number' || /^\d+$/.test(String(v)) ? names[Number(v)] : v
+  },
+
+  _style_class: function(name) {
+    return 'style-' + name.replace(/\s+/g, '-')
+  },
+
+  _viewbox: function(svg) {
+    const [x, y, w, h] = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
+    return { x: x || 0, y: y || 0,
+             w: w || parseFloat(svg.getAttribute('width')) || 200,
+             h: h || parseFloat(svg.getAttribute('height')) || 56 }
+  },
+
+  max_of: function(elem) {
+    const track = progress_bar._own(elem, '.track')
+    return Math.max(1, parseFloat(track?.getAttribute('x2')) || 1)
+  },
+
+  value_of: function(elem) {
+    const fill = progress_bar._own(elem, '.fill')
+    return parseFloat(fill?.getAttribute('x2')) || 0
+  },
+
+  style_of: function(elem) {
+    const pb = progress_bar
+    const bar = pb._own(elem, '.bar')
+    return Object.keys(pb.STYLES).find(name => bar?.classList.contains(pb._style_class(name)))
+        ?? pb.DEFAULT_STYLE
+  },
+
+  corners_of: function(elem) {
+    const rx = parseFloat(progress_bar._own(elem, '.bg')?.getAttribute('rx')) || 0
+    return rx > 0 ? 'rounded' : 'sharp'
+  },
+
+  colors_of: function(elem) {
+    const pb = progress_bar
+    return {
+      full:  pb._own(elem, '.fill')?.getAttribute('stroke'),
+      empty: pb._own(elem, '.track')?.getAttribute('stroke'),
+      bg:    pb._own(elem, '.bg')?.getAttribute('fill'),
+    }
+  },
+
+  shows_name: function(elem) {
+    return progress_bar._own(elem, '.label_row')?.getAttribute('display') !== 'none'
+  },
+
+  shows_value: function(elem) {
+    return progress_bar._own(elem, '.value_ink')?.getAttribute('display') !== 'none'
+  },
+
+  set_value: function(elem, value) {
+    const pb = progress_bar
+    const v = pb._clamp(0, Math.round(Number(value) || 0), pb.max_of(elem))
+    const fill = pb._own(elem, '.fill')
+    pb._set(fill, 'x2', v)
+    // A zero-length line still draws its round caps.
+    if (v === 0) pb._set(fill, 'visibility', 'hidden')
+    else fill.removeAttribute('visibility')
+    pb.render_value(elem)
+  },
+
+  step: function(elem, delta) {
+    progress_bar.set_value(elem, progress_bar.value_of(elem) + (Number(delta) || 0))
+  },
+
+  set_max: function(elem, max) {
+    const pb = progress_bar
+    const m = pb._clamp(1, Math.round(Number(max) || 1), pb.MAX_LIMIT)
+    pb._set(pb._own(elem, '.bar'), 'viewBox', `0 0 ${m} 1`)
+    pb._set(pb._own(elem, '.track'), 'x2', m)
+    pb.set_value(elem, Math.min(pb.value_of(elem), m))
+  },
+
+  set_style: function(elem, which) {
+    const pb = progress_bar
+    const name = pb._style_name(which)
+    const style = pb.STYLES[name]
+    if (!style) return
+    const bar = pb._own(elem, '.bar')
+    for (const other of Object.keys(pb.STYLES)) bar.classList.remove(pb._style_class(other))
+    bar.classList.add(pb._style_class(name))
+    for (const part of ['track', 'fill']) {
+      const line = pb._own(elem, `.${part}`)
+      const s = style[part]
+      pb._set(line, 'stroke-width', s.w)
+      pb._set(line, 'stroke-linecap', style.cap ?? 'butt')
+      if (s.dash) {
+        pb._set(line, 'stroke-dasharray', s.dash)
+        pb._set(line, 'stroke-dashoffset', s.off)
+      } else {
+        line.removeAttribute('stroke-dasharray')
+        line.removeAttribute('stroke-dashoffset')
+      }
+    }
+    pb.render_value(elem)
+  },
+
+  set_corners: function(elem, corners) {
+    const rx = progress_bar.CORNERS[progress_bar._corners_name(corners)]
+    if (rx === undefined) return
+    progress_bar._set(progress_bar._own(elem, '.bg'), 'rx', rx)
+  },
+
+  set_colors: function(elem, { full, empty, bg } = {}) {
+    const pb = progress_bar
+    if (full)  pb._set(pb._own(elem, '.fill'), 'stroke', full)
+    if (empty) pb._set(pb._own(elem, '.track'), 'stroke', empty)
+    if (bg) {
+      pb._set(pb._own(elem, '.bg'), 'fill', bg)
+      pb._set(pb._own(elem, '.name_ink'), 'fill', bg)
+    }
+    pb.render_value(elem)
+  },
+
+  set_name: function(elem, name) {
+    const tspan = progress_bar._own(elem, '.tt_name')
+    const text = String(name ?? '')
+    if (tspan && tspan.textContent !== text) tspan.textContent = text
+  },
+
+  // Hiding the name collapses its row: the toy loses the row's height
+  // about its own centre, so the rotor's pivot stays where it was.
+  set_show_name: function(elem, show) {
+    const pb = progress_bar
+    if (pb.shows_name(elem) === !!show) return
+    const svg = elem.querySelector(':scope > svg')
+    const row = pb._own(elem, '.label_row')
+    const d = show ? pb.ROW : -pb.ROW
+    const vb = pb._viewbox(svg)
+    const y = parseFloat(svg.getAttribute('y')) || 0
+    const h = parseFloat(svg.getAttribute('height')) || vb.h
+    pb._set(svg, 'y', y - d / 2)
+    pb._set(svg, 'height', h + d)
+    pb._set(svg, 'viewBox', `${vb.x} ${vb.y - d / 2} ${vb.w} ${vb.h + d}`)
+    const [minW] = (svg.getAttribute('data-tt-resize-min') ?? '50').split(/\s+/)
+    pb._set(svg, 'data-tt-resize-min', `${minW} ${show ? 12 + pb.ROW : 12}`)
+    if (show) row.removeAttribute('display')
+    else pb._set(row, 'display', 'none')
+    pb.layout(elem)
+  },
+
+  set_show_value: function(elem, show) {
+    const ink = progress_bar._own(elem, '.value_ink')
+    if (show) ink.removeAttribute('display')
+    else progress_bar._set(ink, 'display', 'none')
+  },
+
+  // Places the background, name row and bar in the current viewBox.
+  layout: function(elem) {
+    const pb = progress_bar
+    const svg = elem.querySelector(':scope > svg')
+    const vb = pb._viewbox(svg)
+    const bg = pb._own(elem, '.bg')
+    pb._set(bg, 'x', vb.x)
+    pb._set(bg, 'y', vb.y)
+    pb._set(bg, 'width', vb.w)
+    pb._set(bg, 'height', vb.h)
+    const nameInk = pb._own(elem, '.name_ink')
+    pb._set(nameInk, 'x', vb.x)
+    pb._set(nameInk, 'y', vb.y)
+    pb._set(nameInk, 'width', vb.w)
+    pb._set(nameInk, 'height', pb.ROW)
+    const nameText = pb._own(elem, '.name_text')
+    pb._set(nameText, 'x', vb.x + pb.PAD_X)
+    pb._set(nameText, 'y', vb.y + 17)
+    const top = vb.y + (pb.shows_name(elem) ? pb.ROW : 0) + pb.PAD_Y
+    const box = {
+      x: vb.x + pb.PAD_X,
+      y: top,
+      width:  Math.max(1, vb.w - 2 * pb.PAD_X),
+      height: Math.max(1, vb.y + vb.h - pb.PAD_Y - top),
+    }
+    for (const el of [pb._own(elem, '.bar'), pb._own(elem, '.value_ink')]) {
+      for (const [k, v] of Object.entries(box)) pb._set(el, k, v)
+    }
+    pb.render_value(elem)
+  },
+
+  // Rides the value on the end of the fill: inside it, right-aligned, when
+  // the bar is at least half full; past it, left-aligned, otherwise. The
+  // ink rect takes the colour under the text, for the filter to polarize.
+  render_value: function(elem) {
+    const pb = progress_bar
+    const bar = pb._own(elem, '.bar')
+    const max = pb.max_of(elem), value = pb.value_of(elem)
+    const x = parseFloat(bar.getAttribute('x')) || 0
+    const y = parseFloat(bar.getAttribute('y')) || 0
+    const w = parseFloat(bar.getAttribute('width')) || 1
+    const h = parseFloat(bar.getAttribute('height')) || 1
+    const style = pb.STYLES[pb.style_of(elem)]
+    const high = value * 2 >= max
+    const end = x + value / max * w
+    // Round caps on a solid fill reach past its end by half the stroke.
+    const overhang = style.cap === 'round' && !style.fill.dash ? style.fill.w / 2 * w / max : 0
+    const font = pb._clamp(8, Math.round(h * 0.65), 16)
+    const text = pb._own(elem, '.value_text')
+    pb._set(text, 'x', +(high ? end - pb.GAP : end + pb.GAP + overhang).toFixed(1))
+    pb._set(text, 'y', +(y + h / 2 + font * 0.35).toFixed(1))
+    pb._set(text, 'text-anchor', high ? 'end' : 'start')
+    pb._set(text, 'font-size', font)
+    const tspan = pb._own(elem, '.tspan_value')
+    if (tspan.textContent !== String(value)) tspan.textContent = String(value)
+    const { full, empty } = pb.colors_of(elem)
+    pb._set(pb._own(elem, '.value_ink'), 'fill', high ? full : empty)
+  },
+
+  // Placing a bar passes every tool option; a clone passes none and keeps
+  // what it was copied with.
+  initialize: function(elem, options = {}) {
+    const pb = progress_bar
+    pb.set_colors(elem, { full: options.color, empty: options.empty_color, bg: options.bg_color })
+    if (options.style !== undefined) pb.set_style(elem, options.style)
+    if (options.corners !== undefined) pb.set_corners(elem, options.corners)
+    if (options.max !== undefined) pb.set_max(elem, options.max)
+    if (options.max !== undefined || options.value !== undefined) {
+      pb.set_value(elem, options.value ?? pb.max_of(elem))
+    }
+    if (options.name !== undefined) pb.set_name(elem, options.name)
+    if (options.show_value !== undefined) pb.set_show_value(elem, options.show_value)
+    if (options.show_name !== undefined) pb.set_show_name(elem, options.show_name)
+    pb.layout(elem)
+  },
+
+  on_resized: function(elem) {
+    progress_bar.layout(elem)
+  },
+
+  editableFields: function(elem) {
+    const pb = progress_bar
+    const colors = pb.colors_of(elem)
+    return {
+      values: {
+        max:         pb.max_of(elem),
+        value:       pb.value_of(elem),
+        full_color:  colors.full,
+        empty_color: colors.empty,
+        bg_color:    colors.bg,
+        style:       Object.keys(pb.STYLES).indexOf(pb.style_of(elem)),
+        corners:     Object.keys(pb.CORNERS).indexOf(pb.corners_of(elem)),
+        show_name:   pb.shows_name(elem),
+        show_value:  pb.shows_value(elem),
+      },
+      types: {
+        max:         { kind: 'number', label: 'Max value', min: 1, max: pb.MAX_LIMIT, step: 1, show: ['edit'] },
+        value:       { kind: 'number', label: 'Value', min: 0, max: pb.max_of(elem), step: 1, show: ['edit'] },
+        full_color:  { kind: 'color-hsl', label: 'Full color', show: ['edit'] },
+        empty_color: { kind: 'color-hsl', label: 'Empty color', show: ['edit'] },
+        bg_color:    { kind: 'color-hsl', label: 'Background color', show: ['edit'] },
+        style:       { kind: 'number', label: 'Style', min: 0, max: Object.keys(pb.STYLES).length - 1, step: 1, show: ['edit'] },
+        corners:     { kind: 'number', label: 'Corners', min: 0, max: Object.keys(pb.CORNERS).length - 1, step: 1, show: ['edit'] },
+        show_name:   { kind: 'bool', label: 'Show name', show: ['edit'] },
+        show_value:  { kind: 'bool', label: 'Show value', show: ['edit'] },
+      },
+    }
+  },
+
+  applyEdit: function(elem, editData) {
+    const pb = progress_bar
+    pb.set_colors(elem, {
+      full: editData.full_color, empty: editData.empty_color, bg: editData.bg_color,
+    })
+    if (editData.style !== undefined) pb.set_style(elem, editData.style)
+    if (editData.corners !== undefined) pb.set_corners(elem, editData.corners)
+    if (editData.max !== undefined) pb.set_max(elem, editData.max)
+    if (editData.value !== undefined) pb.set_value(elem, editData.value)
+    if (editData.show_value !== undefined) pb.set_show_value(elem, editData.show_value)
+    if (editData.show_name !== undefined) pb.set_show_name(elem, editData.show_name)
+  },
+
+  menu: {
+    '±1': {
+      eventName: 'progress_bar_step',
+      applicable: (elem) => true,
+      handler: function(evt, { delta } = {}) {
+        progress_bar.step(this, delta ?? 1)
+      },
+      radial: {
+        'Step': { param: 'delta', type: 'enum', values: [-1, 1], labels: ['−1', '+1'], default: 1 },
+      },
+    },
+    'Set': {
+      pill: false,
+      eventName: 'progress_bar_set',
+      applicable: (elem) => true,
+      handler: function(evt, { value } = {}) {
+        if (value !== undefined) progress_bar.set_value(this, value)
+      },
+      radial: (elem) => ({
+        'Value': {
+          param: 'value', type: 'integer', min: 0,
+          max: progress_bar.max_of(elem), default: progress_bar.value_of(elem),
+        },
+      }),
+    },
+  },
+}
+
+    ]]></script>
+
+  <g class="tt_rotor">
+    <rect class="bg tt_wh_follow_resize" x="0" y="0" width="200" height="56" rx="8"
+       fill="#f5f6f8" />
+    <g class="label_row">
+      <mask id="pb-name-mask">
+        <text class="name_text" x="8" y="17"
+           font-family="'Atkinson Hyperlegible', sans-serif" font-size="13" fill="#ffffff"><tspan class="tt_name"></tspan></text>
+      </mask>
+      <rect class="name_ink" x="0" y="0" width="200" height="24"
+         fill="#f5f6f8" filter="url(#pb-polarize)" mask="url(#pb-name-mask)" />
+    </g>
+    <svg class="bar style-blocks" x="8" y="28" width="184" height="24"
+       viewBox="0 0 10 1" preserveAspectRatio="none" overflow="visible">
+      <line class="track" x1="0" y1="0.5" x2="10" y2="0.5"
+         stroke="#d9dee7" stroke-width="1" stroke-linecap="butt"
+         stroke-dasharray="0.9 0.1" stroke-dashoffset="-0.05" />
+      <line class="fill" x1="0" y1="0.5" x2="10" y2="0.5"
+         stroke="#3b7dd8" stroke-width="1" stroke-linecap="butt"
+         stroke-dasharray="0.9 0.1" stroke-dashoffset="-0.05" />
+    </svg>
+    <mask id="pb-value-mask">
+      <text class="value_text" x="186" y="45.6" text-anchor="end"
+         font-family="'Atkinson Hyperlegible', sans-serif" font-size="16" font-weight="bold"
+         fill="#ffffff"><tspan class="tspan_value">10</tspan></text>
+    </mask>
+    <rect class="value_ink" x="8" y="28" width="184" height="24"
+       fill="#3b7dd8" filter="url(#pb-polarize)" mask="url(#pb-value-mask)" />
+  </g>
+</svg>
