@@ -33,10 +33,10 @@ var d6 = {
   animations: {
     '*': {
       init: function (stage, info) { /* once, on press */ },
-      hold: function (stage, info) { /* every frame while held */ },
+      hold: function (stage, direction, intensity) { /* every frame while held */ },
     },
     'menu:Roll': {
-      down: function (stage, info) { /* once, after the action lands */ },
+      down: function (stage, direction, intensity) { /* once, after the action lands */ },
     },
   },
 }
@@ -100,10 +100,17 @@ bowstring square). `down` belongs to the action itself.
 
 ### 2.4 The stage
 
-Every phase function is called as `fn(stage, info)`. `this` is undefined,
-so arrow functions are fine here. **The live toy element is never passed
-in.** One press shares one stage from `init` through `down`, so `down` can
-pick up the pose that `hold` left.
+The phases are called as:
+
+```
+init(stage, info)
+hold(stage, direction, intensity, info)
+down(stage, direction, intensity, info)
+```
+
+`this` is undefined, so arrow functions are fine here. **The live toy
+element is never passed in.** One press shares one stage from `init` through
+`down`, so `down` can pick up the pose that `hold` left.
 
 ```
 stage.pose       <g> to transform: rotate, scale, translate. It holds the copy
@@ -114,6 +121,7 @@ stage.fx         <g> above the pose for particles and extra marks; not clipped.
 stage.box        { x, y, width, height, cx, cy } in the toy's viewBox units.
 stage.scale      screen px per viewBox unit, for sizes that should stay
                  constant on screen.
+stage.rotation   the toy's own rotation in degrees, 0 when unrotated.
 stage.paint      the local player's gradient url, or their colour.
 stage.state      {}: scratch space, shared by the press's init → hold → down.
 stage.hideToy()  hides the real toy until the stage ends (§3.3).
@@ -137,13 +145,32 @@ handler left it. A die tumbles showing its old face and lands on the new one.
 At the end of the stage, the real toy reappears in the same state as the
 `after` copy, so the swap leaves no visible seam.
 
+**`direction`** and **`intensity`** describe the bowstring. Both can be
+ignored: a function that declares only `(stage)` works the same.
+
+- **`direction`** is the angle of the pull, from the action square to the
+  pointer, in degrees from +x. It runs clockwise on screen, because SVG's y
+  axis points down, and lies in -180..180. The launch direction is
+  `direction + 180`. It is measured on screen, so the toy's own rotation is
+  not taken out. Subtract `stage.rotation` to get it in the toy's viewBox
+  units. It is `null` when `intensity` is 0.
+- **`intensity`** is the length of the bowstring, in screen px, so it means
+  the same at any zoom. It is not capped. `info.t` gives it normalised
+  against `MAX_PULL`.
+
+| Trigger | `direction`, `intensity` |
+|---------|--------------------------|
+| `hold`, every frame | the pull right now |
+| `down` after a charged or radial release | the pull at the moment of release |
+| `down` after a tap, double-click, menu button, standing radial pick or group action | `null`, `0` |
+
 `info` holds:
 
 | Phase | `info` |
 |-------|--------|
 | init  | `{ key }`: the default action this press would fire |
-| hold  | `{ key, heldMs, pull, t, pick }`. `pull` is in screen px, `t` is `pull` normalised 0..1 against `MAX_PULL`, and `pick` is the spoke key under the pointer, or null |
-| down  | `{ key, how, charged, pull, params }`. `how` is one of `'tap'`, `'charged'`, `'radial'`, `'dblclick'`, `'menu'`, `'group'` |
+| hold  | `{ key, heldMs, t, pick }`. `t` is `intensity` normalised 0..1 against `MAX_PULL`, and `pick` is the spoke key under the pointer, or null |
+| down  | `{ key, how, charged, t, params }`. `how` is one of `'tap'`, `'charged'`, `'radial'`, `'dblclick'`, `'menu'`, `'group'` |
 
 ### 2.5 Return values and lifetime
 
@@ -163,9 +190,9 @@ A worked example:
 
 ```js
 'menu:Roll': {
-  down: (stage, { charged, pull }) => {
+  down: (stage, direction, intensity, { charged }) => {
     stage.hideToy()
-    const ms = charged ? 450 + Math.min(pull, 200) * 2 : 350
+    const ms = charged ? 450 + Math.min(intensity, 200) * 2 : 350
     const turns = charged ? 2 : 1
     const { cx, cy } = stage.box
     return (t) => {
@@ -287,7 +314,7 @@ would be a doc mutation.
   | `toy:action:press`   | `Delight.startBowstring` | `{ pressId, id, key }` |
   | `toy:action:release` | `Delight.endBowstring`, on every path | `{ pressId }` |
   | `toy:action:before`  | `App.invokeToyMenuAction(s)`, before the handler | `{ pressId?, ids, namespace, key, how }` |
-  | `toy:action:done`    | the same, after success | `{ pressId?, ids, namespace, key, how, charged, pull, params }` |
+  | `toy:action:done`    | the same, after success | `{ pressId?, ids, namespace, key, how, charged, direction, intensity, params }` |
   | `toy:action:fail`    | the same, on throw | `{ pressId?, ids }` |
 
   `toy:action:before` is the only signal that has to be handled synchronously.
@@ -296,7 +323,8 @@ would be a doc mutation.
 - **`how` is threaded through.** `invokeToyMenuAction` gets an options
   argument for `how` and `pressId`. Its callers (`fireBowstring`,
   `objectDoubleClick`, the pill, `fireGroupAction`) pass their own values.
-- **`hold` reads `getBowstringState()`**, which gains `pick`. `hold` is driven
+- **`hold` reads `getBowstringState()`**, which gains `pick` and
+  `direction`. Its existing `pull` is passed as `intensity`. `hold` is driven
   by `delight_toy.js`'s own painter, not by pointermove, so it keeps running
   while the pointer is still.
 - **The bowstring's generic toy echo is skipped** (the skewing `toyDelight`
@@ -310,6 +338,8 @@ would be a doc mutation.
 
 Unit tests (`vitest`):
 
+- `direction` and `intensity` for pulls in each quadrant, at two zooms, and
+  `null`/`0` for every trigger that has no pull;
 - context resolution: specificity, falling back phase by phase, namespace
   ties, unknown phase names;
 - the stage lifecycle on a fake clock (`frames.stopAll`): painter end, the
@@ -341,8 +371,8 @@ Each commit lands on its own, with tests green:
    behaviour.
 3. `delight_toy.js` with `down` only, the `toy:action:before/done/fail`
    signals, and `how` threaded through `app.js`. Unit and e2e tests.
-4. `init`/`hold`: `toy:action:press/release`, `pick` added to
-   `getBowstringState`, and the toy echo skipped when a toy animates itself.
+4. `init`/`hold`: `toy:action:press/release`, `pick` and `direction` added
+   to `getBowstringState`, and the toy echo skipped when a toy animates itself.
 5. The tripwire.
 6. First consumer: a `dice.animations['*']` tumble in `dice_utils.js`.
 7. A new "Animations" section in `TOYS.md`.
