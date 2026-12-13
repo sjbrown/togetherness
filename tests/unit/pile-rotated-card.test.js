@@ -19,6 +19,7 @@ const SVGS   = {
   'toy/single_poker_card.svg':  TOY('single_poker_card.svg'),
 }
 const JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/container.js'), 'utf8')
+const CARD_JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/card.js'), 'utf8')
 
 let onReparent, onDelete
 beforeEach(() => {
@@ -28,6 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (SVGS[url]) return { ok: true, text: async () => SVGS[url] }
     if (url === 'toy/js/container.js') return { ok: true, text: async () => JS }
+    if (url === 'toy/js/card.js') return { ok: true, text: async () => CARD_JS }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })

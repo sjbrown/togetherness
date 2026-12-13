@@ -1580,6 +1580,16 @@ export const TOY_TYPES = {
     defaults: {},
     options: [],
   },
+  created_deck: {
+    name:    'created_deck',
+    toyType: 'created_deck',
+    file: 'created_deck.svg',
+    label: 'Deck',
+    iconUrl: 'toy/created_deck.svg',
+    layer:   'toys',
+    defaults: {},
+    options: [],
+  },
   stack: {
     name:    'stack',
     toyType: 'stack',

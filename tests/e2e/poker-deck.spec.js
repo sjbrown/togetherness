@@ -56,7 +56,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   });
   const full = await geom();
   const sizeFor = (n) => page.evaluate((n) => {
-    const d = window.poker_deck, r = (v) => Math.round(v * 100) / 100;
+    const d = window.deck, r = (v) => Math.round(v * 100) / 100;
     return { w: r(d.CARD_WIDTH + d.CARD_STEP_X * (n - 1)), h: r(d.CARD_HEIGHT + d.CARD_STEP_Y * (n - 1)) };
   }, n);
   const fullSize = await sizeFor(52);
@@ -169,7 +169,7 @@ test('dragging a card onto the deck takes it back in', async () => {
   // Seated where the deck puts its top card, even though the app first moved
   // the toy to the drop point (a deck has no landing position).
   const seat = await page.evaluate(() => {
-    const d = window.poker_deck, r = (v) => Math.round(v * 100) / 100;
+    const d = window.deck, r = (v) => Math.round(v * 100) / 100;
     return [String(r(-d.CARD_STEP_X * 51)), String(r(-d.CARD_STEP_Y * 51))];
   });
   expect(await deck.locator(`.tt_contents > .toy[data-id="${drawnId}"] > svg`)
@@ -207,6 +207,57 @@ test('the toy:reparent event refuses a chip, with an error, and leaves it on the
   expect(error).toMatch(/does not accept/);
   await expect(chip).toHaveCount(1); // still a top-level toy
   await expect(deck.locator('.tt_contents > [data-toy-type="chip"]')).toHaveCount(0);
+
+  await browser.close();
+});
+
+test('Create New Deck turns a named pile into a deck of its cards, and they return to it', async () => {
+  const browser = await launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+
+  const box = await page.locator('#canvas').boundingBox();
+  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.waitForTimeout(100);
+  await page.mouse.click(box.x + 150, box.y + 250);
+  const source = page.locator('[data-toy-type="poker_deck"]');
+  await expect(source).toHaveCount(1, { timeout: 5000 });
+  await invoke(page, await source.getAttribute('data-id'), 'poker_deck', 'Draw', { num: 3 });
+  const onTable = page.locator('#toys-layer > [data-toy-type="single_poker_card"]');
+  await expect(onTable).toHaveCount(3, { timeout: 5000 });
+  const cardIds = await onTable.evaluateAll(els => els.map(el => el.dataset.id));
+
+  await page.evaluate((ids) => {
+    const detail = { toyType: 'poker_card_pile', x: 600, y: 300, initArgs: ids, retval: {} };
+    document.dispatchEvent(new CustomEvent('toy:add', { detail }));
+  }, cardIds);
+  const pile = page.locator('[data-toy-type="poker_card_pile"]');
+  await expect(pile).toHaveCount(1, { timeout: 5000 });
+  const pileId = await pile.getAttribute('data-id');
+  await page.evaluate((id) => {
+    const detail = { id, name: 'Tavern', retval: {} };
+    document.dispatchEvent(new CustomEvent('toy:edit', { detail }));
+  }, pileId);
+  await expect(pile.locator('.tspan_pile_name')).toHaveText('Tavern');
+
+  await invoke(page, pileId, 'poker_card_pile', 'Create New Deck');
+  const made = page.locator('#toys-layer > [data-toy-type="created_deck"]');
+  await expect(made).toHaveCount(1, { timeout: 5000 });
+  await expect(pile).toHaveCount(0);
+  const inMade = made.locator(':scope > svg > .tt_contents > .toy');
+  await expect(inMade).toHaveCount(3);
+  expect(await inMade.evaluateAll(els => els.map(el => el.dataset.id))).toEqual(cardIds);
+  await expect(made.locator('.tspan_deck_name')).toHaveText('Tavern');
+  await expect(made.locator('.tspan_count')).toHaveText('3');
+  for (const el of await inMade.all()) await expect(el).toHaveAttribute('data-home-deck', 'Tavern');
+
+  // Drawn from the new deck, a card goes back to it, not to the deck it was dealt from.
+  await invoke(page, await made.getAttribute('data-id'), 'created_deck', 'Draw');
+  await expect(onTable).toHaveCount(1, { timeout: 5000 });
+  await invoke(page, cardIds[2], 'single_poker_card', 'Return to deck');
+  await expect(inMade).toHaveCount(3);
+  await expect(onTable).toHaveCount(0);
 
   await browser.close();
 });
