@@ -22,6 +22,7 @@ const read = (f) => fs.readFileSync(path.join(TOY_DIR, f), 'utf8')
 const DECK_SVG = read('poker_deck.svg')
 const CARD_SVG = read('single_poker_card.svg')
 const PILE_SVG = read('poker_card_pile.svg')
+const CREATED_SVG = read('created_deck.svg')
 const CONTAINER_JS = read('js/container.js')
 const DECK_JS = read('js/deck.js')
 const CHIP_SVG = read('chip.svg')
@@ -49,7 +50,7 @@ function wirePlatform(ydoc, layerEl) {
   removeListeners = [
     on('toy:add', (e) => {
       const { toyType, x, y, color, initArgs } = e.detail
-      const svg = { single_poker_card: CARD_SVG, poker_card_pile: PILE_SVG }[toyType]
+      const svg = { single_poker_card: CARD_SVG, poker_card_pile: PILE_SVG, created_deck: CREATED_SVG }[toyType]
       const toyEl = addToyEl(ydoc, layerEl, { id: `new${n++}`, toyType, x, y, color }, svg)
       runInitializers(toyEl, toyType, initArgs)
     }),
@@ -61,13 +62,14 @@ function wirePlatform(ydoc, layerEl) {
 beforeEach(() => {
   _clearSvgTextCache()
   _resetToyScriptState()
-  for (const ns of ['poker_deck', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
+  for (const ns of ['poker_deck', 'created_deck', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/poker_deck.svg')        return { ok: true, text: async () => DECK_SVG }
     if (url === 'toy/single_poker_card.svg') return { ok: true, text: async () => CARD_SVG }
     if (url === 'toy/poker_card_pile.svg')         return { ok: true, text: async () => PILE_SVG }
     if (url === 'toy/js/container.js')       return { ok: true, text: async () => CONTAINER_JS }
     if (url === 'toy/js/deck.js')            return { ok: true, text: async () => DECK_JS }
+    if (url === 'toy/created_deck.svg')      return { ok: true, text: async () => CREATED_SVG }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })
@@ -1232,5 +1234,101 @@ describe('dealing a nested card', () => {
     const dealt = onTable(t.layerEl)
     expect(dealt).toHaveLength(3)
     expect(dealt.every(faceDown)).toBe(true)
+  })
+})
+
+describe('created_deck: a deck made from a pile', () => {
+  // A table as table() makes it, with created_deck's scripts loaded, and
+  // cards a, b, c (bottom to top) in pile1.
+  async function withPile() {
+    const t = await table()
+    t.place('cd0', 'created_deck', CREATED_SVG)
+    activateLayerToyScripts(t.ydoc, t.layerEl)
+    await new Promise(r => setTimeout(r, 0))
+    deleteEl(t.layerEl, 'cd0')
+    ;['a', 'b', 'c'].forEach((id, i) => loose(t.place, id, 2, i + 1))
+    runInitializers(findEl(t.layerEl, 'pile1'), 'poker_card_pile', ['a', 'b', 'c'])
+    return t
+  }
+
+  // A created_deck made from pile1 the way toy:add makes one.
+  function fromPile(t, deckName = 'Tavern') {
+    const placed = t.place('cd1', 'created_deck', CREATED_SVG)
+    const el = placed.toyEl ?? placed
+    runInitializers(el, 'created_deck', { deck_name: deckName, from_pile: 'pile1' })
+    return el
+  }
+
+  const cardIds = (layerEl, deckId) => toysIn(layerEl, deckId).map(c => c.getAttribute('data-id'))
+  const faceDown = (card) => !!card.querySelector('.card_front + .card_back')
+
+  test('is a toy type with an empty deck, but not a palette tool', () => {
+    expect(TOY_TYPES.created_deck.file).toBe('created_deck.svg')
+    expect(TOOLS.map(t => t.toyType)).not.toContain('created_deck')
+    expect(CREATED_SVG).toContain('<g class="tt_contents" data-tt-matches=".card"></g>')
+  })
+
+  test('both kinds of deck mark their root svg as card_deck', () => {
+    for (const svg of [DECK_SVG, CREATED_SVG]) {
+      const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
+      expect(root.classList.contains('card_deck')).toBe(true)
+    }
+  })
+
+  test('from_pile moves the pile\'s cards in, in order, homes them to the name, and deletes the pile', async () => {
+    const t = await withPile()
+    const deckEl = fromPile(t)
+    expect(cardIds(t.layerEl, 'cd1')).toEqual(['a', 'b', 'c'])
+    expect(inDeck(t.layerEl, 'cd1')).toHaveLength(3)
+    for (const card of toysIn(t.layerEl, 'cd1')) {
+      expect(card.getAttribute('data-home-deck')).toBe('Tavern')
+      expect(faceDown(card)).toBe(true)
+    }
+    expect(findEl(t.layerEl, 'pile1')).toBeFalsy()
+    expect(deckEl.querySelector('.tspan_deck_name').textContent).toBe('Tavern')
+    expect(deckEl.querySelector('.tspan_count').textContent).toBe('3')
+  })
+
+  test('a card drawn from it goes back with Return to deck', async () => {
+    const t = await withPile()
+    fromPile(t)
+    invokeMenuAction(t.ydoc, t.layerEl, findEl(t.layerEl, 'cd1'), 'created_deck', 'Draw', undefined, AUTHOR, TABLE)
+    const card = findEl(t.layerEl, 'c')
+    expect(card.parentNode).toBe(t.layerEl)
+    expect(cardIds(t.layerEl, 'cd1')).toEqual(['a', 'b'])
+    giveBack(t, card)
+    expect(cardIds(t.layerEl, 'cd1')).toEqual(['a', 'b', 'c'])
+  })
+
+  test('a name already used by another deck is allowed; Return to deck then refuses', async () => {
+    const t = await withPile()
+    fromPile(t, 'deck1')
+    invokeMenuAction(t.ydoc, t.layerEl, findEl(t.layerEl, 'cd1'), 'created_deck', 'Draw', undefined, AUTHOR, TABLE)
+    const errors = []
+    const onError = (e) => { errors.push(e.detail.msg); e.detail.retval = {} }
+    document.addEventListener('error', onError)
+    try {
+      giveBack(t, findEl(t.layerEl, 'c'))
+    } finally {
+      document.removeEventListener('error', onError)
+    }
+    expect(errors).toEqual(['Multiple "deck1" decks, consolidate first'])
+    expect(findEl(t.layerEl, 'c').parentNode).toBe(t.layerEl)
+  })
+
+  test('a clone, initialized with no options, keeps its name and cards', async () => {
+    const t = await withPile()
+    const deckEl = fromPile(t)
+    runInitializers(deckEl, 'created_deck', undefined)
+    expect(cardIds(t.layerEl, 'cd1')).toEqual(['a', 'b', 'c'])
+    expect(deckEl.querySelector('.tspan_deck_name').textContent).toBe('Tavern')
+  })
+
+  test('a from_pile that is no longer on the table leaves an empty deck', async () => {
+    const t = await withPile()
+    deleteEl(t.layerEl, 'pile1')
+    const deckEl = fromPile(t)
+    expect(inDeck(t.layerEl, 'cd1')).toHaveLength(0)
+    expect(deckEl.querySelector('.tspan_deck_name').textContent).toBe('Tavern')
   })
 })

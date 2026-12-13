@@ -175,8 +175,10 @@ var single_poker_card = {
   home_decks: function(elem) {
     const deckName = elem.getAttribute('data-home-deck')
     if (!deckName) return []
-    const decks = elem.closest('#toys-layer')?.querySelectorAll('.toy[data-toy-type="poker_deck"]') ?? []
-    return [...decks].filter(deck =>
+    // Every kind of deck marks its root <svg> with card_deck.
+    const svgs = elem.closest('#toys-layer')?.querySelectorAll('.toy > svg.card_deck') ?? []
+    const decks = [...svgs].map(svg => svg.parentNode)
+    return decks.filter(deck =>
       deck.querySelector(`.${deck.getAttribute('data-id')}__tt_name`)?.textContent === deckName)
   },
 

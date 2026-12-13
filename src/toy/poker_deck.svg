@@ -6,7 +6,7 @@
    viewBox="-10.2 -25.5 110.2 175.5"
    version="1.1"
    id="poker_deck"
-   class="poker_deck"
+   class="poker_deck card_deck"
    >
   <defs id="defs_poker_deck">
     <filter class="tt_color_filter"

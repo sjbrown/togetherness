@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="100"
+   height="150"
+   viewBox="0 0 100 150"
+   version="1.1"
+   id="created_deck"
+   class="created_deck card_deck"
+   >
+  <defs id="defs_created_deck">
+    <filter class="tt_color_filter"
+       id="app-filter-colorize"
+       color-interpolation-filters="sRGB">
+      <feColorMatrix
+         id="recolorize-filter-matrix"
+         type="matrix"
+         values="1.0 0.0 0.0 0.0  0.0
+                 1.0 0.0 0.0 0.0  0.0
+                 1.0 0.0 0.0 0.0  0.0
+                 0.0 0.0 0.0 1.0  0.0" />
+    </filter>
+  </defs>
+  <script
+     type="text/javascript"
+     src="js/deck.js"
+     data-namespace="deck"
+     id="script_deck" />
+  <script
+     type="text/javascript"
+     data-namespace="created_deck"
+     id="script_created_deck"><![CDATA[
+
+// A deck made from a pile's cards (poker_card_pile's Create New Deck). It
+// starts empty; everything a deck does with its cards is deck.js's.
+var created_deck = {
+
+  menu: {
+    'Draw': {
+      eventName: 'created_deck_draw',
+      applicable: (node) => deck.cards(node).length > 0,
+      handler: function(evt, { num } = {}) {
+        deck.draw(this, num ?? 1)
+      },
+      uiLabel: (node) => `Draw (${deck.cards(node).length})`,
+      radial: (node) => ({
+        'How many': { param: 'num', type: 'integer', default: 1, min: 1,
+                      max: Math.max(1, Math.min(5, deck.cards(node).length)) },
+      }),
+    },
+    'Shuffle': {
+      eventName: 'created_deck_shuffle',
+      applicable: (node) => deck.cards(node).length > 1,
+      handler: function(evt) {
+        deck.shuffle(this)
+      },
+      radial: true,
+    },
+  },
+
+  // Takes the name first, so the cards are homed to it as they come in,
+  // then moves in the from_pile pile's cards, bottom first, and deletes the
+  // emptied pile. A clone arrives with no options and changes nothing.
+  initialize: function(elem, options = {}) {
+    const deckName = String(options.deck_name ?? '').trim()
+    if (deckName) deck.set_deck_name(elem, deckName)
+    if (!options.from_pile) return
+    const pile = elem.closest('#toys-layer')?.querySelector(`[data-id="${options.from_pile}"]`)
+    const group = pile?.querySelector(':scope > svg > .tt_contents')
+    if (!group) return
+    const containerId = elem.getAttribute('data-id')
+    for (const card of [...group.querySelectorAll(':scope > .toy')]) {
+      deck.event('toy:reparent', { id: card.getAttribute('data-id'), containerId })
+    }
+    if (!group.querySelector(':scope > .toy')) {
+      deck.event('toy:delete', { id: options.from_pile })
+    }
+  },
+
+  editableFields: function(elem) {
+    return deck.editable_fields(elem)
+  },
+
+  applyEdit: function(elem, editData) {
+    deck.apply_toggles(elem, editData)
+    if (editData.name !== undefined) deck.set_deck_name(elem, String(editData.name).trim())
+  },
+
+  contents_change_handler: function(elem) {
+    deck.refresh(elem)
+  },
+
+}
+
+  ]]></script>
+
+  <g class="tt_colored" filter="url(#app-filter-colorize)">
+    <rect x="0" y="0" width="100" height="150" rx="10" ry="10"
+          fill="#c0c0c0" fill-opacity="0.4" stroke="#000" stroke-width="0.5" stroke-dasharray="4 3" />
+  </g>
+  <g class="tt_contents" data-tt-matches=".card"></g>
+  <g class="deck_name_label">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <rect
+         class="rect_deck_name_label"
+         x="1" y="131" width="70" height="16" rx="8" ry="8"
+         fill="#ffffff" />
+      <text
+         class="text_deck_name_label"
+         x="5"
+         y="142"
+         style="font-style:normal;font-variant:normal;font-weight:normal;
+         font-size:8px;line-height:1.25;font-family:monospace;
+         text-anchor:start;fill:#000000;fill-opacity:1"
+         ><tspan class="tspan_deck_name tt_name"></tspan></text>
+    </g>
+  </g>
+  <g class="deck_summary">
+    <g class="tt_colored" filter="url(#app-filter-colorize)">
+      <circle
+         class="circle_deck_summary"
+         cx="89" cy="139" r="11"
+         fill="#ffffff" />
+      <text
+         class="text_deck_summary"
+         x="89"
+         y="144"
+         style="font-style:normal;font-variant:normal;font-weight:normal;
+         font-size:14px;line-height:1.25;font-family:sans-serif;
+         text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1"
+         ><tspan class="tspan_count">0</tspan></text>
+    </g>
+  </g>
+</svg>
