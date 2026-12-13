@@ -204,12 +204,12 @@ var poker_card_pile = {
     return elem.querySelector(':scope > svg > .pile_name_label .tspan_pile_name')?.textContent ?? ''
   },
 
-  // A named pile of poker cards only: a deck can't count or draw anything else.
+  // A named pile of one type of card: a deck holds a single type.
   create_deck_applicable: function(elem) {
     if (!poker_card_pile.pile_name(elem)) return false
-    const cards = [...elem.querySelectorAll(':scope > svg > .tt_contents > .toy')]
-    return cards.length > 0
-        && cards.every(card => card.getAttribute('data-toy-type') === 'single_poker_card')
+    const types = [...elem.querySelectorAll(':scope > svg > .tt_contents > .toy')]
+      .map(card => card.getAttribute('data-toy-type'))
+    return types.length > 0 && types.every(type => type === types[0])
   },
 
   // Asks for a created_deck where the pile is, named after it. The deck's

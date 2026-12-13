@@ -115,7 +115,7 @@ var deck = {
     const deckName = deck.deck_name(elem)
     deck.cards(elem).filter(card => card.matches('.toy')).forEach(toy => {
       if (!toy.querySelector('.card_front + .card_back')) {
-        globalThis.single_poker_card?.flip_card_to_back(toy)
+        globalThis[toy.getAttribute('data-toy-type')]?.flip_card_to_back?.(toy)
       }
       if (parseFloat(toy.getAttribute('data-rotate'))) {
         toy.setAttribute('data-rotate', '0')
@@ -163,13 +163,46 @@ var deck = {
     })
   },
 
+  // The largest card's width and height; a poker card's for an empty deck.
+  card_size: function(elem) {
+    let width = 0, height = 0
+    for (const card of deck.cards(elem)) {
+      const svg = deck.svg_of(card)
+      width  = Math.max(width,  parseFloat(svg?.getAttribute('width'))  || 0)
+      height = Math.max(height, parseFloat(svg?.getAttribute('height')) || 0)
+    }
+    return { width: width || deck.CARD_WIDTH, height: height || deck.CARD_HEIGHT }
+  },
+
+  // The label and count are drawn for a poker-sized card, at the bottom left
+  // and bottom right; for another size they move to its corners, and the
+  // .deck_outline drawn under the cards takes its size.
+  _place_corners: function(elem, width, height) {
+    const dx = deck.round(width - deck.CARD_WIDTH)
+    const dy = deck.round(height - deck.CARD_HEIGHT)
+    const place = (el, x, y) => {
+      if (!el) return
+      if (x || y) deck.set(el, 'transform', `translate(${x} ${y})`)
+      else el.removeAttribute('transform')
+    }
+    place(elem.querySelector(':scope > svg > .deck_name_label'), 0, dy)
+    place(elem.querySelector(':scope > svg > .deck_summary'), dx, dy)
+    const outline = elem.querySelector(':scope > svg .deck_outline')
+    if (outline) {
+      deck.set(outline, 'width', width)
+      deck.set(outline, 'height', height)
+    }
+  },
+
   // The deck's <svg> is exactly big enough for its stack of cards.
   // The bottom and right edges are fixed, and it grows and shrinks up and
   // to the left as cards come and go.
   fit: function(elem) {
     const outerSvg = elem.querySelector(':scope > svg')
     if (!outerSvg) return
-    const { CARD_WIDTH, CARD_HEIGHT, round } = deck
+    const { round } = deck
+    const { width: CARD_WIDTH, height: CARD_HEIGHT } = deck.card_size(elem)
+    deck._place_corners(elem, CARD_WIDTH, CARD_HEIGHT)
     const n = deck.cards(elem).length
     const step = deck.step(n)
     const extra = Math.max(0, n - 1)
@@ -188,13 +221,19 @@ var deck = {
     deck.set(outerSvg, 'viewBox', `${-lean} ${-rise} ${width} ${height}`)
   },
 
+  // Primordial <svg class="card">s, and the card toys the deck's
+  // data-tt-matches lets in; this keeps a hand-edited file's strangers from
+  // being treated as cards.
   cards: function(elem) {
     const group = elem.querySelector('.tt_contents')
-    // Only cards are let in (data-tt-matches); this keeps a hand-edited file's
-    // strangers from being treated as cards.
-    return group
-      ? [...group.querySelectorAll(':scope > svg.card, :scope > .toy[data-toy-type="single_poker_card"]')]
-      : []
+    if (!group) return []
+    const matches = group.getAttribute('data-tt-matches') || '.card'
+    const isCard = (toy) => {
+      const svg = toy.querySelector(':scope > svg')
+      try { return !!svg && (toy.matches(matches) || svg.matches(matches)) } catch { return false }
+    }
+    return [...group.children].filter(child =>
+      child.matches('svg.card') || (child.matches('.toy') && isCard(child)))
   },
 
   bounding_box: function(elem) {
@@ -212,10 +251,11 @@ var deck = {
     const { x, y, w, h } = deck.bounding_box(elem)
     const color = elem.getAttribute('data-color') || undefined
     const count = Math.min(num, cards.length)
+    const cardHeight = deck.card_size(elem).height
     for (let i = 0; i < count; i++) {
       const card = cards.pop()
       const cx = x + w + 60 + 20 * i
-      const cy = y + h - deck.CARD_HEIGHT / 2
+      const cy = y + h - cardHeight / 2
 
       // Two possibilities - the card is already a toy (it's been a standalone
       // toy on the table already) or it's just a primordial <svg class="card">

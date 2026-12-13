@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
@@ -51,7 +51,7 @@ function wirePlatform(ydoc, layerEl) {
   removeListeners = [
     on('toy:add', (e) => {
       const { toyType, x, y, color, initArgs } = e.detail
-      const svg = { single_poker_card: CARD_SVG, poker_card_pile: PILE_SVG, created_deck: CREATED_SVG }[toyType]
+      const svg = { single_poker_card: CARD_SVG, poker_card_pile: PILE_SVG, created_deck: CREATED_SVG, note_card: NOTE_SVG }[toyType]
       const toyEl = addToyEl(ydoc, layerEl, { id: `new${n++}`, toyType, x, y, color }, svg)
       runInitializers(toyEl, toyType, initArgs)
     }),
@@ -63,7 +63,7 @@ function wirePlatform(ydoc, layerEl) {
 beforeEach(() => {
   _clearSvgTextCache()
   _resetToyScriptState()
-  for (const ns of ['poker_deck', 'created_deck', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
+  for (const ns of ['poker_deck', 'created_deck', 'note_card', 'deck', 'single_poker_card', 'poker_card_pile', 'container']) delete globalThis[ns]
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/poker_deck.svg')        return { ok: true, text: async () => DECK_SVG }
     if (url === 'toy/single_poker_card.svg') return { ok: true, text: async () => CARD_SVG }
@@ -71,6 +71,7 @@ beforeEach(() => {
     if (url === 'toy/js/container.js')       return { ok: true, text: async () => CONTAINER_JS }
     if (url === 'toy/js/deck.js')            return { ok: true, text: async () => DECK_JS }
     if (url === 'toy/created_deck.svg')      return { ok: true, text: async () => CREATED_SVG }
+    if (url === 'toy/note_card.svg')         return { ok: true, text: async () => NOTE_SVG }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })
@@ -1028,11 +1029,11 @@ describe('drop filtering: `data-tt-matches` on a container\'s tt_contents', () =
     return t
   }
 
-  test('the deck and the pile declare .card', async () => {
+  test('the pile declares .card, and the poker deck only poker cards', async () => {
     const t = await dropTable()
-    for (const id of ['deck1', 'pile1']) {
-      expect(findEl(t.layerEl, id).querySelector('[class*="tt_contents"]').getAttribute('data-tt-matches')).toBe('.card')
-    }
+    const matchesOf = (id) => findEl(t.layerEl, id).querySelector('[class*="tt_contents"]').getAttribute('data-tt-matches')
+    expect(matchesOf('pile1')).toBe('.card')
+    expect(matchesOf('deck1')).toBe('.single_poker_card')
   })
 
   test('a card dropped on the deck or the pile finds it as the target', async () => {
@@ -1055,7 +1056,7 @@ describe('drop filtering: `data-tt-matches` on a container\'s tt_contents', () =
 
   test('a selector that does not parse accepts nothing, and warns', async () => {
     const t = await dropTable()
-    t.place('bad', 'poker_deck', DECK_SVG.replace('data-tt-matches=".card"', 'data-tt-matches=">>>"'), 1500, 100)
+    t.place('bad', 'poker_deck', DECK_SVG.replace('data-tt-matches=".single_poker_card"', 'data-tt-matches=">>>"'), 1500, 100)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       expect(findDropTarget(t.layerEl, 'card1', 1500, 100)).toBeNull()
@@ -1203,7 +1204,7 @@ describe('a toy that is not a card cannot be put in a deck or a pile', () => {
 
   test('a selector that does not parse refuses everything, with a warning', async () => {
     const t = await table()
-    t.place('bad', 'poker_deck', DECK_SVG.replace('data-tt-matches=".card"', 'data-tt-matches=">>>"'), 1500, 100)
+    t.place('bad', 'poker_deck', DECK_SVG.replace('data-tt-matches=".single_poker_card"', 'data-tt-matches=">>>"'), 1500, 100)
     loose(t.place, 'card1', 1, 1)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
@@ -1368,7 +1369,7 @@ describe('created_deck: a deck made from a pile', () => {
     expect(getMenuActions(pileOf(t))[0].key).toBe('Fan')
   })
 
-  test('a pile holding anything but poker cards does not offer it', async () => {
+  test('a pile mixing types of card does not offer it', async () => {
     const t = await withPile()
     editEl(pileOf(t), { name: 'Tavern' })
     t.place('note', 'note_card', NOTE_SVG)
@@ -1409,6 +1410,75 @@ describe('created_deck: a deck made from a pile', () => {
     const deckId = decks[0].getAttribute('data-id')
     expect(cardIds(t.layerEl, deckId)).toEqual(['a', 'b', 'c'])
     expect(toysIn(t.layerEl, deckId).every(c => c.getAttribute('data-home-deck') === 'Tavern')).toBe(true)
+  })
+
+  // pile1 emptied, then given note cards n1, n2, n3 (bottom to top).
+  async function withNotePile() {
+    const t = await withPile()
+    for (const id of ['a', 'b', 'c']) deleteEl(t.layerEl, id)
+    const notes = ['n1', 'n2', 'n3'].map(id => t.place(id, 'note_card', NOTE_SVG))
+    activateLayerToyScripts(t.ydoc, t.layerEl)
+    await new Promise(r => setTimeout(r, 0))
+    notes.forEach(n => runInitializers(n.toyEl ?? n, 'note_card', { front_text: n.getAttribute?.('data-id') }))
+    runInitializers(pileOf(t), 'poker_card_pile', ['n1', 'n2', 'n3'])
+    editEl(pileOf(t), { name: 'Notes' })
+    return t
+  }
+  const madeDeck = (t) => t.layerEl.querySelector(':scope > [data-toy-type="created_deck"]')
+  const anyCards = (layerEl, deckId) => [...layerEl.querySelectorAll(`[data-id="${deckId}"] > svg > .tt_contents > .toy`)]
+  const anyIds = (layerEl, deckId) => anyCards(layerEl, deckId).map(c => c.getAttribute('data-id'))
+
+  test('a pile of note cards makes a deck of note cards, sized and labelled for them', async () => {
+    const t = await withNotePile()
+    expect(labels(pileOf(t))).toContain('Create New Deck')
+    createDeck(t)
+    const deckEl = madeDeck(t)
+    const deckId = deckEl.getAttribute('data-id')
+    expect(anyIds(t.layerEl, deckId)).toEqual(['n1', 'n2', 'n3'])
+    expect(deckEl.querySelector('.tspan_count').textContent).toBe('3')
+    for (const card of anyCards(t.layerEl, deckId)) {
+      expect(faceDown(card)).toBe(true)
+      expect(card.getAttribute('data-home-deck')).toBe('Notes')
+    }
+    expect(deckEl.querySelector('.tt_contents').getAttribute('data-tt-matches')).toBe('.note_card')
+    // A note card is 150 x 100: the deck, its outline and its corners follow.
+    const svg = deckEl.querySelector(':scope > svg')
+    const { step } = globalThis.deck
+    expect(parseFloat(svg.getAttribute('width'))).toBe(round2(150 + step(3).x * 2))
+    expect(parseFloat(svg.getAttribute('height'))).toBe(round2(100 + step(3).y * 2))
+    const outline = deckEl.querySelector('.deck_outline')
+    expect([outline.getAttribute('width'), outline.getAttribute('height')]).toEqual(['150', '100'])
+    expect(deckEl.querySelector(':scope > svg > .deck_name_label').getAttribute('transform')).toBe('translate(0 -50)')
+    expect(deckEl.querySelector(':scope > svg > .deck_summary').getAttribute('transform')).toBe('translate(50 -50)')
+  })
+
+  test('a deck of note cards deals a note card, takes one back, and refuses a poker card', async () => {
+    const t = await withNotePile()
+    createDeck(t)
+    const deckEl = madeDeck(t)
+    const deckId = deckEl.getAttribute('data-id')
+    invokeMenuAction(t.ydoc, t.layerEl, deckEl, 'created_deck', 'Draw', undefined, AUTHOR, TABLE)
+    expect(findEl(t.layerEl, 'n3').parentNode).toBe(t.layerEl)
+    const group = deckEl.querySelector('.tt_contents')
+    expect(acceptsToy(group, findEl(t.layerEl, 'n3'))).toBe(true)
+    reparentEl(t.layerEl, 'n3', deckId)
+    expect(anyIds(t.layerEl, deckId)).toEqual(['n1', 'n2', 'n3'])
+    const poker = loose(t.place, 'p1', 1, 1)
+    expect(acceptsToy(group, poker)).toBe(false)
+  })
+
+  test('a poker-card deck keeps its corners where the file draws them', async () => {
+    const t = await withPile()
+    const deckEl = fromPile(t)
+    expect(deckEl.querySelector(':scope > svg > .deck_name_label').hasAttribute('transform')).toBe(false)
+    expect(deckEl.querySelector(':scope > svg > .deck_summary').hasAttribute('transform')).toBe(false)
+    expect(deckEl.querySelector('.tt_contents').getAttribute('data-tt-matches')).toBe('.single_poker_card')
+  })
+
+  test('a poker deck no longer takes a note card', async () => {
+    const t = await withNotePile()
+    const note = pileOf(t).querySelector('[data-id="n1"]')
+    expect(acceptsToy(findEl(t.layerEl, 'deck1').querySelector('.tt_contents'), note)).toBe(false)
   })
 
   test('a from_pile that is no longer on the table leaves an empty deck', async () => {
