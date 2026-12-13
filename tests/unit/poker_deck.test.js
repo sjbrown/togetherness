@@ -434,25 +434,24 @@ describe('poker_deck: deck name', () => {
       .toBeLessThan(Number(circle.getAttribute('cx')) - Number(circle.getAttribute('r')))
   })
 
-  test('the deck_name init arg goes into data-deck-name and the label, trimmed', async () => {
+  test('the deck_name init arg goes into the label, trimmed, and nowhere else', async () => {
     const make = maker(await table())
     const deck = make('deck3', { deck_name: '  Bob’s deck ' })
-    expect(deck.getAttribute('data-deck-name')).toBe('Bob’s deck')
     expect(labelOf(deck)).toBe('Bob’s deck')
+    expect(deck.hasAttribute('data-deck-name')).toBe(false)
   })
 
   test('without one, the deck is named after its colour', async () => {
     const make = maker(await table())
-    expect(make('a', {}, '#fa2020').getAttribute('data-deck-name')).toBe('red deck')
-    expect(make('b', { deck_name: '' }, '#27dfff').getAttribute('data-deck-name')).toBe('cyan deck')
-    expect(make('c', { color: '#E0004F' }, '#000000').getAttribute('data-deck-name')).toBe('dark pink deck')
-    expect(make('d', { deck_name: '   ' }, '#cfcfcf').getAttribute('data-deck-name')).toBe('silver deck')
+    expect(labelOf(make('a', {}, '#fa2020'))).toBe('red deck')
+    expect(labelOf(make('b', { deck_name: '' }, '#27dfff'))).toBe('cyan deck')
+    expect(labelOf(make('c', { color: '#E0004F' }, '#000000'))).toBe('dark pink deck')
+    expect(labelOf(make('d', { deck_name: '   ' }, '#cfcfcf'))).toBe('silver deck')
   })
 
   test('a colour not on the list is named by its hex', async () => {
     const make = maker(await table())
     const deck = make('a', {}, '#FAFA91')
-    expect(deck.getAttribute('data-deck-name')).toBe('fafa91 deck')
     expect(labelOf(deck)).toBe('fafa91 deck')
   })
 
@@ -464,7 +463,7 @@ describe('poker_deck: deck name', () => {
 
   test("dealt cards carry the deck name, not the deck's data-id", async () => {
     const t = await table()
-    editEl(findEl(t.layerEl, 'deck1'), { deck_name: 'blue backs' })
+    editEl(findEl(t.layerEl, 'deck1'), { name: 'blue backs' })
     draw(t, 'deck1')
     expect(onTable(t.layerEl)[0].getAttribute('data-home-deck')).toBe('blue backs')
   })
@@ -475,14 +474,13 @@ describe('poker_deck: deck name', () => {
     editEl(deck, { color: '#27dfff' })
     const { id } = cloneToyAt(t.ydoc, t.layerEl, deck, deck, { authorId: AUTHOR, tableId: TABLE })
     const copy = t.layerEl.querySelector(`[data-id="${id}"]`)
-    expect(copy.getAttribute('data-deck-name')).toBe('deck1')
     expect(labelOf(copy)).toBe('deck1')
-    expect(deck.getAttribute('data-deck-name')).toBe('deck1')
+    expect(labelOf(deck)).toBe('deck1')
   })
 
   test('with two decks of its name, Return to deck is offered but leaves the card and toasts an error', async () => {
     const t = await table()
-    editEl(findEl(t.layerEl, 'deck2'), { deck_name: 'deck1' })
+    editEl(findEl(t.layerEl, 'deck2'), { name: 'deck1' })
     draw(t, 'deck2')
     const card = onTable(t.layerEl)[0]
     const errors = []
@@ -502,9 +500,9 @@ describe('poker_deck: deck name', () => {
 
   test('once the names differ again, the card returns', async () => {
     const t = await table()
-    editEl(findEl(t.layerEl, 'deck2'), { deck_name: 'deck1' })
+    editEl(findEl(t.layerEl, 'deck2'), { name: 'deck1' })
     draw(t, 'deck2')
-    editEl(findEl(t.layerEl, 'deck1'), { deck_name: 'other' })
+    editEl(findEl(t.layerEl, 'deck1'), { name: 'other' })
     giveBack(t, onTable(t.layerEl)[0])
     expect(inDeck(t.layerEl, 'deck2')).toHaveLength(52)
   })
@@ -513,15 +511,15 @@ describe('poker_deck: deck name', () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
-    expect(schema.deck_name).toBe('deck1')
-    expect(schema.types.deck_name).toMatchObject({ kind: 'string', show: ['edit'] })
-    expect(schema.types.deck_name.readonly).toBeFalsy()
+    expect(schema.name).toBe('deck1')
+    expect(schema.types.name).toMatchObject({ kind: 'string', show: ['edit'] })
+    expect(schema.types.name.readonly).toBeFalsy()
+    expect(schema.types.deck_name).toBeUndefined()
 
-    editEl(deck, { deck_name: 'green backs' })
-    expect(deck.getAttribute('data-deck-name')).toBe('green backs')
+    editEl(deck, { name: 'green backs' })
     expect(labelOf(deck)).toBe('green backs')
-    editEl(deck, { deck_name: '' })
-    expect(deck.getAttribute('data-deck-name')).toBe('red deck')
+    editEl(deck, { name: '' })
+    expect(labelOf(deck)).toBe('red deck')
   })
 
   test('a long id is squeezed to fit the pill; a short one is left alone', async () => {
@@ -530,11 +528,11 @@ describe('poker_deck: deck name', () => {
     const max = String(globalThis.poker_deck.LABEL_MAX)
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)
 
-    editEl(deck, { deck_name: 'Bob’s Tuesday night poker deck' })
+    editEl(deck, { name: 'Bob’s Tuesday night poker deck' })
     expect(labelText(deck).getAttribute('textLength')).toBe(max)
     expect(labelText(deck).getAttribute('lengthAdjust')).toBe('spacingAndGlyphs')
 
-    editEl(deck, { deck_name: 'red deck' })
+    editEl(deck, { name: 'red deck' })
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)
     expect(labelText(deck).hasAttribute('lengthAdjust')).toBe(false)
   })
@@ -544,9 +542,9 @@ describe('poker_deck: deck name', () => {
     const deck = findEl(layerEl, 'deck1')
     const { LABEL_MAX, LABEL_ADVANCE } = globalThis.poker_deck
     const fits = Math.floor(LABEL_MAX / LABEL_ADVANCE)
-    editEl(deck, { deck_name: 'x'.repeat(fits) })
+    editEl(deck, { name: 'x'.repeat(fits) })
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)
-    editEl(deck, { deck_name: 'x'.repeat(fits + 1) })
+    editEl(deck, { name: 'x'.repeat(fits + 1) })
     expect(labelText(deck).hasAttribute('textLength')).toBe(true)
   })
 
@@ -614,7 +612,7 @@ describe('single_poker_card: Return to deck', () => {
     const t = await table()
     draw(t, 'deck1')
     const card = onTable(t.layerEl)[0]
-    editEl(findEl(t.layerEl, 'deck1'), { deck_name: 'renamed' })
+    editEl(findEl(t.layerEl, 'deck1'), { name: 'renamed' })
     const errors = []
     const onError = (e) => { errors.push(e.detail.msg); e.detail.retval = {} }
     document.addEventListener('error', onError)
@@ -802,9 +800,9 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(fillPile(t).querySelector('.pile_name_label tspan').classList.contains('pile1__tt_name')).toBe(true)
   })
 
-  test('the deck name <text> element carries the tt_toy_name class', async () => {
+  test('the deck name is its label tspan, the deck\'s own tt_name', async () => {
     const t = await stackedCards()
-    expect(findEl(t.layerEl, 'deck1').querySelector('.deck_name_label text').classList.contains('tt_toy_name')).toBe(true)
+    expect(findEl(t.layerEl, 'deck1').querySelector('.deck_name_label tspan').classList.contains('deck1__tt_name')).toBe(true)
   })
 
   test('toggling show_pile_name shows the label, whether or not it has a name', async () => {
