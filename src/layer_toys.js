@@ -1557,6 +1557,30 @@ export const TOOLS = [
       { kind: 'string', key: 'back_text', label: 'Back text', show: ['add'] },
     ],
   },
+  {
+    name:    'progress_bar',
+    toyType: 'progress_bar',
+    file: 'progress_bar.svg',
+    label: 'Progress Bar',
+    iconUrl: 'toy/progress_bar.svg',
+    layer:   'toys',
+    defaults: {
+      fill: '#3b7dd8', empty_color: '#d9dee7', bg_color: '#f5f6f8', max: 10,
+      style: 'blocks', corners: 'rounded', name: '', show_name: true, show_value: true,
+    },
+    options: [
+      { kind: 'color-hsl', key: 'fill', label: 'Full color', show: ['add', 'addQuick'] },
+      { kind: 'color-hsl', key: 'empty_color', label: 'Empty color', show: ['add'] },
+      { kind: 'color-hsl', key: 'bg_color', label: 'Background color', show: ['add'] },
+      { kind: 'number', key: 'max', label: 'Max value', min: 1, max: 100, step: 1, show: ['add'] },
+      { kind: 'enum', key: 'style', label: 'Style', show: ['add'],
+        values: ['blocks', 'chips', 'beads', 'dot rail', 'notched', 'rail', 'channel', 'capsule'] },
+      { kind: 'enum', key: 'corners', label: 'Corners', values: ['rounded', 'sharp'], show: ['add'] },
+      { kind: 'string', key: 'name', label: 'Name', show: ['add'] },
+      { kind: 'bool', key: 'show_name', label: 'Show name', show: ['add'] },
+      { kind: 'bool', key: 'show_value', label: 'Show value', show: ['add'] },
+    ],
+  },
 ];
 export const TOY_TYPES = {
   dice_d6: TOOLS[0],
@@ -1570,6 +1594,7 @@ export const TOY_TYPES = {
   single_poker_card: TOOLS[8],
   poker_deck: TOOLS[9],
   note_card: TOOLS[10],
+  progress_bar: TOOLS[11],
   poker_card_pile: {
     name:    'poker_card_pile',
     toyType: 'poker_card_pile',
