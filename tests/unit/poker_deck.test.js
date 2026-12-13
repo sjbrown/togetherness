@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
@@ -693,6 +693,17 @@ describe('single_poker_card: Return to deck', () => {
     expect([svg.getAttribute('x'), svg.getAttribute('y')]).toEqual([
       String(stepsOf(52, 'x').at(-1)), String(stepsOf(52, 'y').at(-1)),
     ])
+  })
+
+  test('a card rotated on the table is drawn unrotated once back in the deck', async () => {
+    const t = await table()
+    draw(t, 'deck1')
+    const card = onTable(t.layerEl)[0]
+    applyRotate(card, 90)
+    expect(card.querySelector(':scope > svg > .tt_rotor').hasAttribute('transform')).toBe(true)
+    giveBack(t, card)
+    expect(card.getAttribute('data-rotate')).toBe('0')
+    expect(card.querySelector(':scope > svg > .tt_rotor').hasAttribute('transform')).toBe(false)
   })
 
   test('drawing it again takes out the same toy, still carrying what it had', async () => {

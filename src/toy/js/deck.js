@@ -120,6 +120,8 @@ var deck = {
       if (parseFloat(toy.getAttribute('data-rotate'))) {
         toy.setAttribute('data-rotate', '0')
         toy.removeAttribute('transform')
+        // Rotation is drawn on the card's own .tt_rotor.
+        toy.querySelector(':scope > svg > .tt_rotor')?.removeAttribute('transform')
       }
       deck.set(toy, 'data-above', '')
       deck.set(toy, 'data-below', '')
