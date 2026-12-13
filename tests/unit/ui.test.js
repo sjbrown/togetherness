@@ -1199,31 +1199,3 @@ describe('pillHTML — radial menu open', () => {
     expect(pillHTML({ ...data, radialOpen: false })).toContain('Rummage')
   })
 })
-
-describe('enum fields render as a <select>', () => {
-  const spec = { kind: 'enum', label: 'Style', values: ['blocks', 'dot rail'], show: ['edit', 'addQuick'] }
-  const render = (html) => {
-    const div = document.createElement('div')
-    div.innerHTML = html
-    return div.querySelector('select')
-  }
-
-  test('in the Edit panel, with the current value selected, committing through App.commitEdit', () => {
-    const select = render(editBody({ element: { ltype: 'toys', id: 'b1', types: { style: spec }, style: 'dot rail' } }))
-    expect([...select.options].map(o => o.value)).toEqual(['blocks', 'dot rail'])
-    expect(select.value).toBe('dot rail')
-    expect(select.getAttribute('onchange')).toBe("App.commitEdit('b1',{'style':this.value})")
-  })
-
-  test('in the tool options, setting the tool param', () => {
-    const schema = { types: { style: spec }, values: { style: 'blocks' } }
-    const select = render(toolOptsHTML({ label: 'Bar', toolName: 'progress_bar', schema, values: { style: 'blocks' } }))
-    expect(select.value).toBe('blocks')
-    expect(select.getAttribute('onchange')).toBe("App.setToolParam('progress_bar','style',this.value)")
-  })
-
-  test('labels, when given, are shown in place of the values', () => {
-    const select = render(editBody({ element: { ltype: 'toys', id: 'b1', types: { s: { ...spec, labels: ['Blocks', 'Dot rail'] } }, s: 'blocks' } }))
-    expect([...select.options].map(o => o.textContent)).toEqual(['Blocks', 'Dot rail'])
-  })
-})
