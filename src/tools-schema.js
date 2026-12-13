@@ -26,6 +26,7 @@
  *   { kind:'number', key, label, min?, max?, step?, show? }
  *     if both min and max present → range slider; otherwise → number input
  *   { kind:'bool', key, label, show? }          — checkbox
+ *   { kind:'enum', key, label, values, labels?, show? } — dropdown of values
  *   { kind:'string', key, label, show?, readonly? } — text input; readonly
  *     displays the value without committing edits
  */

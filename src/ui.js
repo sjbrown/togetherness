@@ -563,6 +563,22 @@ function renderSchemaField(key, value, typeSpec, ctx) {
     }
   }
 
+  // ── enum → select ─────────────────────────────────────────────────────────
+  if (kind === 'enum') {
+    const values = spec.values ?? [];
+    const labels = spec.labels ?? values;
+    const options = values.map((v, i) =>
+      `<option value="${v}"${v === value ? ' selected' : ''}>${labels[i] ?? v}</option>`).join('');
+    const style = 'font-size:13px;padding:4px 6px;background:var(--surface-2);border:none;color:var(--text);border-radius:4px';
+    if (mode === 'edit') {
+      return `<div class="field"><label>${label}</label><select style="${style};width:100%"
+        onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})">${options}</select></div>`;
+    } else {
+      return `<div class="opt-row"><span class="opt-label">${ctx.label ?? label}</span><select style="${style}"
+        onchange="App.setToolParam('${ctx.toolName}','${key}',this.value)">${options}</select></div>`;
+    }
+  }
+
   // ── number (both min+max → range, otherwise → number input) ──────────────
   if (kind === 'number') {
     const { min, max, step = 1 } = spec;
