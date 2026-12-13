@@ -29,6 +29,7 @@ var poker_card_pile = {
       handler: function(evt) {
         poker_card_pile.fan_all(this)
       },
+      radial: true,
     },
     'Draw': {
       eventName: 'poker_card_pile_draw',
@@ -36,6 +37,7 @@ var poker_card_pile = {
       handler: function(evt) {
         poker_card_pile.draw_top(this)
       },
+      radial: true,
     },
   },
 

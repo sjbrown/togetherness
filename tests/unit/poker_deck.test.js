@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, invokeMenuAction, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
@@ -841,6 +841,12 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(text.getAttribute('textLength')).toBe('60')
     editEl(pile, { name: 'Draw' })
     expect(text.hasAttribute('textLength')).toBe(false)
+  })
+
+  test('Fan and Draw are spokes on the pile\'s radial menu, in that order', async () => {
+    const t = await stackedCards()
+    const spokes = getRadialItems(fillPile(t)).filter(i => i.radial)
+    expect(spokes.map(i => i.key).slice(0, 2)).toEqual(['Fan', 'Draw'])
   })
 
   test('the pile has six indexed positions laid out as a hexagon', async () => {
