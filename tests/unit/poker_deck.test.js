@@ -262,13 +262,14 @@ describe('poker_deck: start_shuffled', () => {
 // deck, from its step constants, so retuning the look does not touch these.
 const round2 = (v) => Math.round(v * 100) / 100
 const stepsOf = (n, axis) => {
-  const step = axis === 'x' ? globalThis.deck.CARD_STEP_X : globalThis.deck.CARD_STEP_Y
+  const step = globalThis.deck.step(n)[axis]
   return Array.from({ length: n }, (_, i) => (i === 0 ? 0 : round2(-step * i)))
 }
 const boxFor = (n) => {
-  const { CARD_STEP_X, CARD_STEP_Y, CARD_WIDTH, CARD_HEIGHT } = globalThis.deck
-  const lean = round2(CARD_STEP_X * Math.max(0, n - 1))
-  const rise = round2(CARD_STEP_Y * Math.max(0, n - 1))
+  const { CARD_WIDTH, CARD_HEIGHT } = globalThis.deck
+  const step = globalThis.deck.step(n)
+  const lean = round2(step.x * Math.max(0, n - 1))
+  const rise = round2(step.y * Math.max(0, n - 1))
   return { lean, rise, w: round2(CARD_WIDTH + lean), h: round2(CARD_HEIGHT + rise) }
 }
 
@@ -291,6 +292,16 @@ describe('poker_deck: the cards fan up and to the left and the deck is as big as
     expect({ geom: geom(t.layerEl, 'deck1'), x: attr(t.layerEl, 'deck1', 'x'), y: attr(t.layerEl, 'deck1', 'y') }).toEqual(before)
     expect(attr(t.layerEl, 'deck1', 'y')).toEqual(stepsOf(52, 'y'))
     expect(attr(t.layerEl, 'deck1', 'x')).toEqual(stepsOf(52, 'x'))
+  })
+
+  test('a small deck still shows its thickness; a big one steps each card by CARD_STEP', async () => {
+    await table()
+    const { step, CARD_STEP_X, CARD_STEP_Y, MIN_RISE, MAX_STEP_Y } = globalThis.deck
+    expect(step(52)).toEqual({ x: CARD_STEP_X, y: CARD_STEP_Y })
+    expect(step(25)).toEqual({ x: CARD_STEP_X, y: CARD_STEP_Y })
+    expect(step(2).y).toBe(MAX_STEP_Y)
+    for (const n of [5, 7, 10, 13]) expect(step(n).y * (n - 1)).toBeGreaterThanOrEqual(MIN_RISE - 1e-9)
+    for (let n = 2; n < 52; n++) expect(step(n + 1).y * n).toBeGreaterThanOrEqual(step(n).y * (n - 1))
   })
 
   test('drawing shrinks the deck from the top left; the bottom and right edges stay put', async () => {

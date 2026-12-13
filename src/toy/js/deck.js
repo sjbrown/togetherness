@@ -15,6 +15,10 @@ var deck = {
   // one below it, so the deck visually shows its thickness
   CARD_STEP_X: 0.2,
   CARD_STEP_Y: 0.5,
+  // A small deck still shows its thickness: its cards spread over at least
+  // MIN_RISE, but no card steps more than MAX_STEP_Y.
+  MIN_RISE: 12,
+  MAX_STEP_Y: 3,
   CARD_WIDTH:  100,
   CARD_HEIGHT: 150,
 
@@ -136,13 +140,24 @@ var deck = {
     return card.matches('svg') ? card : card.querySelector(':scope > svg')
   },
 
+  // How far each card of an n-card deck sits up and to the left of the one
+  // below it.
+  step: function(n) {
+    const { CARD_STEP_X, CARD_STEP_Y, MIN_RISE, MAX_STEP_Y } = deck
+    if (n < 2) return { x: CARD_STEP_X, y: CARD_STEP_Y }
+    const y = Math.min(MAX_STEP_Y, Math.max(CARD_STEP_Y, MIN_RISE / (n - 1)))
+    return { x: y * CARD_STEP_X / CARD_STEP_Y, y }
+  },
+
   arrange_all: function(elem) {
-    const { CARD_STEP_X, CARD_STEP_Y, round, svg_of } = deck
-    deck.cards(elem).forEach((card, i) => {
+    const { round, svg_of } = deck
+    const cards = deck.cards(elem)
+    const step = deck.step(cards.length)
+    cards.forEach((card, i) => {
       const svg = svg_of(card)
       if (!svg) return
-      deck.set(svg, 'x', i === 0 ? 0 : round(-CARD_STEP_X * i))
-      deck.set(svg, 'y', i === 0 ? 0 : round(-CARD_STEP_Y * i))
+      deck.set(svg, 'x', i === 0 ? 0 : round(-step.x * i))
+      deck.set(svg, 'y', i === 0 ? 0 : round(-step.y * i))
     })
   },
 
@@ -152,10 +167,12 @@ var deck = {
   fit: function(elem) {
     const outerSvg = elem.querySelector(':scope > svg')
     if (!outerSvg) return
-    const { CARD_STEP_X, CARD_STEP_Y, CARD_WIDTH, CARD_HEIGHT, round } = deck
-    const extra = Math.max(0, deck.cards(elem).length - 1)
-    const lean = round(CARD_STEP_X * extra)
-    const rise = round(CARD_STEP_Y * extra)
+    const { CARD_WIDTH, CARD_HEIGHT, round } = deck
+    const n = deck.cards(elem).length
+    const step = deck.step(n)
+    const extra = Math.max(0, n - 1)
+    const lean = round(step.x * extra)
+    const rise = round(step.y * extra)
     const width = round(CARD_WIDTH + lean)
     const height = round(CARD_HEIGHT + rise)
     const right = (parseFloat(outerSvg.getAttribute('x')) || 0)
