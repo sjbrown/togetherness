@@ -1467,6 +1467,42 @@ describe('created_deck: a deck made from a pile', () => {
     expect(acceptsToy(group, poker)).toBe(false)
   })
 
+  const returnNote = (t, card) =>
+    invokeMenuAction(t.ydoc, t.layerEl, card, 'note_card', 'Return to deck', undefined, AUTHOR, TABLE)
+
+  test('a note card drawn from its deck goes back with Return to deck', async () => {
+    const t = await withNotePile()
+    createDeck(t)
+    const deckEl = madeDeck(t)
+    invokeMenuAction(t.ydoc, t.layerEl, deckEl, 'created_deck', 'Draw', undefined, AUTHOR, TABLE)
+    const card = findEl(t.layerEl, 'n3')
+    expect(labels(card)).toContain('Return to deck')
+    returnNote(t, card)
+    expect(anyIds(t.layerEl, deckEl.getAttribute('data-id'))).toEqual(['n1', 'n2', 'n3'])
+  })
+
+  test('a poker deck and a note deck may share a name; each card goes back to the deck that takes it', async () => {
+    const t = await withNotePile()
+    editEl(pileOf(t), { name: 'deck1' })
+    createDeck(t)
+    const noteDeck = madeDeck(t)
+    invokeMenuAction(t.ydoc, t.layerEl, noteDeck, 'created_deck', 'Draw', undefined, AUTHOR, TABLE)
+    draw(t, 'deck1')
+    const note = findEl(t.layerEl, 'n3')
+    const poker = onTable(t.layerEl)[0]
+    expect([note.getAttribute('data-home-deck'), poker.getAttribute('data-home-deck')]).toEqual(['deck1', 'deck1'])
+    const errors = []
+    const onError = (e) => { errors.push(e.detail.msg); e.detail.retval = {} }
+    document.addEventListener('error', onError)
+    try {
+      returnNote(t, note)
+      giveBack(t, poker)
+    } finally { document.removeEventListener('error', onError) }
+    expect(errors).toEqual([])
+    expect(anyIds(t.layerEl, noteDeck.getAttribute('data-id'))).toEqual(['n1', 'n2', 'n3'])
+    expect(inDeck(t.layerEl, 'deck1')).toHaveLength(52)
+  })
+
   test('a poker-card deck keeps its corners where the file draws them', async () => {
     const t = await withPile()
     const deckEl = fromPile(t)

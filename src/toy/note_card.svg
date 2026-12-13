@@ -31,6 +31,11 @@
   </defs>
   <script
      type="text/javascript"
+     src="js/deck.js"
+     data-namespace="deck"
+     id="script_deck" />
+  <script
+     type="text/javascript"
      data-namespace="note_card"
      id="note_card_script"><![CDATA[
 
@@ -458,6 +463,14 @@ var note_card = {
           labels: ['--', '−', '+', '++'],
           default: null 
         },
+      },
+    },
+    // A card dealt from a created_deck remembers it in data-home-deck.
+    'Return to deck': {
+      eventName: 'note_card_return',
+      applicable: (node) => deck.return_applicable(node),
+      handler: function(evt) {
+        deck.return_card(this)
       },
     },
   },

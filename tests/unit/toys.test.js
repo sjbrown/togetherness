@@ -29,6 +29,7 @@ const DICE_UTILS_JS  = fs.readFileSync(path.join(TOY_DIR, 'js/dice_utils.js'), '
 const CHIP_SVG       = fs.readFileSync(path.join(TOY_DIR, 'chip.svg'), 'utf8')
 const TOKEN_GLASS_SVG = fs.readFileSync(path.join(TOY_DIR, 'token_glass.svg'), 'utf8')
 const SINGLE_POKER_CARD_SVG = fs.readFileSync(path.join(TOY_DIR, 'single_poker_card.svg'), 'utf8')
+const DECK_JS = fs.readFileSync(path.join(TOY_DIR, 'js/deck.js'), 'utf8')
 
 // ── Fixtures & helpers ──────────────────────────────────────────────────────
 
@@ -926,6 +927,7 @@ describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (r
     delete globalThis.single_poker_card
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (url === 'toy/single_poker_card.svg') return { ok: true, text: async () => SINGLE_POKER_CARD_SVG }
+      if (url === 'toy/js/deck.js') return { ok: true, text: async () => DECK_JS }
       throw new Error(`unexpected fetch: ${url}`)
     }))
   })
