@@ -9,6 +9,7 @@
    id="chip"
    class="chip stackable tt_able_rotate"
    viewBox="0 0 80 80"
+   overflow="visible"
    >
   <defs id="defs4">
     <filter class="tt_color_filter"
@@ -155,6 +156,7 @@ var chip = {
 }
 
   ]]></script>
+  <g class="tt_rotor">
 
   <circle
     id="path_shadow"
@@ -200,5 +202,6 @@ var chip = {
 
   <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".chip">
     <circle cx="40" cy="32" r="10" fill="#fff" fill-opacity="0.1"></circle>
+  </g>
   </g>
 </svg>

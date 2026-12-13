@@ -711,7 +711,7 @@ describe('supply — a clone always carries the prototype’s other data- attrib
       .find(el => el.getAttribute('data-id') !== 'chip5')
   }
 
-  test('the clone carries the rotation over (transform re-derived around its own centre), plus any other data- attribute', async () => {
+  test('the clone carries the rotation over (its .tt_rotor turned about its own centre), plus any other data- attribute', async () => {
     const { ydoc, layerEl, supplyEl, chip5El, unbind } = await setUp()
     expect(chip5El.getAttribute('data-rotate')).toBe('90') // sanity: the prototype really is rotated
 
@@ -721,10 +721,10 @@ describe('supply — a clone always carries the prototype’s other data- attrib
     const clone = newClone(layerEl)
     expect(clone.getAttribute('data-rotate')).toBe('90')
     expect(clone.getAttribute('data-my-custom')).toBe('keep-me')
-    // transform is re-derived, not copied verbatim — the clone's centre
-    // differs from the prototype's (it lands on supply's .tt_target spot).
-    const cloneAnchor = getAnchor(clone)
-    expect(clone.getAttribute('transform')).toBe(`rotate(90 ${cloneAnchor.x} ${cloneAnchor.y})`)
+    // The clone lands somewhere else (supply's .tt_target spot), but the
+    // rotation is drawn in the chip's own viewBox units, so it carries over as is.
+    expect(clone.hasAttribute('transform')).toBe(false)
+    expect(clone.querySelector(':scope > svg > .tt_rotor').getAttribute('transform')).toBe('rotate(90 40 40)')
   })
 
   test('never lets a carried-over data- attribute clobber the clone’s own identity', async () => {

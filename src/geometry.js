@@ -107,7 +107,8 @@ export function computeResizeCornerRect(startRect, corner, px, py, minSize, maxS
 // the transform is derived as `rotate(deg cx cy)` about a pivot, so a move or
 // resize re-pivots for free by calling syncRotation afterwards. Geometry
 // (getGeom) always stays in the element's own UNROTATED space; a caller
-// needing canvas-space geometry rotates the point itself.
+// needing canvas-space geometry rotates the point itself. Which element
+// carries the transform, and in which coordinates, is each layer's call.
 //
 // A pivot is fractions of the element's own bbox ({fx:0.5,fy:0.5} = centre),
 // not canvas coordinates, so it survives a move or resize. Drawing shapes

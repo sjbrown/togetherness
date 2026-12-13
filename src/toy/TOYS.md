@@ -65,10 +65,8 @@ Expect these, and design for them:
 - **Foreign markup appears.** Editor-specific elements and attributes
   (`sodipodi:*`, `inkscape:*`) may be added. Don't depend on child counts or
   order beyond what you author.
-- **Scripts that load from `src=` are not saved with the document.** Inline
-  `<script>`s are consolidated at the document root on export; a `src=`
-  helper (`js/tray.js`) is assumed to be present from the app's own source
-  tree when the document is reopened.
+- **Scripts that load from `src=` are not saved with the document.** A
+  `src=` helper (`js/tray.js`) must ship in the app's own source tree.
 - **Valid toy, minimum.** To be taken back in, a toy needs only
   `<g class="toy" data-toy-type="...">` containing one `<svg>`.
   Everything else the platform restores.
@@ -139,18 +137,13 @@ entire public contract. Recognized members:
   something inside this toy's `.tt_contents` changes, if your toy is a
   container (see "Containment").
 - **`on_resized(elem, { width, height })`** — called after a resize of
-  this toy lands, with its new size, inside the resize's own envelope. See
-  "Resizing".
-- **`editableFields(elem)`** — extra Edit-panel fields beyond the built-in
-  color/name, as `{ values, types }` (same shape as a ttStateSchema — see
-  `tools-schema.js`'s OptionField kinds). Merged in generically by
-  `getTtStateSchema`; see `note_card.svg`'s text fields.
-- **`applyEdit(elem, editData)`** — counterpart to `editableFields`. Called
-  with whatever edit keys `editEl` doesn't own itself (i.e. everything
-  but `color`/`name`) whenever one of your fields is committed — and also,
-  on a detached ghost clone of `elem`, while the user is still dragging an
-  edit-mode range-ticked slider (see `previewEdit`), so a live preview
-  comes for free if `applyEdit` works from `elem`/`editData` alone.
+  this toy lands, with its new size. See "Resizing".
+- **`editableFields(elem)`** — extra Edit-panel fields beyond color/name,
+  as `{ values, types }` (see `tools-schema.js`'s OptionField kinds, and
+  `note_card.svg`'s text fields).
+- **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
+  on a preview copy of `elem` while a slider is dragged, so work from
+  `elem` and `editData` alone.
 
 All are optional. A toy with none of them just sits on the table as
 inert artwork.
@@ -181,13 +174,7 @@ menu: {
   depend on live state.
 - **`handler(evt, params)`** — runs with `this` bound to your toy's root
   element. `params` is covered under the radial menu, below.
-  Write it as `function (evt) {...}`, not a fat arrow. A fat arrow
-  doesn't have its own `this` — it captures `this` from the surrounding
-  scope at the point you defined it, and nothing can rebind that
-  afterwards. The platform invokes your handler with `this` set to your
-  toy's element specifically so you can write `this.querySelector(...)`
-  inside it; an arrow function handler would silently get the wrong
-  `this` and break that.
+  Write it as `function (evt) {...}`: a fat arrow gets the wrong `this`.
 - **`uiLabel`** — optional. A string, or a function of `elem` for a
   dynamic label (e.g. showing the current value).
 - **`radial`** — optional. Gives the action a spoke on the radial menu;
@@ -297,73 +284,36 @@ Layout rules worth knowing when you design a menu:
 
 ## Identity: don't hardcode ids from other toys
 
-Every id in your file gets namespaced with the toy's own id on placement
-(`pie4` becomes `tt-t-v1-a8f3d2__pie4`), so two instances of your toy on
-the same table never collide. This is automatic and invisible as long as
-you use `this.$(selector)` (see below) instead of bare `document`/`elem`
-selectors — `.$()` rewrites `#pie4` to the namespaced id for you.
+Ids in your file are made unique per instance on placement. Find your
+elements by id with `this.$(selector)` (see below), never with bare
+`document`/`elem` selectors.
 
-Avoid using your own `data-*` attributes anywhere in your markup for
-anything meaningful. The platform uses `data-*` attributes for its own
-bookkeeping and doesn't guarantee it won't add, read, or overwrite one on
-your elements in the future. Classes, plain (non-`data-`) attributes, or
-text content are all safe places to keep your own state instead.
+`data-*` attributes in your markup are reserved for the platform. Keep
+your own state in classes, plain attributes, or text content.
 
 ## `.$()` — the one thing that isn't quite bare DOM
 
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"
-     class="counter" viewBox="0 0 80 80">
+`this` (or any element you're handed) has a `.$(selector)` method: your
+toy's own `querySelector`, which also finds elements by the ids you wrote
+in your file. Use it whenever your selector includes an id:
 
-  <script type="text/javascript" data-namespace="counter"><![CDATA[
-    var counter = {
-      menu: {
-        'Increment': {
-          eventName: 'counter_inc',
-          applicable: (elem) => true,
-          handler: function (evt) {
-            const t = this.$('#count')
-            t.textContent = String(Number(t.textContent) + 1)
-          },
-        },
-      },
-    }
-  ]]></script>
-
-  <circle cx="40" cy="40" r="36" fill="#eee" stroke="#333" stroke-width="2"/>
-  <text x="40" y="48" text-anchor="middle" font-size="24">
-    <tspan id="count">0</tspan>
-  </text>
-</svg>
+```js
+handler: function (evt) {
+  const t = this.$('#count')
+  t.textContent = String(Number(t.textContent) + 1)
+},
 ```
-
-Same toy as before, but using an id instead of a class. Two placed
-instances would both nominally have `id="count"` — except the platform
-namespaces it on placement, so the real id in the DOM is something like
-`tt-t-v1-a8f3d2__count`, not `count`. A bare `this.querySelector('#count')`
-would find nothing.
-
-`this` (or any element you're handed) has a `.$(selector)` method:
-`elem.querySelector`, scoped to your toy instance and translating any
-`#id` in the selector to its namespaced form automatically. Use it
-whenever your selector includes an id; classes need no such treatment,
-which is why the first example above didn't need it.
 
 If you're holding an element nested somewhere inside your toy and need to
 get back to your own root: `elem.closest('g.toy')`.
 
-## The envelope: what your handler can and can't do
+## What your handler can and can't do
 
-Your handler mutates real, live DOM — `setAttribute`, `textContent =`,
-`appendChild`, `removeChild`, all work as normal. Behind the scenes, an
-envelope watches what you changed and translates it into the document's
-sync layer after your handler returns. You don't interact with this
-directly, but two rules follow from it:
+Your handler mutates live DOM as normal. Two rules:
 
 - **Act on other toys through their front door.** Your handler may mutate
   your own subtree freely — including toys contained in you. Anything
-  elsewhere on the table goes through a sanctioned route, so the platform sees
-  a gesture rather than a stray edit:
+  elsewhere on the table goes through one of these:
   - *Call the other toy's own menu handler or namespace function*, as
     `tray.roll_all` does for each die, or a deck does when it asks a card to
     return itself.
@@ -375,11 +325,8 @@ directly, but two rules follow from it:
   Reaching into an unrelated toy and setting its attributes yourself is
   the one thing to avoid: the other toy's author can't know it happens.
 - **Write synchronous handlers.** `menu` handlers, `initialize`, and
-  `contents_change_handler` all run and commit within a single tick — no
-  `await`, no `Promise`, no `setTimeout`. This is what lets your handler's
-  mutations and any container reaction they trigger land as one atomic,
-  undo-together unit. An async handler is rejected outright rather than
-  silently losing whatever it does after its first `await`.
+  `contents_change_handler` take no `await`, `Promise` or `setTimeout`.
+  An async handler is an error.
 
 ## Containment: your toy might not be top-level
 
@@ -451,10 +398,7 @@ during a resize.
 </svg>
 ```
 
-This is useful for background layers, frames, or other structural elements that
-should scale proportionally with the toy. The class makes the intent explicit
-and allows the platform to genericize the resize logic across any toy type, not
-just hardcoded special cases.
+Use it for backgrounds, frames, and other elements that should span the toy.
 
 ### Size limits
 
@@ -471,10 +415,28 @@ without them keeps the platform's defaults.
 
 ### Reacting to a resize
 
-`on_resized(elem, { width, height })` runs once the resize lands (not
-during the drag), in the same envelope, so whatever it redraws is part of
-the resize: one operation, one undo.
+`on_resized(elem, { width, height })` runs once, when the resize lands.
+What it changes is undone with the resize.
 
+
+## Rotating: the `tt_rotor` group
+
+To let players turn your toy, give its root `<svg>` the class
+`tt_able_rotate` and `overflow="visible"`, and put all its artwork in one
+`<g class="tt_rotor">`:
+
+```xml
+<svg ... class="card tt_able_rotate" viewBox="0 0 100 150" overflow="visible">
+  <script ...>...</script>
+  <g class="tt_rotor">...artwork, tt_positions...</g>
+</svg>
+```
+
+- The rotor's `transform` belongs to the platform. Put your own transforms
+  on groups inside it.
+- Select artwork through the rotor (`:scope > svg > .tt_rotor > .card_front`)
+  or with descendant selectors.
+- Keep artwork inside the toy's own box.
 
 ## Don't alter element IDs
 

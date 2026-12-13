@@ -6,8 +6,6 @@ A `<input type=range>` wrapped with native tick marks and a visible row of numer
 
 A range input wired to a `<datalist>` gets native tick marks, and each `<option>`'s `label` is exposed to assistive tech — but no current browser actually **draws** that label text on the track. If you want the user to see the numbers, you have to lay them out yourself. This component does both: the native datalist (ticks + a11y) and a plain CSS row of numbers underneath.
 
-It only bothers with any of this for a small enough set of stops. A 1-200 slider would be an unreadable comb of ticks, so above `tick-threshold` stops it silently degrades to a bare range input — no ticks, no datalist, no label row.
-
 ## Installation
 
 Include the script in your HTML:
@@ -94,19 +92,10 @@ el.addEventListener('range-changed', (event) => {
 
 ### `range-committed`
 
-Emitted once when the gesture actually ends — the native `change` event
-under the hood, which fires on mouse release (not on every drag tick) or
-after a keyboard nudge. Same detail shape as `range-changed`.
-
-Use this instead of `range-changed` for anything that should only happen
-once per interaction rather than on every tick — most importantly, writing
-to a shared or synced data store. Committing on every `input` tick and
-having that trigger a re-render of an ancestor containing this element
-will tear down and rebuild the live `<input>` out from under an
-in-progress drag, breaking the browser's own drag tracking on it (see
-"Why `value` gets a cheap update path" below — this is the same failure
-mode one level up, and `range-committed` exists so a consumer doesn't have
-to reinvent input-vs-change debouncing to avoid it).
+Emitted once when the gesture ends: on release, or after a keyboard nudge.
+Same detail shape as `range-changed`. Use it for anything that should
+happen once per interaction, such as writing to a shared or synced store,
+or re-rendering an ancestor of this element.
 
 ```javascript
 el.addEventListener('range-changed', (e) => updateLocalPreview(e.detail.value));
@@ -159,17 +148,9 @@ Nothing special about 0 to this component — it's just another stop. Whether 0 
 
 ## Design Details
 
-### Why `value` gets a cheap update path
-
-Every `input` event during a drag reflects the new position back onto the `value` attribute, so `.value`/`getValue()` and the `value` attribute both stay live and correct mid-drag. If that reflection triggered the component's normal full re-render (rebuilding the shadow DOM, including the `<input>` element itself), the browser would lose its native drag-tracking on the just-replaced element the instant you moved the slider — the very bug this component exists to avoid repeating. So `attributeChangedCallback` special-cases `value` alone: it writes straight into the live `<input>` and returns, no re-render. Every other attribute (`min`, `max`, `step`, `tick-threshold`, `max-visible-labels`) still triggers a full render, since those change how many ticks/labels there are to draw.
-
 ### Label thinning
 
 With `count` stops and a `maxVisibleLabels` cap, every `ceil((count - 1) / (maxVisibleLabels - 1))`-th stop gets visible text, always including the last stop. For 25 stops and the default cap of 13, that's every other stop: 1, 3, 5, …, 25 (13 numbers).
-
-### Datalist vs. label row
-
-The `<datalist>` (native ticks, per-stop `label` for assistive tech) and the CSS label row (visible numbers) are independent and always rendered together when ticks are enabled at all — there's no attribute to have one without the other, since a browser missing datalist-for-range support still benefits from the row, and a screen reader still benefits from the per-stop `label` even where the row is redundant.
 
 ## Browser Support
 
@@ -177,8 +158,6 @@ The `<datalist>` (native ticks, per-stop `label` for assistive tech) and the CSS
 - Firefox 63+
 - Safari 10.1+
 - All modern browsers with Web Components support
-
-Tick marks from `<datalist>` render in all of the above; visible per-option label *text* on the track itself is not drawn by any current browser, which is exactly why this component's own CSS row exists.
 
 ## Styling
 

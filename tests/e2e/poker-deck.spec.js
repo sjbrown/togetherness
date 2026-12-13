@@ -76,7 +76,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   expect(drawn.sort()).toEqual(stocked.slice(49).sort()); // the top three
   const ids = await onTable.evaluateAll(els => els.map(el => el.dataset.id));
   // dealt face down: the back is painted after (on top of) the front
-  await expect(onTable.locator(':scope > svg > .card_front + .card_back')).toHaveCount(3);
+  await expect(onTable.locator(':scope > svg > .tt_rotor > .card_front + .card_back')).toHaveCount(3);
   // Placed with the default fill and no deck name, the deck is named after its colour.
   await expect(deck).toHaveAttribute('data-deck-name', 'red deck');
   await expect(deck.locator('.deck_name_label .tspan_deck_name')).toHaveText('red deck');
