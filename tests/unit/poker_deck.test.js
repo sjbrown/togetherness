@@ -26,6 +26,7 @@ const CREATED_SVG = read('created_deck.svg')
 const CONTAINER_JS = read('js/container.js')
 const DECK_JS = read('js/deck.js')
 const CHIP_SVG = read('chip.svg')
+const NOTE_SVG = read('note_card.svg')
 const BAG_SVG = read('bag.svg')
 
 function freshLayer() {
@@ -1328,6 +1329,64 @@ describe('created_deck: a deck made from a pile', () => {
     runInitializers(deckEl, 'created_deck', undefined)
     expect(cardIds(t.layerEl, 'cd1')).toEqual(['a', 'b', 'c'])
     expect(deckEl.querySelector('.tspan_deck_name').textContent).toBe('Tavern')
+  })
+
+  const pileOf = (t) => findEl(t.layerEl, 'pile1')
+  const createDeck = (t) =>
+    invokeMenuAction(t.ydoc, t.layerEl, pileOf(t), 'poker_card_pile', 'Create New Deck', undefined, AUTHOR, TABLE)
+
+  test('the pile offers Create New Deck only once it has a name, as a greyed spoke until then', async () => {
+    const t = await withPile()
+    const spokes = () => getRadialItems(pileOf(t)).filter(i => i.radial)
+    expect(labels(pileOf(t))).not.toContain('Create New Deck')
+    expect(spokes().map(i => [i.key, i.enabled])).toEqual([['Fan', true], ['Draw', true], ['Create New Deck', false]])
+    editEl(pileOf(t), { name: 'Tavern' })
+    expect(labels(pileOf(t))).toContain('Create New Deck')
+    expect(spokes()[2].enabled).toBe(true)
+    expect(getMenuActions(pileOf(t))[0].key).toBe('Fan')
+  })
+
+  test('a pile holding anything but poker cards does not offer it', async () => {
+    const t = await withPile()
+    editEl(pileOf(t), { name: 'Tavern' })
+    t.place('note', 'note_card', NOTE_SVG)
+    reparentEl(t.layerEl, 'note', 'pile1')
+    expect(pileOf(t).querySelector('[data-id="note"]')).toBeTruthy()
+    expect(labels(pileOf(t))).not.toContain('Create New Deck')
+  })
+
+  test('it asks for one created_deck at the pile\'s centre, named after it, coloured like the bottom card', async () => {
+    const t = await withPile()
+    editEl(pileOf(t), { name: 'Tavern' })
+    pileOf(t).querySelector('[data-id="a"]').setAttribute('data-color', '#2773ff')
+    const svg = pileOf(t).querySelector(':scope > svg')
+    const cx = parseFloat(svg.getAttribute('x')) + parseFloat(svg.getAttribute('width')) / 2
+    const cy = parseFloat(svg.getAttribute('y')) + parseFloat(svg.getAttribute('height')) / 2
+    const adds = []
+    const record = (e) => { adds.push({ ...e.detail }); e.stopImmediatePropagation() }
+    document.addEventListener('toy:add', record, { capture: true })
+    try {
+      createDeck(t)
+    } finally { document.removeEventListener('toy:add', record, { capture: true }) }
+    expect(adds).toHaveLength(1)
+    expect(adds[0]).toMatchObject({
+      toyType: 'created_deck', x: cx, y: cy, color: '#2773ff',
+      initArgs: { deck_name: 'Tavern', from_pile: 'pile1' },
+    })
+    // The pile itself moves and deletes nothing; that is the deck's initialize.
+    expect(cardIds(t.layerEl, 'pile1')).toEqual(['a', 'b', 'c'])
+  })
+
+  test('Create New Deck turns the pile into a deck of its cards, homed to its name', async () => {
+    const t = await withPile()
+    editEl(pileOf(t), { name: 'Tavern' })
+    createDeck(t)
+    expect(pileOf(t)).toBeFalsy()
+    const decks = [...t.layerEl.querySelectorAll(':scope > [data-toy-type="created_deck"]')]
+    expect(decks).toHaveLength(1)
+    const deckId = decks[0].getAttribute('data-id')
+    expect(cardIds(t.layerEl, deckId)).toEqual(['a', 'b', 'c'])
+    expect(toysIn(t.layerEl, deckId).every(c => c.getAttribute('data-home-deck') === 'Tavern')).toBe(true)
   })
 
   test('a from_pile that is no longer on the table leaves an empty deck', async () => {

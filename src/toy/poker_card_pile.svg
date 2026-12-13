@@ -39,6 +39,14 @@ var poker_card_pile = {
       },
       radial: true,
     },
+    'Create New Deck': {
+      eventName: 'pile_create_deck',
+      applicable: (node) => poker_card_pile.create_deck_applicable(node),
+      handler: function(evt) {
+        poker_card_pile.create_deck(this)
+      },
+      radial: true,
+    },
   },
 
   initialize: function(elem, cardIds) {
@@ -190,6 +198,36 @@ var poker_card_pile = {
     if (container.count(elem) === 0) {
       poker_card_pile._event('toy:delete', { id: elem.getAttribute('data-id') })
     }
+  },
+
+  pile_name: function(elem) {
+    return elem.querySelector(':scope > svg > .pile_name_label .tspan_pile_name')?.textContent ?? ''
+  },
+
+  // A named pile of poker cards only: a deck can't count or draw anything else.
+  create_deck_applicable: function(elem) {
+    if (!poker_card_pile.pile_name(elem)) return false
+    const cards = [...elem.querySelectorAll(':scope > svg > .tt_contents > .toy')]
+    return cards.length > 0
+        && cards.every(card => card.getAttribute('data-toy-type') === 'single_poker_card')
+  },
+
+  // Asks for a created_deck where the pile is, named after it. The deck's
+  // initialize moves the cards and deletes the pile, so that happens after
+  // the deck exists even when toy:add has to load created_deck first.
+  create_deck: function(elem) {
+    const { x, y, w, h } = poker_card_pile._bounding_box(elem)
+    const bottom = elem.querySelector(':scope > svg > .tt_contents > .toy')
+    poker_card_pile._event('toy:add', {
+      toyType: 'created_deck',
+      x: x + w / 2,
+      y: y + h / 2,
+      color: bottom?.getAttribute('data-color') || undefined,
+      initArgs: {
+        deck_name: poker_card_pile.pile_name(elem),
+        from_pile: elem.getAttribute('data-id'),
+      },
+    })
   },
 
   // Shows the card count, and seats the cards around the hexagon.
