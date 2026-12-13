@@ -1020,7 +1020,7 @@ var poker_deck = {
          x="1" y="131" width="70" height="16" rx="8" ry="8"
          fill="#ffffff" />
       <text
-         class="text_deck_name_label"
+         class="text_deck_name_label tt_toy_name"
          x="5"
          y="142"
          style="font-style:normal;font-variant:normal;font-weight:normal;

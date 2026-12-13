@@ -140,7 +140,7 @@ entire public contract. Recognized members:
   this toy lands, with its new size. See "Resizing".
 - **`editableFields(elem)`** — extra Edit-panel fields beyond color/name,
   as `{ values, types }` (see `tools-schema.js`'s OptionField kinds, and
-  `single_poker_card.svg`'s suit/rank sliders).
+  `note_card.svg`'s text fields).
 - **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
   on a preview copy of `elem` while a slider is dragged, so work from
   `elem` and `editData` alone.
