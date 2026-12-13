@@ -11,7 +11,7 @@ import {
   _clearSvgTextCache, _resetToyScriptState, activateLayerToyScripts,
   newToyId, _getScriptsFragment, initializeToy,
   syncRotation, resolveRotation, applyRotate,
-  applyMove, applyResize, ROTATE_SNAP_DEG,
+  applyMove, applyResize, ROTATE_SNAP_DEG, getNamespacesForType,
 } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
 import { getRotation } from '../../src/geometry.js'
@@ -740,6 +740,23 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     editEl(trayEl, { name: 'loot' })
 
     expect(getTtStateSchema(trayEl).name).toBe('loot')
+  })
+
+  test('editEl() hands name, already written, to the toy\'s own applyEdit; a color-only edit does not call it', async () => {
+    const ydoc = new Y.Doc()
+    const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    const trayEl = await addToy(ydoc, layerEl, { id: 'tray1', toyType: 'tray_sum', x: 0, y: 0, color: '#fff' })
+    activateLayerToyScripts(ydoc, layerEl)
+    await new Promise(r => setTimeout(r, 0))
+    const ns = globalThis[getNamespacesForType('tray_sum')[0]]
+    const seen = []
+    ns.applyEdit = (el, data) => seen.push([getTtStateSchema(el).name, data])
+    try {
+      editEl(trayEl, { color: 'hsl(0, 100%, 50%)' })
+      editEl(trayEl, { color: 'hsl(0, 100%, 50%)', name: 'loot' })
+    } finally { delete ns.applyEdit }
+
+    expect(seen).toEqual([['loot', { name: 'loot' }]])
   })
 
   test('editing an outer tray\'s color/name never reaches a tray nested inside it (id-prefix isolation, not just structural nesting)', async () => {

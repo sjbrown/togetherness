@@ -1688,13 +1688,15 @@ export function editEl(toyEl, editData) {
   }
   // Any remaining keys are a toy-defined editable field (see
   // toyEditableFields above) — hand them to whichever namespace declared
-  // applyEdit, if any.
-  if (Object.keys(rest).length) {
+  // applyEdit, if any. name goes along too, after the write above, so a
+  // toy can tidy it (trim, default, refit its label).
+  const toyData = name !== undefined ? { name, ...rest } : rest
+  if (Object.keys(toyData).length) {
     const toyType = toyEl.getAttribute('data-toy-type')
     const ns = getNamespacesForType(toyType)
       .map(nsName => globalThis[nsName])
       .find(ns => ns && typeof ns.applyEdit === 'function')
-    ns?.applyEdit(toyEl, rest)
+    ns?.applyEdit(toyEl, toyData)
   }
 }
 
