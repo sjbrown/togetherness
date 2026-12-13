@@ -363,6 +363,7 @@ var progress_bar = {
 
   menu: {
     '±1': {
+      pill: false,
       eventName: 'progress_bar_step',
       applicable: (elem) => true,
       handler: function(evt, { delta } = {}) {

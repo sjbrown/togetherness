@@ -299,10 +299,10 @@ describe('progress_bar toy', () => {
     expect(paramSpec(items[1].radial).param).toMatchObject({ min: 0, max: 10, default: 10 })
   })
 
-  test('the pill offers ±1 but not Set', async () => {
+  test('the pill offers neither ±1 nor Set', async () => {
     const { bar } = await table()
     const pill = getMenuActions(bar(), { forPill: true }).map(a => a.key)
-    expect(pill).toContain('±1')
+    expect(pill).not.toContain('±1')
     expect(pill).not.toContain('Set')
   })
 })
