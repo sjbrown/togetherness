@@ -22,7 +22,7 @@
      id="script_tray_explode"><![CDATA[
 var tray_explode = {
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     let sum = 0
     let steps = 0
     let stepLimit = 20
@@ -87,7 +87,7 @@ var tray_explode = {
     howMany = parseInt(target_tspan.textContent)
     let sum = howMany + change
     target_tspan.textContent = sum
-    tray_explode.contents_change_handler(elem)
+    tray_explode.on_contents_changed(elem)
   },
 
 }

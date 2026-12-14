@@ -231,7 +231,7 @@ var poker_card_pile = {
   },
 
   // Shows the card count, and seats the cards around the hexagon.
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     const tspan = elem.querySelector('.tspan_count')
     if (tspan) tspan.textContent = String(container.count(elem))
     poker_card_pile._seat_cards(elem)

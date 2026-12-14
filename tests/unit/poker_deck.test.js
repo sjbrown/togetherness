@@ -916,7 +916,7 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     const t = await stackedCards()
     const pile = fillPile(t)
     const before = cardsOf(pile).map(c => c.querySelector(':scope > svg').outerHTML)
-    globalThis.poker_card_pile.contents_change_handler(pile)
+    globalThis.poker_card_pile.on_contents_changed(pile)
     expect(cardsOf(pile).map(c => c.querySelector(':scope > svg').outerHTML)).toEqual(before)
   })
 

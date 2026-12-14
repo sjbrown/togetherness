@@ -182,7 +182,7 @@ var stack = {
     return { x: outX + offsetX + (cx - vbX) * scale, y: outY + offsetY + (cy - vbY) * scale }
   },
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     const { WIDTH, TOP_PAD, FOOTER_HEIGHT, BOTTOM_MARGIN } = stack.layout
     const outerSvg = elem.querySelector(':scope > svg')
     if (!outerSvg) return

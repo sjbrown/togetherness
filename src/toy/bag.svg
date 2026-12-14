@@ -179,7 +179,7 @@ var bag = {
     },
   },
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     let sum = 0
     tray.visit_contents(elem, (child) => {
       sum += 1

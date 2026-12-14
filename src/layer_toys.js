@@ -670,7 +670,7 @@ export function addClonedToyEl(layerEl, sourceEl, newId, x, y) {
  * folds into the same gesture (a batch delete, see OpLayer.makeOpLayerAPI).
  * Returns true if found and removed, false otherwise.
  *
- * Does not run the contents_change_handler cascade itself; the layer's
+ * Does not run the on_contents_changed cascade itself; the layer's
  * afterCapture hook runs it for whatever container the toy left.
  */
 export function deleteEl(layerEl, id) {
@@ -694,7 +694,7 @@ export function deleteEl(layerEl, id) {
  *    match (see acceptsToy)
  *  - containerElId is id itself, or one of id's own contained toys
  *
- * Also directly (synchronously) runs contents_change_handler for the
+ * Also directly (synchronously) runs on_contents_changed for the
  * container being entered and, if el was already sitting inside one, the
  * container being left
  * Note, there's also an end-of-gesture scan (runContentsChangeCascadeInto)
@@ -2010,7 +2010,7 @@ function affectedContainerIdsFromRecords(records) {
 }
 
 /**
- * Run containerEl's own contents_change_handler(s), if its toy type has
+ * Run containerEl's own on_contents_changed(s), if its toy type has
  * any registered — a plain, direct, synchronous call, not tied to any
  * mutation-record scanning. Used both by the generic end-of-gesture
  * cascade below and directly by reparentEl, so a reparent's own
@@ -2020,12 +2020,12 @@ function runContentsChangeHandlersFor(containerEl) {
   if (!containerEl) return
   const handlers = getNamespacesForType(containerEl.getAttribute('data-toy-type'))
     .map(name => globalThis[name])
-    .filter(ns => ns && typeof ns.contents_change_handler === 'function')
-  handlers.forEach(ns => ns.contents_change_handler(containerEl))
+    .filter(ns => ns && typeof ns.on_contents_changed === 'function')
+  handlers.forEach(ns => ns.on_contents_changed(containerEl))
 }
 
 /**
- * Run the contents_change_handler cascade against the live DOM,
+ * Run the on_contents_changed cascade against the live DOM,
  * appending every record it produces into allRecords.
  *
  * (allRecords is mutated in place —
@@ -2045,7 +2045,7 @@ function runContentsChangeCascadeInto(allRecords, layerEl) {
     const freshIds  = candidateIds.filter(id => !seen.has(id))
     const repeatIds = candidateIds.filter(id => seen.has(id))
     if (repeatIds.length) {
-      console.error(`[toys] contents_change_handler would need to re-run this gesture for: ${repeatIds.join(', ')} — skipped (runs at most once per gesture)`)
+      console.error(`[toys] on_contents_changed would need to re-run this gesture for: ${repeatIds.join(', ')} — skipped (runs at most once per gesture)`)
     }
     if (!freshIds.length) break
 

@@ -43,7 +43,7 @@ deck), keep it minimal.
 - **Hidden state.** Anything held only in JS is lost on reload, absent for
   peers who join later, and invisible in an editor.
 - **Derived state stored as truth.** If a total, a count or a label can be
-  computed from the contents, compute it in `contents_change_handler` and
+  computed from the contents, compute it in `on_contents_changed` and
   write the *result* where a reader can see it.
 - **Markup only your code can interpret.** Prefer ordinary SVG
   (`<text>`, `<rect>`, `transform`, `<use>`) that an editor renders correctly
@@ -133,7 +133,7 @@ entire public contract. Recognized members:
   time.
 - **`getValue(elem)`** — return this toy's value as a string, if it has
   one worth reporting to a container (see "Containment", below).
-- **`contents_change_handler(elem)`** — called automatically whenever
+- **`on_contents_changed(elem)`** — called automatically whenever
   something inside this toy's `.tt_contents` changes, if your toy is a
   container (see "Containment").
 - **`on_resized(elem, { width, height })`** — called after a resize of
@@ -325,7 +325,7 @@ Your handler mutates live DOM as normal. Two rules:
   Reaching into an unrelated toy and setting its attributes yourself is
   the one thing to avoid: the other toy's author can't know it happens.
 - **Write synchronous handlers.** `menu` handlers, `initialize`, and
-  `contents_change_handler` take no `await`, `Promise` or `setTimeout`.
+  `on_contents_changed` take no `await`, `Promise` or `setTimeout`.
   An async handler is an error.
 
 ## Containment: your toy might not be top-level
@@ -348,7 +348,7 @@ into — the contract is:
   as a `toy:reparent` event, fails with an error.
   A selector that doesn't parse accepts nothing.
   Without `data-tt-matches`, any toy is accepted.
-- `contents_change_handler(elem)` is called automatically whenever
+- `on_contents_changed(elem)` is called automatically whenever
   anything inside that group changes (a contained die was rolled, a toy
   was dropped in or dragged out). Recompute whatever you display from
   the contents at that point.

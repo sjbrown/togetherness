@@ -90,7 +90,7 @@ var created_deck = {
     if (editData.name !== undefined) deck.set_deck_name(elem, String(editData.name).trim())
   },
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     deck.refresh(elem)
   },
 
