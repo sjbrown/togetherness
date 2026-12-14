@@ -22,7 +22,7 @@
      id="script_tray_best"><![CDATA[
 var tray_best = {
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     let tally = []
     tray.visit_contents(elem, (s) => {
       let tempNum = tray.get_numeric_value(s)

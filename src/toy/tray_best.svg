@@ -22,7 +22,7 @@
      id="script_tray_best"><![CDATA[
 var tray_best = {
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
 
     howmany_tspan = elem.querySelector(`#${elem.id} > svg .tspan_rule_num`)
 
@@ -76,7 +76,7 @@ var tray_best = {
     howMany = parseInt(howmany_tspan.textContent)
     let sum = howMany + change
     howmany_tspan.textContent = sum
-    tray_best.contents_change_handler(elem)
+    tray_best.on_contents_changed(elem)
   },
 
 }

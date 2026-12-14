@@ -75,7 +75,7 @@ describe('tray.js + tray_sum — script activation', () => {
     expect(typeof globalThis.tray.visit_contents).toBe('function')
     expect(typeof globalThis.tray.getValue).toBe('function')
     expect(typeof globalThis.tray.get_numeric_value).toBe('function')
-    expect(typeof globalThis.tray_sum.contents_change_handler).toBe('function')
+    expect(typeof globalThis.tray_sum.on_contents_changed).toBe('function')
     expect(getNamespacesForType('tray_sum')).toContain('tray')
   })
 
@@ -246,7 +246,7 @@ describe('tray.js — get_numeric_value', () => {
 })
 
 
-describe('tray_sum — contents_change_handler', () => {
+describe('tray_sum — on_contents_changed', () => {
   test('sums every contained die value and writes it to the result tspan', async () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
@@ -268,7 +268,7 @@ describe('tray_sum — contents_change_handler', () => {
       group.appendChild(child)
     })
 
-    globalThis.tray_sum.contents_change_handler(toyEl)
+    globalThis.tray_sum.on_contents_changed(toyEl)
 
     expect(toyEl.querySelector('.tspan_result').textContent).toBe('7')
   })
@@ -278,12 +278,12 @@ describe('tray_sum — contents_change_handler', () => {
     const layerEl = freshLayer()
     const { toyEl } = await placeAndActivate(ydoc, layerEl, 'tray_sum', 'tray1')
 
-    globalThis.tray_sum.contents_change_handler(toyEl)
+    globalThis.tray_sum.on_contents_changed(toyEl)
 
     expect(toyEl.querySelector('.tspan_result').textContent).toBe('0')
   })
 
-  test('writes to its OWN result tspan, never a nested sub-tray — regardless of document order (regression: contents_change_handler used to use a plain, unscoped .tspan_result selector, which matches .tt_contents before .result_container in the markup and so silently overwrote a nested tray\u2019s own result instead of its own)', async () => {
+  test('writes to its OWN result tspan, never a nested sub-tray — regardless of document order (regression: on_contents_changed used to use a plain, unscoped .tspan_result selector, which matches .tt_contents before .result_container in the markup and so silently overwrote a nested tray\u2019s own result instead of its own)', async () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const { toyEl: outerEl } = await placeAndActivate(ydoc, layerEl, 'tray_sum', 'outer')
@@ -309,11 +309,11 @@ describe('tray_sum — contents_change_handler', () => {
     nestedTray.appendChild(nestedSvg)
     group.appendChild(nestedTray)
 
-    globalThis.tray_sum.contents_change_handler(outerEl)
+    globalThis.tray_sum.on_contents_changed(outerEl)
 
     // outer's own result reflects the nested tray's contribution (5) —
     // read via the real tray.getValue(), so this assertion exercises the
-    // same boundary-safe lookup contents_change_handler itself uses.
+    // same boundary-safe lookup on_contents_changed itself uses.
     expect(globalThis.tray.getValue(outerEl)).toBe('5')
     // ...and the nested tray's OWN tspan is untouched, still showing its
     // own original value — proving the write landed on outer's own result,
@@ -417,7 +417,7 @@ describe('invokeMenuAction — the DOM-based cascade itself', () => {
           },
         },
       },
-      contents_change_handler: function(elem) {
+      on_contents_changed: function(elem) {
         elem.setAttribute('data-a-recomputed', String(Number(elem.getAttribute('data-a-recomputed') || 0) + 1))
         const groupB = document.querySelector('[data-toy-type="dice_d6"] .tt_contents')
         if (groupB) groupB.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'))
@@ -430,7 +430,7 @@ describe('invokeMenuAction — the DOM-based cascade itself', () => {
 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" id="loop_b" class="toy">
   <script type="text/javascript" data-namespace="loop_b" id="script_loop_b"><![CDATA[
     var loop_b = {
-      contents_change_handler: function(elem) {
+      on_contents_changed: function(elem) {
         elem.setAttribute('data-b-recomputed', String(Number(elem.getAttribute('data-b-recomputed') || 0) + 1))
         const groupA = document.querySelector('[data-toy-type="meeple"] .tt_contents')
         if (groupA) groupA.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'))
@@ -470,8 +470,8 @@ describe('invokeMenuAction — the DOM-based cascade itself', () => {
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('loopB'))
 
     const loopBEl = layerEl.querySelector('[data-id="loopB"]')
-    // Each ran its own contents_change_handler exactly once, never twice —
-    // elem in contents_change_handler(elem) is the tray's own top-level
+    // Each ran its own on_contents_changed exactly once, never twice —
+    // elem in on_contents_changed(elem) is the tray's own top-level
     // wrapper (matching tray_sum's real contract), not its tt_contents.
     expect(loopAEl.getAttribute('data-a-recomputed')).toBe('1')
     expect(loopBEl.getAttribute('data-b-recomputed')).toBe('1')

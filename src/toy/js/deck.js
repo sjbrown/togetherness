@@ -97,7 +97,7 @@ var deck = {
     if (editData.show_deck_name !== undefined) deck.set_show_deck_name(elem, !!editData.show_deck_name)
   },
 
-  // What a deck's contents_change_handler does.
+  // What a deck's on_contents_changed does.
   refresh: function(elem) {
     deck.ingest_all(elem)
     deck.arrange_all(elem)

@@ -22,8 +22,8 @@
      id="script_tray_count"><![CDATA[
 var tray_count = {
 
-  contents_change_handler: function(elem) {
-    // console.log('contents_change_handler ', elem.id)
+  on_contents_changed: function(elem) {
+    // console.log('on_contents_changed ', elem.id)
     let count = 0
     condition_tspan = elem.querySelector(`#${elem.id} > svg .tspan_rule_num`)
     let gate = parseInt(condition_tspan.textContent)
@@ -64,7 +64,7 @@ var tray_count = {
     condition_tspan = elem.querySelector(`#${elem.id} > svg .tspan_rule_num`)
     gate = parseInt(condition_tspan.textContent)
     condition_tspan.textContent = gate + change
-    tray_count.contents_change_handler(elem)
+    tray_count.on_contents_changed(elem)
   },
 
 }

@@ -105,7 +105,7 @@ var poker_deck = {
     }
   },
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     deck.refresh(elem)
   },
 

@@ -1538,7 +1538,7 @@ const App = {
 
     if (dropContainerId) {
       // Drop into a container = reparent + reposition into it, plus its
-      // own contents_change_handler reaction.
+      // own on_contents_changed reaction.
       try {
         const layerEl = layerElOf('toys');
         Toys.runGesture(_ydoc, layerEl, () => {
