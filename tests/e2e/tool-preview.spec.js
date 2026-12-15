@@ -15,7 +15,7 @@ test('tools panel shows a toy preview that follows the colour', async ({ page })
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
-  await page.evaluate(() => { window.UI.pillTap('d6'); window.UI.openSheet('tools'); });
+  await page.evaluate(() => { window.UI.readyMenuTap('d6'); window.UI.openSheet('tools'); });
   const preview = page.locator('#panelBody .tool-preview svg');
   await expect(preview).toHaveCount(1, { timeout: 5000 });
   const grid = await page.locator('#panelBody .tool-grid').boundingBox();
@@ -32,7 +32,7 @@ test('add cursor preview is tinted with the tool colour', async ({ page }) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
-  await page.evaluate(() => { window.UI.pillTap('d6'); window.UI.openSheet('tools'); });
+  await page.evaluate(() => { window.UI.readyMenuTap('d6'); window.UI.openSheet('tools'); });
   await expect(page.locator('#panelBody .tool-preview svg')).toHaveCount(1, { timeout: 5000 });
   await page.evaluate(() => window.UI.closeSheet?.());
 
@@ -51,7 +51,7 @@ test('previews apply toy options via initialize', async ({ page }) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
-  await page.evaluate(() => { window.UI.pillTap('token_glass'); window.UI.openSheet('tools'); });
+  await page.evaluate(() => { window.UI.readyMenuTap('token_glass'); window.UI.openSheet('tools'); });
   const icons = page.locator('#panelBody .tool-preview .game-icon:not([display="none"])');
   await expect(page.locator('#panelBody .tool-preview svg').first()).toBeVisible({ timeout: 5000 });
   await expect(icons).toHaveCount(0);
@@ -60,7 +60,7 @@ test('previews apply toy options via initialize', async ({ page }) => {
   await expect(icons).toHaveCount(1);
   await expect(icons.first()).toHaveAttribute('data-token-style-index', '3');
 
-  await page.evaluate(() => window.UI.pillTap('meeple'));
+  await page.evaluate(() => window.UI.readyMenuTap('meeple'));
   const tg = page.locator('#panelBody .tool-preview .tt_transform_group');
   await page.evaluate(() => window.App.setToolParam('meeple', 'size', 2));
   await expect(tg).toHaveAttribute('transform', '');
@@ -72,7 +72,7 @@ test('preview box stays in place for non-toy tools', async ({ page }) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
-  await page.evaluate(() => { window.UI.pillTap('d6'); window.UI.openSheet('tools'); });
+  await page.evaluate(() => { window.UI.readyMenuTap('d6'); window.UI.openSheet('tools'); });
   const box = page.locator('#panelBody .tool-preview');
   await expect(box.locator('svg').first()).toBeVisible({ timeout: 5000 });
   const filled = await box.boundingBox();
@@ -88,7 +88,7 @@ test('add cursor outlines the toy at full size, centred on the pointer', async (
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
-  await page.evaluate(() => { window.UI.pillTap('d6'); window.UI.openSheet('tools'); });
+  await page.evaluate(() => { window.UI.readyMenuTap('d6'); window.UI.openSheet('tools'); });
   await expect(page.locator('#panelBody .tool-preview svg')).toHaveCount(1, { timeout: 5000 });
   await page.evaluate(() => window.UI.closeSheet?.());
 

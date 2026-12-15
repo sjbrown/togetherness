@@ -33,7 +33,7 @@ test('the landing plays locally on a clone and leaves the toy untouched', async 
     }).observe(document.querySelector('#delight-layer'), { childList: true });
   });
 
-  await page1.evaluate(() => window.UI.pillTap('d6'));
+  await page1.evaluate(() => window.UI.readyMenuTap('d6'));
   const box = await page1.locator('#canvas').boundingBox();
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   // Hovering shows the add-cursor preview, which means the d6 SVG is cached

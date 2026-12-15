@@ -17,7 +17,7 @@ const launch = () => chromium.launch({ executablePath: process.env.PW_CHROME, ar
 async function placeDice(page, spots) {
   const box = await page.locator('#canvas').boundingBox();
   for (const [x, y] of spots) {
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.click(box.x + x, box.y + y);
   }
@@ -30,7 +30,7 @@ const faces = (page, ids) => page.evaluate(
   (ids) => ids.map(id => document.querySelector(`[data-id="${id}"] tspan`).textContent), ids);
 
 async function selectAll(page, ids) {
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.evaluate((ids) => {
     window.App.select(ids[0]);
     ids.slice(1).forEach(id => window.App.toggleSelection(id));
@@ -94,7 +94,7 @@ test('no square when the selected toys have different default actions', async ()
 
   const box = await page.locator('#canvas').boundingBox();
   const [die] = await placeDice(page, [[150, 150]]);
-  await page.evaluate(() => window.UI.pillTap('chip'));
+  await page.evaluate(() => window.UI.readyMenuTap('chip'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 450, box.y + 250);
   await expect(page.locator('#toys-layer > [data-toy-type]')).toHaveCount(2, { timeout: 5000 });

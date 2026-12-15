@@ -23,7 +23,7 @@ var deck = {
   CARD_HEIGHT: 150,
 
   // The deck-name label's text is 8px monospace, about 0.6em per character.
-  // Past LABEL_MAX it is squeezed to fit the pill.
+  // Past LABEL_MAX it is squeezed to fit the readyMenu.
   LABEL_ADVANCE: 4.8,
   LABEL_MAX: 62,
 
@@ -61,7 +61,7 @@ var deck = {
     deck.fit_label(elem)
   },
 
-  // Squeezes the label's text into the pill only when it would overflow.
+  // Squeezes the label's text into the readyMenu only when it would overflow.
   // Counts characters rather than measuring, so the result is plain
   // attributes in the file.
   fit_label: function(elem) {

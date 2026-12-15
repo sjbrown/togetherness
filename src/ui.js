@@ -1,7 +1,7 @@
 /**
  * ui.js — togetherness UI chrome
  *
- * Renders the chrome: pill, panel, toasts, idbar, popover, menu.
+ * Renders the chrome: readyMenu, panel, toasts, idbar, popover, menu.
  * Reads ToolMode / the selection modes only through the App bus.
  *
  * Design rules that keep this file testable in stories.html:
@@ -42,8 +42,8 @@ function iconFor(toolDef) {
       .then(r => r.ok ? r.text() : Promise.reject(r.status))
       .then(svg => {
         _iconCache.set(toolDef.iconUrl, svg.trim());
-        // Re-render pill and open panel so the fetched icon replaces the letter.
-        renderPill();
+        // Re-render readyMenu and open panel so the fetched icon replaces the letter.
+        renderReadyMenu();
         UI.refreshFromDoc?.();
       })
       .catch(() => _iconCache.set(toolDef.iconUrl, 'error'));
@@ -99,23 +99,23 @@ export function init(appBus) {
   document.addEventListener('pointerdown', e => {
     const inMenu = $('#menuBtn')?.contains(e.target) || $('#menuItems')?.contains(e.target);
     if (!inMenu && UIData.menuOpen) closeMenu();
-    const inOpts = $('#toolOpts')?.contains(e.target) || $('#pill')?.contains(e.target);
+    const inOpts = $('#toolOpts')?.contains(e.target) || $('#readyMenu')?.contains(e.target);
     if (!inOpts && UIData.toolOptsOpen) hideToolOpts();
     // A standing radial menu gives way to the menu and the panel.
     if (UIData.radialOpen && e.target.closest?.('#menuBtn, #menuItems, #panel')) App.closeRadialMenu();
   }, { capture: true });
-  renderPill();
+  renderReadyMenu();
   updateInfoBar();
 }
 
 // -- Radial menu ---------------------------------------------------------------
-// While a radial menu is showing, bowstring or standing, the pill is an
+// While a radial menu is showing, bowstring or standing, the readyMenu is an
 // input mode indicator, which also keeps a placement tool from being picked
 // up under it.
 export function onRadialMenu(open) {
   UIData.radialOpen = open;
   if (open) hideToolOpts();
-  renderPill();
+  renderReadyMenu();
 }
 
 // -- Drag boxes ----------------------------------------------------------------
@@ -175,33 +175,33 @@ export function updateInfoBar() {
 }
 
 // -- Menu --------------------------------------------------------------------
-// On mobile the pill's width is content-driven, so the shrink to a circle (and
+// On mobile the readyMenu's width is content-driven, so the shrink to a circle (and
 // back) is animated between measured pixel sizes. The final size is measured
-// with transitions off, then the pill is put back at its starting size.
-let pillCollapseGen = 0;
-function setPillCollapsed(on) {
-  const pill = $('#pill');
-  if (!pill || pill.classList.contains('collapsed') === on) return;
+// with transitions off, then the readyMenu is put back at its starting size.
+let readyMenuCollapseGen = 0;
+function setReadyMenuCollapsed(on) {
+  const readyMenu = $('#readyMenu');
+  if (!readyMenu || readyMenu.classList.contains('collapsed') === on) return;
   if (!window.matchMedia?.('(max-width: 759px)').matches) {
-    pill.classList.toggle('collapsed', on);
+    readyMenu.classList.toggle('collapsed', on);
     return;
   }
-  const gen = ++pillCollapseGen;
-  const from = { w: pill.offsetWidth, h: pill.offsetHeight };
-  pill.style.transition = 'none';
-  pill.style.width = pill.style.height = '';
-  pill.classList.toggle('collapsed', on);
-  const to = { w: pill.offsetWidth, h: pill.offsetHeight };
-  pill.classList.toggle('collapsed', !on);
-  pill.style.width = from.w + 'px';
-  pill.style.height = from.h + 'px';
-  pill.getBoundingClientRect();
-  pill.style.transition = '';
-  pill.classList.toggle('collapsed', on);
-  pill.style.width = to.w + 'px';
-  pill.style.height = to.h + 'px';
+  const gen = ++readyMenuCollapseGen;
+  const from = { w: readyMenu.offsetWidth, h: readyMenu.offsetHeight };
+  readyMenu.style.transition = 'none';
+  readyMenu.style.width = readyMenu.style.height = '';
+  readyMenu.classList.toggle('collapsed', on);
+  const to = { w: readyMenu.offsetWidth, h: readyMenu.offsetHeight };
+  readyMenu.classList.toggle('collapsed', !on);
+  readyMenu.style.width = from.w + 'px';
+  readyMenu.style.height = from.h + 'px';
+  readyMenu.getBoundingClientRect();
+  readyMenu.style.transition = '';
+  readyMenu.classList.toggle('collapsed', on);
+  readyMenu.style.width = to.w + 'px';
+  readyMenu.style.height = to.h + 'px';
   if (!on) setTimeout(() => {
-    if (gen === pillCollapseGen) pill.style.width = pill.style.height = '';
+    if (gen === readyMenuCollapseGen) readyMenu.style.width = readyMenu.style.height = '';
   }, 250);
 }
 
@@ -209,7 +209,7 @@ export function toggleMenu() {
   UIData.menuOpen = !UIData.menuOpen;
   $('#menuBtn')?.classList.toggle('open', UIData.menuOpen);
   $('#menuItems')?.classList.toggle('open', UIData.menuOpen);
-  setPillCollapsed(UIData.menuOpen);
+  setReadyMenuCollapsed(UIData.menuOpen);
   if (UIData.menuOpen) { hideToolOpts(); }
   updateInfoBar();
 }
@@ -217,16 +217,16 @@ export function closeMenu() {
   UIData.menuOpen = false;
   $('#menuBtn')?.classList.remove('open');
   $('#menuItems')?.classList.remove('open');
-  setPillCollapsed(false);
+  setReadyMenuCollapsed(false);
   updateInfoBar();
 }
 
 // ==============================================================================
-//  PILL
+//  READY MENU
 // ==============================================================================
 
 /**
- * pillHTML(data) -- PURE. Dispatches to one of three pure sub-renderers
+ * readyMenuHTML(data) -- PURE. Dispatches to one of three pure sub-renderers
  * based on selection state; see each for its own data contract.
  *   data = { selectionActive, multiSelectionActive, selectedCount, activeTool, rummaging, radialOpen,
  *            tools:ToolDef[], mruTools, layer, maxOthers, ltype, id, toyMenuActions }
@@ -234,26 +234,26 @@ export function closeMenu() {
  *   id is its elId, and toyMenuActions is its App.getToyMenuActions() result —
  *   all three only meaningful when selectionActive is true.
  *   layer/maxOthers are only meaningful when neither selection flag is set —
- *   see noSelectionPillHTML.
+ *   see noSelectionReadyMenuHTML.
  */
-export function pillHTML(data) {
+export function readyMenuHTML(data) {
   if (data.radialOpen) return inputModeIndicatorHTML('Radial menu');
-  if (data.multiSelectionActive) return multiSelectPillHTML(data);
+  if (data.multiSelectionActive) return multiSelectReadyMenuHTML(data);
   if (data.selectionActive && data.rummaging) return inputModeIndicatorHTML('Rummage');
-  if (data.selectionActive)      return singleSelectPillHTML(data);
-  return noSelectionPillHTML(data);
+  if (data.selectionActive)      return singleSelectReadyMenuHTML(data);
+  return noSelectionReadyMenuHTML(data);
 }
 
 /**
- * multiSelectPillHTML(data) -- PURE. data = { selectedCount }.
+ * multiSelectReadyMenuHTML(data) -- PURE. data = { selectedCount }.
  */
-function multiSelectPillHTML(data) {
+function multiSelectReadyMenuHTML(data) {
   const n = data.selectedCount;
   return icoBtn(ICON_ACTIONS.trash, `Delete ${n}`, "UI.deleteSelected()", 'danger');
 }
 
 /**
- * inputModeIndicatorHTML(label) -- PURE. The whole pill while an input mode
+ * inputModeIndicatorHTML(label) -- PURE. The whole readyMenu while an input mode
  * (rummage mode, an open radial menu) has taken over: one inert label.
  */
 function inputModeIndicatorHTML(label) {
@@ -261,9 +261,9 @@ function inputModeIndicatorHTML(label) {
 }
 
 /**
- * singleSelectPillHTML(data) -- PURE. data = { ltype, id, toyMenuActions }.
+ * singleSelectReadyMenuHTML(data) -- PURE. data = { ltype, id, toyMenuActions }.
  */
-function singleSelectPillHTML(data) {
+function singleSelectReadyMenuHTML(data) {
   if (data.ltype === 'toys') {
     const budget = toyMenuRowBudget();
     const primary = (data.toyMenuActions ?? []).map(a => toyMenuItemHTML(
@@ -295,7 +295,7 @@ function toyMenuRowBudget() {
 }
 
 /**
- * noSelectionPillHTML(data) -- PURE.
+ * noSelectionReadyMenuHTML(data) -- PURE.
  *   data = { tools:ToolDef[], activeTool, mruTools, layer, maxOthers }
  *
  * Four sections, left to right:
@@ -313,11 +313,11 @@ function toyMenuRowBudget() {
  *   4. An ellipsis button opening the full Tools Panel.
  *
  * maxOthers caps how many section-2+3 tool slots are shown (screen-size
- * dependent — see pillCapacity() at the renderPill() call site). MRU
+ * dependent — see readyMenuCapacity() at the renderReadyMenu() call site). MRU
  * always wins slots in that budget first, in its own recency order; the
  * palette fills whatever's left, in its normal order.
  */
-function noSelectionPillHTML(data) {
+function noSelectionReadyMenuHTML(data) {
   const tools  = data.tools ?? [];
   const select = tools.find(t => t.name === 'select');
   const others = tools.filter(t => t.name !== 'select');
@@ -335,11 +335,11 @@ function noSelectionPillHTML(data) {
   let html = '';
   if (select) {
     html += toolIco(select, data.activeTool);
-    html += '<span class="pill-sep"></span>';
+    html += '<span class="ready-menu-sep"></span>';
   }
   for (const t of shownMru)     html += toolIco(t, data.activeTool);
   for (const t of shownPalette) html += toolIco(t, data.activeTool);
-  html += '<span class="pill-sep"></span>';
+  html += '<span class="ready-menu-sep"></span>';
   html += ellipsisBtn();
   return html;
 }
@@ -352,7 +352,7 @@ function toyMenuItemHTML(label, iconSvg, onclick, cls = '') {
 }
 function toolIco(toolDef, activeTool) {
   const cls = activeTool === toolDef.name ? 'active' : '';
-  return `<button class="ico ${cls}" aria-label="${toolDef.label}" title="${toolDef.label}" onclick="if(event.detail<2)UI.pillTap('${toolDef.name}')" ondblclick="UI.openSheet('tools')">${iconFor(toolDef)}<span class="active-dot"></span></button>`;
+  return `<button class="ico ${cls}" aria-label="${toolDef.label}" title="${toolDef.label}" onclick="if(event.detail<2)UI.readyMenuTap('${toolDef.name}')" ondblclick="UI.openSheet('tools')">${iconFor(toolDef)}<span class="active-dot"></span></button>`;
 }
 function icoBtn(iconSvg, label, onclick, cls = '') {
   if (!iconSvg) return '';
@@ -363,32 +363,32 @@ const ICON_ACTIONS = {
 };
 
 /**
- * pillCapacity() -- how many non-select, non-ellipsis tool slots
- * (MRU + default palette combined) the no-selection pill has room for at
+ * readyMenuCapacity() -- how many non-select, non-ellipsis tool slots
+ * (MRU + default palette combined) the no-selection readyMenu has room for at
  * the current viewport width. Reads window.innerWidth directly — this is
- * the one place screen size enters the pill; noSelectionPillHTML itself
+ * the one place screen size enters the readyMenu; noSelectionReadyMenuHTML itself
  * stays pure and just receives the resulting number as data.maxOthers.
  *
  * Mobile (<480px): Select + Ellipsis + 3 others, per spec.
  * Tablet (<900px): a bit more breathing room.
  * Desktop: every tool in the layer fits, no truncation.
  */
-function pillCapacity() {
+function readyMenuCapacity() {
   const w = (typeof window !== 'undefined' && window.innerWidth) || Infinity;
   if (w < 480) return 2;
   if (w < 900) return 6;
   return Infinity;
 }
 
-export function renderPill() {
-  const pill = $('#pill');
-  if (!pill) return;
+export function renderReadyMenu() {
+  const readyMenu = $('#readyMenu');
+  if (!readyMenu) return;
   const ltype = UIData.selectionActive ? (App.getSelectedLtype?.() ?? null) : null;
   const rummaging = UIData.selectionActive && (App.getRummageModeId?.() ?? null) !== null;
   const radialOpen = UIData.radialOpen;
-  pill.classList.toggle('toy-menu', ltype === 'toys' && !rummaging && !radialOpen);
-  pill.classList.toggle('radial-open', radialOpen);
-  pill.innerHTML = pillHTML({
+  readyMenu.classList.toggle('toy-menu', ltype === 'toys' && !rummaging && !radialOpen);
+  readyMenu.classList.toggle('radial-open', radialOpen);
+  readyMenu.innerHTML = readyMenuHTML({
     rummaging,
     radialOpen,
     selectionActive:      UIData.selectionActive,
@@ -398,13 +398,13 @@ export function renderPill() {
     tools:                App.getTools(App.getActiveLayer()),
     mruTools:             UIData.mruTools,
     layer:                App.getActiveLayer(),
-    maxOthers:            pillCapacity(),
+    maxOthers:            readyMenuCapacity(),
     ltype,
     id:                   UIData.selectionActive ? (App.getSelectedIds?.()[0] ?? null) : null,
     toyMenuActions:       ltype === 'toys' ? (App.getToyMenuActions?.() ?? []) : [],
   });
 }
-export function pillTap(toolName) {
+export function readyMenuTap(toolName) {
   if (UIData.activeTool === toolName && !UIData.selectionActive) {
     if (UIData.toolOptsOpen) hideToolOpts();
     else showToolOpts(toolName);
@@ -413,8 +413,8 @@ export function pillTap(toolName) {
   }
 }
 // Generous cap on how many tool names UIData remembers — separate from
-// (and larger than) however many the pill actually has room to display
-// (see noSelectionPillHTML's data.maxOthers budget), so shrinking the
+// (and larger than) however many the readyMenu actually has room to display
+// (see noSelectionReadyMenuHTML's data.maxOthers budget), so shrinking the
 // viewport doesn't lose history, just how much of it is shown.
 const MAX_MRU_TOOLS = 8;
 
@@ -431,7 +431,7 @@ export function onToolChanged(toolName) {
   if (toolName !== 'select') pushMru(toolName);
   else if (prev && prev !== 'select') pushMru(prev);
   hideToolOpts();
-  renderPill();
+  renderReadyMenu();
   if (UIData.panelOpen === 'tools') {
     const body = $('#panelBody');
     if (body) { body.innerHTML = toolsBody(gatherToolsData()); wireColorPickers(body); wireRangeTicked(body); }
@@ -443,7 +443,7 @@ export function onToolChanged(toolName) {
 }
 // A mode change on the same selection (see App's _renderSelectionMode).
 export function onModeChanged() {
-  renderPill();
+  renderReadyMenu();
 }
 export function onSelectionChanged(selectedIds) {
   const ids    = selectedIds instanceof Set ? selectedIds : new Set(selectedIds ?? []);
@@ -451,7 +451,7 @@ export function onSelectionChanged(selectedIds) {
   UIData.selectionActive      = n === 1;
   UIData.multiSelectionActive = n > 1;
   UIData.selectedCount        = n;
-  renderPill();
+  renderReadyMenu();
   refreshLayerList();
   // Keep the Edit panel live — re-render it whenever the selection changes.
   if (UIData.panelOpen === 'edit') {
@@ -720,9 +720,9 @@ export function toolOptsHTML(data) {
 export let currentToolOpts = null;
 
 export function showToolOpts(toolName) {
-  const pill = $('#pill');
+  const readyMenu = $('#readyMenu');
   const to   = $('#toolOpts');
-  if (!pill || !to) return;
+  if (!readyMenu || !to) return;
   currentToolOpts = toolName;
   const def = App.getTool(toolName);
   to.style.display = 'block';
@@ -734,7 +734,7 @@ export function showToolOpts(toolName) {
   });
   wireColorPickers(to);
   wireRangeTicked(to);
-  const pr  = pill.getBoundingClientRect();
+  const pr  = readyMenu.getBoundingClientRect();
   const toR = to.getBoundingClientRect();
   let left = pr.left + pr.width / 2 - toR.width / 2;
   left = Math.max(12, Math.min(left, window.innerWidth - toR.width - 12));
@@ -1550,7 +1550,7 @@ export function selectLayer(id) {
  * stays current without the doc layer knowing anything about panels.
  */
 export function refreshFromDoc() {
-  renderPill();
+  renderReadyMenu();
   const body = $('#panelBody');
   if (!body) return;
   switch (UIData.panelOpen) {

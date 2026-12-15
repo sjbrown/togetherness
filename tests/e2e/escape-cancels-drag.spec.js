@@ -17,7 +17,7 @@ test('Escape while dragging a toy cancels the move', async ({ page }) => {
   const box = await page.locator('#canvas').boundingBox();
   const sc = (x, y) => ({ x: box.x + x, y: box.y + y });
 
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.mouse.move(sc(200, 200).x, sc(200, 200).y);
   await page.mouse.down();
   await page.mouse.up();
@@ -26,7 +26,7 @@ test('Escape while dragging a toy cancels the move', async ({ page }) => {
   const id = await toy.getAttribute('data-id');
   const anchor = () => page.evaluate((id) =>
     window.App.getAnchor(document.querySelector(`#toys-layer [data-id="${id}"]`)), id);
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await expect(page.locator('#delight-layer .delight-puff')).toHaveCount(0, { timeout: 3000 });
 
   await page.evaluate(() => {

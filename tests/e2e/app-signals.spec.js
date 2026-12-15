@@ -37,7 +37,7 @@ test('pointer gestures on toys send toy:add:* and toy:move:* in order, paired by
   const onePress = (sigs) => expect(new Set(sigs.map(s => s.pressId)).size).toBe(1);
 
   // Adding two toys: press, release, place each.
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   for (const p of [sc(200, 200), sc(400, 200)]) {
     await page.mouse.move(p.x, p.y);
     await page.mouse.down();
@@ -54,7 +54,7 @@ test('pointer gestures on toys send toy:add:* and toy:move:* in order, paired by
 
   const anchorOf = (id) => page.evaluate((id) =>
     window.App.getAnchor(document.querySelector(`#toys-layer [data-id="${id}"]`)), id);
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
 
   // A tap on a toy starts a move that is cancelled.
   await page.mouse.move(sc(200, 200).x, sc(200, 200).y);
@@ -124,7 +124,7 @@ test('moving a drawing sends no toy:move:* signals', async ({ page }) => {
     window.__signals = [];
     for (const type of signals) window.App.on(type, () => window.__signals.push(type));
   }, SIGNALS);
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.mouse.move(sc(140, 140).x, sc(140, 140).y);
   await page.mouse.down();
   await page.mouse.move(sc(142, 140).x, sc(142, 140).y);
@@ -143,7 +143,7 @@ test('deleting toys sends toy:gone with each toy’s centre and size; deleting a
   const box = await page.locator('#canvas').boundingBox();
   const sc = (x, y) => ({ x: box.x + x, y: box.y + y });
 
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   for (const p of [sc(200, 200), sc(400, 200), sc(600, 200)]) {
     await page.mouse.move(p.x, p.y);
     await page.mouse.down();
@@ -162,7 +162,7 @@ test('deleting toys sends toy:gone with each toy’s centre and size; deleting a
     window.__deletes = [];
     window.App.on('toy:gone', (d) => window.__deletes.push(d));
   });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
 
   // One toy, with the Delete key.
   await page.mouse.move(sc(200, 200).x, sc(200, 200).y);
@@ -200,7 +200,7 @@ test('deleting toys sends toy:gone with each toy’s centre and size; deleting a
     fill: '#c8941e', stroke: 'none', 'stroke-width': 1.5, 'corner-r': 0,
   }));
   await expect(page.locator('#drawing-layer [data-id]')).toHaveCount(1, { timeout: 3000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.mouse.move(sc(140, 440).x, sc(140, 440).y);
   await page.mouse.down();
   await page.mouse.up();

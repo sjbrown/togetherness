@@ -541,7 +541,7 @@ describe('poker_deck: deck name', () => {
     expect(labelOf(deck)).toBe('red deck')
   })
 
-  test('a long id is squeezed to fit the pill; a short one is left alone', async () => {
+  test('a long id is squeezed to fit the readyMenu; a short one is left alone', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
     const max = String(globalThis.deck.LABEL_MAX)
@@ -859,7 +859,7 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(pile.hasAttribute('data-pile-name')).toBe(false)
   })
 
-  test('a long pile name is squeezed to fit the pill; a short one is left alone', async () => {
+  test('a long pile name is squeezed to fit the readyMenu; a short one is left alone', async () => {
     const t = await stackedCards()
     const pile = findEl(t.layerEl, 'pile1')
     const text = pile.querySelector('.text_pile_name_label')

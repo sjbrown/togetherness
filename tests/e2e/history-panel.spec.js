@@ -24,13 +24,13 @@ test.describe('history panel', () => {
     await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
 
     const box = await page.locator('#canvas').boundingBox();
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.up();
     await expect(page.locator('#toys-layer [data-toy-type]')).toHaveCount(1, { timeout: 5000 });
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -80,7 +80,7 @@ test.describe('history panel', () => {
     await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
 
     const box = await page.locator('#canvas').boundingBox();
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -119,7 +119,7 @@ test.describe('history panel', () => {
     await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
 
     const box = await page.locator('#canvas').boundingBox();
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -164,7 +164,7 @@ test.describe('history panel', () => {
     await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
 
     const box = await page.locator('#canvas').boundingBox();
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -215,7 +215,7 @@ test.describe('history panel', () => {
 
     const box = await page.locator('#canvas').boundingBox();
     for (const x of [100, 260]) {
-      await page.evaluate(() => window.UI.pillTap('chip'));
+      await page.evaluate(() => window.UI.readyMenuTap('chip'));
       await page.waitForTimeout(100);
       await page.mouse.move(box.x + x, box.y + 200);
       await page.mouse.down();

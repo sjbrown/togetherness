@@ -19,11 +19,11 @@ async function touchPageWithToy(browser, tool = 'd6') {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate((t) => window.UI.pillTap(t), tool);
+  await page.evaluate((t) => window.UI.readyMenuTap(t), tool);
   await page.waitForTimeout(100);
   await page.touchscreen.tap(box.x + 150, box.y + 150);
   await expect(page.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(400);                      // past any tap sequence
   const toy = await page.locator('[data-toy-type]').first().boundingBox();
   return { page, x: toy.x + toy.width / 2, y: toy.y + toy.height / 2, box };

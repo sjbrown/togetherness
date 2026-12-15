@@ -24,7 +24,7 @@ async function placeCard(page) {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
   await page.evaluate((text) => {
-    window.UI.pillTap('note_card');
+    window.UI.readyMenuTap('note_card');
     window.App.setToolParam('note_card', 'front_text', text);
   }, FRONT);
   await page.waitForTimeout(100);
@@ -33,7 +33,7 @@ async function placeCard(page) {
   const card = page.locator('#toys-layer > [data-toy-type="note_card"]');
   await expect(card).toHaveCount(1, { timeout: 5000 });
   await expect(card).toHaveAttribute('data-front-text', FRONT, { timeout: 3000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(100);
   return { card, id: await card.getAttribute('data-id') };
 }

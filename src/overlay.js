@@ -1395,7 +1395,7 @@ const ADD_CURSOR_ARM           = 12; // crosshair half-length, canvas-space unit
 // cached; a not-yet-fetched result (App.getToolPreviewMarkup returns null)
 // is retried on the next call rather than permanently remembered as
 // "no preview", since the underlying fetch (kicked off by ui.js the first
-// time that tool's pill icon rendered) may still be in flight.
+// time that tool's readyMenu icon rendered) may still be in flight.
 const _addCursorPreviewTemplates = new Map(); // toolName -> SVGSVGElement
 
 function _addCursorPreviewTemplate(toolName) {

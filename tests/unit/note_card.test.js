@@ -244,13 +244,13 @@ describe('note_card toy', () => {
     expect(TOY_TYPES.note_card.options.map(o => o.key)).toEqual(['fill', 'front_text', 'back_text'])
   })
 
-  test('the pill omits Font and Size; the radial menu keeps them', async () => {
+  test('the readyMenu omits Font and Size; the radial menu keeps them', async () => {
     const { layerEl } = await table()
     const el = findEl(layerEl, 'n1')
-    const pill = getMenuActions(el, { forPill: true }).map(a => a.key)
-    expect(pill).toContain('Flip')
-    expect(pill).not.toContain('Font')
-    expect(pill).not.toContain('Size')
+    const readyMenu = getMenuActions(el, { forReadyMenu: true }).map(a => a.key)
+    expect(readyMenu).toContain('Flip')
+    expect(readyMenu).not.toContain('Font')
+    expect(readyMenu).not.toContain('Size')
     expect(getRadialItems(el).map(a => a.key)).toEqual(expect.arrayContaining(['Font', 'Size']))
   })
 

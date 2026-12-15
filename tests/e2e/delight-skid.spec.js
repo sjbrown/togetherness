@@ -25,7 +25,7 @@ test('a moved toy puffs dust where it rests, locally', async () => {
 
   const box = await page1.locator('#canvas').boundingBox();
   const sc = (x, y) => ({ x: box.x + x, y: box.y + y });
-  await page1.evaluate(() => window.UI.pillTap('d6'));
+  await page1.evaluate(() => window.UI.readyMenuTap('d6'));
   await page1.mouse.move(sc(200, 200).x, sc(200, 200).y);
   await page1.mouse.down();
   await page1.mouse.up();
@@ -43,7 +43,7 @@ test('a moved toy puffs dust where it rests, locally', async () => {
     }).observe(document.querySelector('#delight-layer'), { childList: true });
   });
 
-  await page1.evaluate(() => window.UI.pillTap('select'));
+  await page1.evaluate(() => window.UI.readyMenuTap('select'));
   await page1.mouse.move(sc(200, 200).x, sc(200, 200).y);
   await page1.mouse.down();
   await page1.mouse.move(sc(202, 200).x, sc(202, 200).y);
