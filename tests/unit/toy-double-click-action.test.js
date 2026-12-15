@@ -14,8 +14,8 @@ const TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
     var dblNs = {
       menu: {
         'Plain': { eventName: 'dbl_plain', applicable: () => true, handler: function () {} },
-        'Hidden': { eventName: 'dbl_hidden', otherEvents: ['dblclick'], applicable: () => false, handler: function () {} },
-        'Roll': { eventName: 'dbl_roll', otherEvents: ['dblclick'], applicable: () => true, handler: function () {} },
+        'Hidden': { eventName: 'dbl_hidden', doubleClick: true, applicable: () => false, handler: function () {} },
+        'Roll': { eventName: 'dbl_roll', doubleClick: true, applicable: () => true, handler: function () {} },
       },
     }
   ]]></script>

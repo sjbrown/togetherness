@@ -34,7 +34,7 @@ var meeple = {
   menu: {
     'Toggle Orientation': {
       eventName: 'toggle_orientation',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         const ori = meeple.get_orientation(this)

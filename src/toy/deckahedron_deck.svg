@@ -242,7 +242,7 @@ var deckahedron_deck = {
     },
     'Fix': {
       eventName: 'deck_fix',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         deckahedron_deck.dblclick_handler(evt, this)
@@ -400,7 +400,7 @@ deckahedron_deck_card = {
     },
     'Flip': {
       eventName: 'deckahedron_deck_card_flip',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         deckahedron_deck_card.flip_handler(evt, this)

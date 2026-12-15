@@ -367,7 +367,7 @@ var note_card = {
 
   menu: {
     'Flip': {
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       eventName: 'note_card_flip',
       applicable: (node) => true,
       handler: function(evt) {

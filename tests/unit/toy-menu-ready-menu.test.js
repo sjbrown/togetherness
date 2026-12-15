@@ -15,7 +15,7 @@ const TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
         'Everywhere': { applicable: () => true, handler: function () {}, radial: true },
         'RadialOnly': { applicable: () => true, handler: function () {}, radial: true, readyMenu: false },
         'Quiet':      { applicable: () => true, handler: function () {}, readyMenu: false,
-                        otherEvents: ['dblclick'] },
+                        doubleClick: true },
       },
     }
   ]]></script>

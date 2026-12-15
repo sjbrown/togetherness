@@ -76,7 +76,7 @@ var stack = {
   menu: {
     'Fan': {
       eventName: 'stack_fan',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         stack.fan_all(this)
