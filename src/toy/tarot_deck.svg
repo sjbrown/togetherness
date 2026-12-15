@@ -245,7 +245,7 @@ tarot_deck_card = {
   menu: {
     'Flip': {
       eventName: 'tarot_deck_card_flip',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dNode) => { return true },
       handler: function() {
         card_deck.flip_card(this)

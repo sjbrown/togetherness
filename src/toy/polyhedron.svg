@@ -85,7 +85,7 @@ var polyhedron = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) => { return true },
       handler: function(evt) {
         const value = dice.roll_handler(this, polyhedron.num_faces(this), polyhedron._value(this))

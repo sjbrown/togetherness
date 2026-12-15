@@ -166,7 +166,7 @@ var single_poker_card = {
 
   menu: {
     'Flip': {
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       eventName: 'single_poker_card_flip',
       applicable: (node) => { return true },
       handler: function(evt) {

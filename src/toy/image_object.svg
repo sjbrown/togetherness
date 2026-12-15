@@ -44,7 +44,7 @@ var image_object = {
   menu: {
     'Fix': {
       eventName: 'object_fix',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         image_object.fix(evt, this)

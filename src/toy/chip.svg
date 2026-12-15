@@ -56,7 +56,7 @@ var chip = {
   menu: {
     'Stack': {
       eventName: 'chip_stack',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => chip.stack_applicable(node),
       handler: function(evt) {
         chip.stack(this)

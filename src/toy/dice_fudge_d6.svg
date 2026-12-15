@@ -60,7 +60,7 @@ var fudge_d6 = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) => { return true },
       handler: function(evt) {
         let symbol = [' ', '-', '+'][randInt(1,3) - 1]

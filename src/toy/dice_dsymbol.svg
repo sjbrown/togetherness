@@ -56,7 +56,7 @@ var dsymbol = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) => { return true },
       handler: function(evt) {
         return dice.multiface_roll_handler(this)

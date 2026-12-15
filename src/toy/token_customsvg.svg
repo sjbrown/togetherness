@@ -37,7 +37,7 @@ var token_customsvg = {
   menu: {
     'Flip': {
       eventName: 'flip',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         return token.flip_handler(this)

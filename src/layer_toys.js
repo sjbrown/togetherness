@@ -1942,7 +1942,7 @@ export function getRadialItems(svgEl) {
 }
 
 /**
- * The first applicable menu action declaring 'dblclick' in otherEvents, as
+ * The first applicable menu action declaring doubleClick, as
  * { namespace, key, label }, or null; label resolves uiLabel like
  * getMenuActions does.
  */
@@ -1951,7 +1951,7 @@ export function getDoubleClickAction(svgEl) {
   if (!toyType) return null
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
-      if (!entry.otherEvents?.includes('dblclick')) continue
+      if (!entry.doubleClick) continue
       if (typeof entry.applicable === 'function' && !entry.applicable(svgEl)) continue
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)

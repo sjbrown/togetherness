@@ -183,7 +183,7 @@ menu: {
   selection readyMenu; it still gets its radial spoke if it declares `radial`.
   Clicks, double-clicks, and other toys calling the action are
   unaffected.
-- **`otherEvents`** — optional. `['dblclick']` makes this action the one
+- **`doubleClick`** — optional. `true` makes this action the one
   a double-click on the toy runs: the first applicable action that
   declares it.
 
