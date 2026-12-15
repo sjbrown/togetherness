@@ -120,6 +120,8 @@ export const snapPointGradientSVG = `<radialGradient id="${SNAP_POINT_GRADIENT_I
  * not per-instance data, so it lives here rather than on each Y.XmlElement.
  * Scoped under #boun_pos-layer and keyed on
  * [data-bounpos-type=…] so it can't leak onto anything else on the page.
+ * Label rules skip the layer prefix so they also reach the <use> drag
+ * ghost's shadow copy in #selection_local.
  * Sitting inside the SVG <defs>, it rides along into an exported file for
  * free via buildExportSvg's clone of the live canvas element.
  */
@@ -130,7 +132,7 @@ export const boundariesPositionsStylesheetSVG = `\
   stroke: white;
   stroke-width: 2;
 }
-#boun_pos-layer [data-bounpos-type="boundary"] > text {
+[data-bounpos-type="boundary"] > text {
   text-anchor: end;
   font-family: ui-monospace, monospace;
   font-size: 12px;
@@ -142,7 +144,7 @@ export const boundariesPositionsStylesheetSVG = `\
   stroke-dasharray: 4 2;
   stroke-width: 1;
 }
-#boun_pos-layer [data-bounpos-type="pos-set"] > text {
+[data-bounpos-type="pos-set"] > text {
   text-anchor: end;
   font-family: ui-monospace, monospace;
   font-size: 12px;
