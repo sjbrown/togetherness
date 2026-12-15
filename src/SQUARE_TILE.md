@@ -12,13 +12,14 @@ should reuse everything here except the outline and the coordinates.
 | `fill`      | `color-hsl` | —       | `#e8d9b5` | `add`, `edit`, `addQuick`|
 | `positions` | `number`    | 0–9     | `1`       | `add`                    |
 
-`positions` is add-only: changing it with pieces sitting on the tile raises
-questions (see below) that aren't worth answering for v1.
+`positions` is set once, at placement, and never edited afterwards (as
+polyhedron's `numFaces`): no `editableFields`, no `applyEdit` for it.
 
 ## Look
 
-- One `<rect>` filling a 100×100 viewBox, `fill` = bg colour, thin darker
-  stroke. Rendered size 200×200 px.
+- One `<rect>` filling the tile, `fill` = bg colour, thin darker stroke.
+- `width="300" height="300" viewBox="0 0 100 100"`: 1 unit = 3 px. All
+  coordinates below are in viewBox units.
 - Each position also gets a faint visible mark, a ring of radius r = 9, so
   players can see where pieces go. This is artwork, a sibling of
   `tt_positions`, not the snap circles themselves.
@@ -26,9 +27,8 @@ questions (see below) that aren't worth answering for v1.
 
 ## Positions
 
-Every position is a `<circle>` in a single
-`<g class="tt_positions" data-bounpos-type="pos-set">`. Coordinates are in
-the 100×100 viewBox, centre (50, 50):
+Each position is a `<circle>` in its layout's
+`<g class="tt_positions" data-bounpos-type="pos-set">`. Centre is (50, 50):
 
 | n | layout        | points |
 |---|---------------|--------|
@@ -60,8 +60,8 @@ Choices worth flagging:
 - **Nesting** that survives: 1 ⊂ 5, 8 ⊂ 9, 6 ⊂ 7, and 9 shares the hex's
   left/right points. 4 (25) and 5 (25.56) nearly share corners, but not
   exactly.
-- **Snap radius ≈ 11.** Nearest neighbours are 25 apart (layouts 4, 2 is 50)
-  or 29.5 (6–9), so it never reaches halfway to a neighbour.
+- **Snap radius ≈ 11 units (33 px).** Nearest neighbours are at least 25
+  units apart (layout 4; 29.5 in 6–9), so it never reaches halfway to one.
 - **Triangle is centred on its bounding box**, not its centroid; the
   centroid leaves it visibly top-heavy on a square.
 - **Order** is reading order (top-to-bottom, then left-to-right), as
@@ -69,9 +69,16 @@ Choices worth flagging:
 
 ## Behaviour
 
-- `initialize(elem, { fill, positions })` sets the rect's fill and writes the
-  circles and their visible marks from a coordinate table. A clone already
-  has its circles, so the second call does nothing.
+- **All ten layouts are authored in the file**, the way `polyhedron.svg`
+  authors every die. Each is a `<g data-layout="N" display="none">` holding
+  its own `tt_positions` group and its marks, all plain SVG.
+- `initialize(elem, { fill, positions })` sets the rect's fill, keeps the
+  `data-layout` group matching `positions` (removing its `display`), and
+  deletes the other nine. Anything outside 0–9 falls back to 1. A clone has
+  only one layout group left, so the second call does nothing; no extra
+  guard attribute is needed.
+- Nothing is computed at runtime: the file opens in Inkscape with every
+  layout present (hidden), and a placed tile carries only its own.
 - `data-tt-matches` accepts any toy except tiles (`:not(.square_tile)`), so
   meeples, chips and tokens snap, but tiles don't stack on tiles.
 - No position hooks in v1. Occupancy is geometry, read when needed.
@@ -84,12 +91,9 @@ Choices worth flagging:
 1. **Tile-to-tile snapping.** Laying tiles edge to edge is the obvious next
    want. That's a different mechanism from `tt_positions` (edges, not
    points) and probably the hexagon's real design problem. Out of scope here.
-2. **Editing `positions` after placement.** If allowed: pieces on removed
-   positions stay where they are (unsnapped), or the edit is refused while
-   any position is occupied?
-3. **Scale vs. pieces.** A 100-px meeple on a 9-position 200-px tile
-   overlaps its neighbours. Acceptable (they're anchors), or should tile size
-   be an init arg too?
-4. **Position marks:** always shown, or a `show_positions` bool?
-5. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
+2. **Scale vs. pieces.** Positions on 6–9 are 88.5 px apart (75 px on
+   layout 4) and a meeple is 100 px wide, so neighbours slightly overlap.
+   Acceptable, since they're anchors?
+3. **Position marks:** always shown, or a `show_positions` bool?
+4. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
    or a hex-native set (1, 3, 6, 7, 19…)?
