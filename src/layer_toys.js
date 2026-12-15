@@ -1900,16 +1900,16 @@ function namespacesFor(toyType) {
  *   { namespace, key, eventName, label }[]
  * applicable(svgEl) is evaluated now — entries that fail it are omitted
  * entirely. label resolves uiLabel (string or function(svgEl)), falling
- * back to the menu key. With forPill, entries declaring `pill: false` are
+ * back to the menu key. With forReadyMenu, entries declaring `readyMenu: false` are
  * omitted: they live on the radial menu only.
  */
-export function getMenuActions(svgEl, { forPill } = {}) {
+export function getMenuActions(svgEl, { forReadyMenu } = {}) {
   const toyType = svgEl?.getAttribute?.('data-toy-type')
   if (!toyType) return []
   const actions = []
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
-      if (forPill && entry.pill === false) continue
+      if (forReadyMenu && entry.readyMenu === false) continue
       if (typeof entry.applicable === 'function' && !entry.applicable(svgEl)) continue
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)

@@ -32,7 +32,7 @@ test.describe('undo / redo', () => {
     const box    = await canvas.boundingBox();
 
     // Place a die at (100, 100).
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -40,7 +40,7 @@ test.describe('undo / redo', () => {
     await expect(page.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
 
     // Select and drag it to (400, 400).
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -97,7 +97,7 @@ test.describe('undo / redo', () => {
     const box    = await canvas.boundingBox();
 
     // Toy action: place a die.
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -140,7 +140,7 @@ test.describe('undo / redo', () => {
     const box    = await canvas.boundingBox();
 
     const placeToy = async (x, y) => {
-      await page.evaluate(() => window.UI.pillTap('d6'));
+      await page.evaluate(() => window.UI.readyMenuTap('d6'));
       await page.waitForTimeout(100);
       await page.mouse.move(box.x + x, box.y + y);
       await page.mouse.down();
@@ -213,7 +213,7 @@ test.describe('undo / redo', () => {
     const box    = await canvas.boundingBox();
 
     for (const [x, y] of [[100, 100], [300, 100]]) {
-      await page.evaluate(() => window.UI.pillTap('d6'));
+      await page.evaluate(() => window.UI.readyMenuTap('d6'));
       await page.waitForTimeout(100);
       await page.mouse.move(box.x + x, box.y + y);
       await page.mouse.down();
@@ -254,14 +254,14 @@ test.describe('repeated undo walks back through multiple gestures, and Redo walk
     const canvas = page.locator('#canvas');
     const box    = await canvas.boundingBox();
 
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.up();
     await expect(page.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
 
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
 
     // Three separate drags, each its own gesture.
@@ -308,12 +308,12 @@ test.describe('repeated undo walks back through multiple gestures, and Redo walk
     const canvas = page.locator('#canvas');
     const box    = await canvas.boundingBox();
 
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.up();
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();

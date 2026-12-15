@@ -30,13 +30,13 @@ test.describe('switching layers abandons the current selection', () => {
     const box    = await canvas.boundingBox();
 
     // Place and select a die.
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.up();
 
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -65,12 +65,12 @@ test.describe('switching layers abandons the current selection', () => {
     const box    = await canvas.boundingBox();
 
     // Select a die on the toys layer.
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
     await page.mouse.up();
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 100, box.y + 100);
     await page.mouse.down();
@@ -90,7 +90,7 @@ test.describe('switching layers abandons the current selection', () => {
 
     // Shift-click the new rect. If the toy's claim had survived the layer
     // switch, this would produce a 2-element, mixed-layer selection.
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 340, box.y + 140);
     await page.keyboard.down('Shift');

@@ -39,7 +39,7 @@ test.describe('two-peer sync', () => {
     // Place a d6 on page1
     const canvas = page1.locator('#canvas');
     const box    = await canvas.boundingBox();
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100); // let the UI settle
 
     await page1.mouse.move(box.x + 100, box.y + 100);
@@ -144,7 +144,7 @@ test.describe('two-peer sync', () => {
     // Place a d6 on page1
     const canvas = page1.locator('#canvas');
     const box    = await canvas.boundingBox();
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100);
 
     await page1.mouse.move(box.x + 100, box.y + 100);
@@ -156,7 +156,7 @@ test.describe('two-peer sync', () => {
     await expect(page2.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
 
     // Select the toy on page1
-    await page1.evaluate(() => window.UI.pillTap('select'));
+    await page1.evaluate(() => window.UI.readyMenuTap('select'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 100, box.y + 100);
     await page1.mouse.down();
@@ -195,7 +195,7 @@ test.describe('two-peer sync', () => {
     const canvas = page1.locator('#canvas');
     const box    = await canvas.boundingBox();
 
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100); // let the UI settle
 
     await page1.mouse.move(box.x + 100, box.y + 100);
@@ -205,7 +205,7 @@ test.describe('two-peer sync', () => {
     await expect(page2.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
 
     // Select the toy on page1
-    await page1.evaluate(() => window.UI.pillTap('select'));
+    await page1.evaluate(() => window.UI.readyMenuTap('select'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 100, box.y + 100);
     await page1.mouse.down();
@@ -283,13 +283,13 @@ test.describe('two-peer sync', () => {
     const box    = await canvas.boundingBox();
 
     // Place a couple of toys.
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 100, box.y + 100);
     await page1.mouse.down();
     await page1.mouse.up();
 
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 200, box.y + 100);
     await page1.mouse.down();
@@ -299,7 +299,7 @@ test.describe('two-peer sync', () => {
 
     // More than CHECKPOINT_MIN_OPS (10) moves, so a checkpoint is worth
     // writing.
-    await page1.evaluate(() => window.UI.pillTap('select'));
+    await page1.evaluate(() => window.UI.readyMenuTap('select'));
     await page1.waitForTimeout(100);
     let cx = box.x + 100, cy = box.y + 100;
     for (let i = 0; i < 11; i++) {
@@ -333,7 +333,7 @@ test.describe('two-peer sync', () => {
   const idsOf = (page) => page.$$eval('#toys-layer > [data-id]', els => els.map(el => el.getAttribute('data-id')).sort());
 
   async function placeToy(page, box, name, x, y) {
-    await page.evaluate((n) => window.UI.pillTap(n), name);
+    await page.evaluate((n) => window.UI.readyMenuTap(n), name);
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + x, box.y + y);
     await page.mouse.down();
@@ -347,7 +347,7 @@ test.describe('two-peer sync', () => {
     for (let i = 0; i < n; i++) await placeToy(page, box, 'token_glass', 60 + i * 60, 100);
     await expect(page.locator('#toys-layer > [data-id]')).toHaveCount(n, { timeout: 15000 });
 
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     let cx = box.x + 60 + (n - 1) * 60, cy = box.y + 100;
     for (let i = 0; i < 11; i++) {

@@ -25,7 +25,7 @@ test('deleting multi-selected toys bursts a cloud at each, locally', async () =>
 
   const box = await page1.locator('#canvas').boundingBox();
   const sc = (x, y) => ({ x: box.x + x, y: box.y + y });
-  await page1.evaluate(() => window.UI.pillTap('d6'));
+  await page1.evaluate(() => window.UI.readyMenuTap('d6'));
   for (const p of [sc(200, 200), sc(400, 300)]) {
     await page1.mouse.move(p.x, p.y);
     await page1.mouse.down();
@@ -43,7 +43,7 @@ test('deleting multi-selected toys bursts a cloud at each, locally', async () =>
     }).observe(document.querySelector('#delight-layer'), { childList: true });
   });
 
-  await page1.evaluate(() => window.UI.pillTap('select'));
+  await page1.evaluate(() => window.UI.readyMenuTap('select'));
   await page1.mouse.move(sc(120, 120).x, sc(120, 120).y);
   await page1.keyboard.down('Shift');
   await page1.mouse.down();

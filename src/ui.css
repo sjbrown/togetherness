@@ -344,8 +344,8 @@ html, body {
   border: 1.5px dashed var(--info); background: var(--info-soft);
 }
 
-/* ── Pill ─────────────────────────────────────────────────── */
-#pill {
+/* ── ReadyMenu ─────────────────────────────────────────────────── */
+#readyMenu {
   position: fixed; z-index: 50;
   bottom: calc(var(--safe-b) + 16px);
   left: calc(var(--safe-l) + 14px);
@@ -356,7 +356,7 @@ html, body {
   display: flex; gap: 2px; align-items: center;
 }
 @media (min-width: 760px) {
-  #pill {
+  #readyMenu {
     left: 50%; transform: translateX(-50%);
     margin-left: calc(var(--panel-w) / -2);
     transition: margin-left .3s cubic-bezier(.2,.9,.3,1);
@@ -364,30 +364,30 @@ html, body {
 }
 
 /* Presses on the indicator reach the canvas, which closes a standing menu. */
-#pill.radial-open { pointer-events: none; }
+#readyMenu.radial-open { pointer-events: none; }
 
-#pill.toy-menu {
+#readyMenu.toy-menu {
   flex-direction: column; align-items: center; gap: 3px;
   background: none; box-shadow: none; padding: 0; border-radius: 0;
 }
 
-/* Mobile: while #menuItems is open the pill shrinks to a circle that
-   matches #menuBtn's resting look (52px, hamburger). setPillCollapsed()
+/* Mobile: while #menuItems is open the readyMenu shrinks to a circle that
+   matches #menuBtn's resting look (52px, hamburger). setReadyMenuCollapsed()
    pins explicit pixel sizes so width/height have something to animate. */
 @media (max-width: 759px) {
-  #pill {
+  #readyMenu {
     transition: width .2s, height .2s, padding .2s, border-radius .2s,
                 background-color .2s, box-shadow .2s;
   }
-  #pill > * { transition: opacity .2s; }
-  #pill > .ico { transition: color .15s, box-shadow .15s, transform .1s, opacity .2s; }
-  #pill.collapsed {
+  #readyMenu > * { transition: opacity .2s; }
+  #readyMenu > .ico { transition: color .15s, box-shadow .15s, transform .1s, opacity .2s; }
+  #readyMenu.collapsed {
     width: 52px; height: 52px; padding: 0; border-radius: 26px; overflow: hidden;
     background-color: var(--surface); box-shadow: var(--emboss);
     pointer-events: none;
   }
-  #pill.collapsed > * { opacity: 0; }
-  #pill::after {
+  #readyMenu.collapsed > * { opacity: 0; }
+  #readyMenu::after {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: 14.7px; height: 2px; border-radius: 1px;
     background: var(--text-2);
@@ -395,7 +395,7 @@ html, body {
     transform: translate(-50%, -50%);
     opacity: 0; transition: opacity .2s; pointer-events: none;
   }
-  #pill.collapsed::after { opacity: 1; }
+  #readyMenu.collapsed::after { opacity: 1; }
 }
 
 .input_mode_indicator {
@@ -439,9 +439,9 @@ html, body {
   width: 4px; height: 4px; border-radius: 50%; background: var(--primary); display: none;
 }
 .ico.active .active-dot { display: block; }
-.pill-sep { width: 2px; height: 24px; background: var(--border-2); margin: 0 1px; flex-shrink: 0; }
+.ready-menu-sep { width: 2px; height: 24px; background: var(--border-2); margin: 0 1px; flex-shrink: 0; }
 
-/* ── Tool-options popover (above pill) ────────────────────── */
+/* ── Tool-options popover (above readyMenu) ────────────────────── */
 #toolOpts {
   position: fixed; z-index: 55;
   background: var(--surface);

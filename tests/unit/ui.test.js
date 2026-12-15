@@ -88,17 +88,17 @@ describe('refreshLayerList', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Pill buttons: double-click → Tools panel; select tool quick opts
+// ReadyMenu buttons: double-click → Tools panel; select tool quick opts
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { pillHTML, toolOptsHTML, wireRangeTicked } from '../../src/ui.js'
+import { readyMenuHTML, toolOptsHTML, wireRangeTicked } from '../../src/ui.js'
 import { SELECT_TOOL } from '../../src/tools-schema.js'
 
 const MOCK_TOOLS = [SELECT_TOOL]
 
-describe('pillHTML — double-click opens Tools panel', () => {
+describe('readyMenuHTML — double-click opens Tools panel', () => {
   test('tool buttons carry ondblclick calling UI.openSheet("tools")', () => {
-    const html = pillHTML({ selectionActive: false, activeTool: 'select', tools: MOCK_TOOLS })
+    const html = readyMenuHTML({ selectionActive: false, activeTool: 'select', tools: MOCK_TOOLS })
     const div = document.createElement('div')
     div.innerHTML = html
     // The section-4 ellipsis button opens the Tools panel via a plain
@@ -111,8 +111,8 @@ describe('pillHTML — double-click opens Tools panel', () => {
     }
   })
 
-  test('selection-active pill buttons do NOT carry ondblclick (they act directly via onclick)', () => {
-    const html = pillHTML({ selectionActive: true, activeTool: 'select', tools: MOCK_TOOLS, ltype: 'drawing' })
+  test('selection-active readyMenu buttons do NOT carry ondblclick (they act directly via onclick)', () => {
+    const html = readyMenuHTML({ selectionActive: true, activeTool: 'select', tools: MOCK_TOOLS, ltype: 'drawing' })
     const div = document.createElement('div')
     div.innerHTML = html
     const btns = div.querySelectorAll('button.ico')
@@ -123,11 +123,11 @@ describe('pillHTML — double-click opens Tools panel', () => {
   })
 
   test('single-click is guarded against double-click (event.detail<2 check)', () => {
-    const html = pillHTML({ selectionActive: false, activeTool: 'select', tools: MOCK_TOOLS })
+    const html = readyMenuHTML({ selectionActive: false, activeTool: 'select', tools: MOCK_TOOLS })
     const div = document.createElement('div')
     div.innerHTML = html
     const btn = div.querySelector('button.ico')
-    // The onclick handler should only fire pillTap when event.detail < 2
+    // The onclick handler should only fire readyMenuTap when event.detail < 2
     expect(btn.getAttribute('onclick')).toMatch(/event\.detail\s*<\s*2/)
   })
 })
@@ -275,9 +275,9 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
 })
 
 
-describe('pillHTML — multi-selection (N > 1)', () => {
+describe('readyMenuHTML — multi-selection (N > 1)', () => {
   test('multiSelectionActive renders only a Delete N button (no Duplicate)', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, multiSelectionActive: true, selectedCount: 3,
       activeTool: 'select', tools: MOCK_TOOLS,
     })
@@ -289,7 +289,7 @@ describe('pillHTML — multi-selection (N > 1)', () => {
   })
 
   test('multiSelectionActive takes priority over selectionActive', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: true, multiSelectionActive: true, selectedCount: 2,
       activeTool: 'select', tools: MOCK_TOOLS,
     })
@@ -303,7 +303,7 @@ describe('pillHTML — multi-selection (N > 1)', () => {
   })
 
   test('multiSelectionActive false with selectionActive and ltype "drawing" shows the 3-button set (Delete/Duplicate/Edit)', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: true, multiSelectionActive: false, selectedCount: 0,
       activeTool: 'select', tools: MOCK_TOOLS, ltype: 'drawing',
     })
@@ -327,7 +327,7 @@ describe('pillHTML — multi-selection (N > 1)', () => {
   })
 
   test('a non-drawing selection (e.g. boun_pos) omits Duplicate, showing only Delete/Edit', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: true, multiSelectionActive: false, selectedCount: 0,
       activeTool: 'select', tools: MOCK_TOOLS, ltype: 'boun_pos',
     })
@@ -338,7 +338,7 @@ describe('pillHTML — multi-selection (N > 1)', () => {
   })
 
   test('neither active shows tool buttons', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, multiSelectionActive: false, selectedCount: 0,
       activeTool: 'select', tools: MOCK_TOOLS,
     })
@@ -352,7 +352,7 @@ describe('pillHTML — multi-selection (N > 1)', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pillHTML — no-selection mode: 4 sections (Select / MRU / palette / ellipsis)
+// readyMenuHTML — no-selection mode: 4 sections (Select / MRU / palette / ellipsis)
 // ─────────────────────────────────────────────────────────────────────────────
 
 const D6    = { name: 'd6',    label: 'D6',    layer: 'toys' }
@@ -367,9 +367,9 @@ function labelsOf(div) {
   return [...div.querySelectorAll('button.ico')].map(b => b.getAttribute('aria-label'))
 }
 
-describe('pillHTML — no-selection 4-section layout', () => {
+describe('readyMenuHTML — no-selection 4-section layout', () => {
   test('always renders an ellipsis button opening the Tools panel', () => {
-    const html = pillHTML({ selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS, layer: 'toys' })
+    const html = readyMenuHTML({ selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS, layer: 'toys' })
     const div = document.createElement('div')
     div.innerHTML = html
     const ellipsis = [...div.querySelectorAll('button.ico')].find(b => b.getAttribute('aria-label') === 'More tools')
@@ -378,7 +378,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('on the toys layer, mruTools appears right after Select, before the rest of the palette', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['card'],
     })
@@ -390,7 +390,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('accumulates multiple MRU tools, most-recently-used leftmost', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['tray', 'card', 'd6'],
     })
@@ -403,7 +403,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('mruTools is de-duplicated out of the default palette section — each tool appears only once', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['card', 'd6'],
     })
@@ -415,7 +415,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('mruTools is ignored outside the toys layer — no MRU section on drawing', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: [SELECT_TOOL, RECT, CIRC],
       layer: 'drawing', mruTools: ['rect'],
     })
@@ -430,7 +430,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   test('a stale MRU tool from a different layer is dropped rather than shown wrongly', () => {
     // 'rect' was used on the drawing layer; tools here are toys-layer
     // only, so 'rect' isn't among them and must not appear at all.
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['rect'],
     })
@@ -441,7 +441,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('maxOthers caps total MRU+palette slots, MRU winning ties in its own recency order', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['tray', 'card'], maxOthers: 2,
     })
@@ -454,7 +454,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('maxOthers smaller than the MRU list truncates MRU itself, still most-recent first', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', mruTools: ['tray', 'card', 'd6'], maxOthers: 2,
     })
@@ -465,7 +465,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('mobile-sized budget (maxOthers=3) shows Select + Ellipsis + 3 others', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS,
       layer: 'toys', maxOthers: 3,
     })
@@ -478,7 +478,7 @@ describe('pillHTML — no-selection 4-section layout', () => {
   })
 
   test('no maxOthers (desktop) shows every tool in the layer', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: false, activeTool: 'select', tools: TOYS_TOOLS, layer: 'toys',
     })
     const div = document.createElement('div')
@@ -582,7 +582,7 @@ describe('onSelectionChanged handles all selection states', () => {
 
 describe('onToolChanged — re-rendered Tools panel keeps its color picker wired', () => {
   test('picking a color after switching tools calls App.setToolParam (regression: was missing wireColorPickers)', () => {
-    document.body.innerHTML = '<div id="panelBody"></div><div id="pill"></div>'
+    document.body.innerHTML = '<div id="panelBody"></div><div id="readyMenu"></div>'
     const setToolParam = vi.fn()
     init({
       getActiveLayer:        () => 'toys',
@@ -787,7 +787,7 @@ describe('panel open/tab persistence (tt_panel_state)', () => {
   }
 
   function mountPanelSkeleton() {
-    // Deliberately no #pill/#idbar — renderPill()/updateInfoBar() both
+    // Deliberately no #readyMenu/#idbar — renderReadyMenu()/updateInfoBar() both
     // no-op without them (optional-chained lookups), so init() doesn't
     // need a wider mock than this test actually exercises.
     document.body.innerHTML = `
@@ -1151,9 +1151,9 @@ describe('drag boxes', () => {
   })
 })
 
-describe('pillHTML — rummage mode', () => {
+describe('readyMenuHTML — rummage mode', () => {
   test('a sole selection in rummage mode gets one disabled "Rummage" button and no menu', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: true, rummaging: true, activeTool: 'select', tools: MOCK_TOOLS,
       ltype: 'toys', id: 't1', toyMenuActions: [{ label: 'Roll All', namespace: 'tray', key: 'Roll All' }],
     })
@@ -1168,7 +1168,7 @@ describe('pillHTML — rummage mode', () => {
   })
 
   test('outside rummage mode the toy menu is unchanged', () => {
-    const html = pillHTML({
+    const html = readyMenuHTML({
       selectionActive: true, rummaging: false, activeTool: 'select', tools: MOCK_TOOLS,
       ltype: 'toys', id: 't1', toyMenuActions: [],
     })
@@ -1177,9 +1177,9 @@ describe('pillHTML — rummage mode', () => {
   })
 })
 
-describe('pillHTML — radial menu open', () => {
-  test('replaces the pill with one disabled "Radial menu" input_mode_indicator', () => {
-    const html = pillHTML({
+describe('readyMenuHTML — radial menu open', () => {
+  test('replaces the readyMenu with one disabled "Radial menu" input_mode_indicator', () => {
+    const html = readyMenuHTML({
       selectionActive: true, radialOpen: true, activeTool: 'select', tools: MOCK_TOOLS,
       ltype: 'toys', id: 't1', toyMenuActions: [{ label: 'Roll All', namespace: 'tray', key: 'Roll All' }],
     })
@@ -1195,7 +1195,7 @@ describe('pillHTML — radial menu open', () => {
 
   test('wins over rummage mode, and clears when the menu closes', () => {
     const data = { selectionActive: true, rummaging: true, activeTool: 'select', tools: MOCK_TOOLS, ltype: 'toys', id: 't1', toyMenuActions: [] }
-    expect(pillHTML({ ...data, radialOpen: true })).toContain('Radial menu')
-    expect(pillHTML({ ...data, radialOpen: false })).toContain('Rummage')
+    expect(readyMenuHTML({ ...data, radialOpen: true })).toContain('Radial menu')
+    expect(readyMenuHTML({ ...data, radialOpen: false })).toContain('Rummage')
   })
 })

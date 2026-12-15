@@ -69,7 +69,7 @@ test.describe('multi-select', () => {
     expect(idC).toBeTruthy();
 
     // ── Switch to select tool ────────────────────────────────────────────────
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
 
     const ringCount = () =>

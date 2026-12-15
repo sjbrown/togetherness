@@ -549,7 +549,7 @@ export function boot({ ydoc, awareness, provider, user, tableId, isCreator = fal
   // Canvas - attaches pointer listeners
   Canvas.init(App, _svgEl);
 
-  // UI — needs App; attaches panel/menu/pill listeners
+  // UI — needs App; attaches panel/menu/readyMenu listeners
   UI.init(App);
   UI.setIdentity({ user, tableId: tableId });
 
@@ -899,7 +899,7 @@ const App = {
   getTool:         (name)  => _toolById[name] ?? null,
   getToolOptions:  (name)  => _toolById[name]?.options ?? [],
   getToolParams:   (name)  => _toolParams[name] ?? {},
-  // Cached SVG markup for a tool's pill icon (fetched via ui.js's iconUrl
+  // Cached SVG markup for a tool's readyMenu icon (fetched via ui.js's iconUrl
   // cache) — for toy tools this is the actual full toy SVG, so it doubles
   // as a "clone of the currently selected toy"; for drawing/boundary tools
   // it's just the icon glyph. Used by Overlay's add-cursor preview. Returns
@@ -1182,7 +1182,7 @@ const App = {
   /**
    * The ltype ('drawing' | 'toys' | 'boun_pos') of the sole selected
    * element, or null for zero/multi selections. Used by ui.js to decide
-   * which pill actions apply (e.g. Duplicate is drawing-only).
+   * which readyMenu actions apply (e.g. Duplicate is drawing-only).
    */
   getSelectedLtype: () => {
     const id = _singleSelectedId();
@@ -1201,7 +1201,7 @@ const App = {
     if (!id) return [];
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl || moduleForElement(svgEl) !== 'toys') return [];
-    return Toys.getMenuActions(svgEl, { forPill: true });
+    return Toys.getMenuActions(svgEl, { forReadyMenu: true });
   },
 
   /**

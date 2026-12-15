@@ -7,7 +7,7 @@ const closeRadialMenu = vi.fn()
 // ui.init adds a document listener each call, so it runs once; the elements
 // are looked up fresh on every press.
 beforeAll(() => {
-  document.body.innerHTML = '<div id="pill"></div>'
+  document.body.innerHTML = '<div id="readyMenu"></div>'
   init({
     getSelectedIds: () => [],
     getTools:       () => [],
@@ -18,7 +18,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   document.body.innerHTML = `
-    <div id="pill"></div>
+    <div id="readyMenu"></div>
     <button id="menuBtn"></button><div id="menuItems"><button id="item"></button></div>
     <div id="panel"><button id="panelBtn"></button><div id="tool"></div></div>
     <div id="stage"></div>`
@@ -30,17 +30,17 @@ const press = (sel) =>
   document.querySelector(sel).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 
 describe('radial menu and the chrome', () => {
-  test('replaces the pill with a Radial menu indicator while open and restores it on close', () => {
+  test('replaces the readyMenu with a Radial menu indicator while open and restores it on close', () => {
     onRadialMenu(true)
-    const pill = document.getElementById('pill')
-    expect(pill.classList.contains('radial-open')).toBe(true)
+    const readyMenu = document.getElementById('readyMenu')
+    expect(readyMenu.classList.contains('radial-open')).toBe(true)
     expect(UIData.radialOpen).toBe(true)
-    const indicator = pill.querySelector('button.input_mode_indicator')
+    const indicator = readyMenu.querySelector('button.input_mode_indicator')
     expect(indicator.textContent).toBe('Radial menu')
     expect(indicator.disabled).toBe(true)
     onRadialMenu(false)
-    expect(pill.classList.contains('radial-open')).toBe(false)
-    expect(pill.querySelector('.input_mode_indicator')).toBeNull()
+    expect(readyMenu.classList.contains('radial-open')).toBe(false)
+    expect(readyMenu.querySelector('.input_mode_indicator')).toBeNull()
   })
 
   test.each(['#menuBtn', '#item', '#panelBtn', '#tool'])('a press on %s closes it', (sel) => {

@@ -74,7 +74,7 @@ var poker_card_pile = {
   },
 
   // The label's tspan is the name; trims what the Edit panel wrote there and
-  // squeezes it into the pill only when it would overflow.
+  // squeezes it into the readyMenu only when it would overflow.
   set_pile_name: function(elem, pileName) {
     const name = String(pileName ?? '').trim()
     const tspan = elem.querySelector('.tspan_pile_name')

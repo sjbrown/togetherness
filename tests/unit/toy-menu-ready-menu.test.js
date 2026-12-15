@@ -13,8 +13,8 @@ const TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
     var widgetNs = {
       menu: {
         'Everywhere': { applicable: () => true, handler: function () {}, radial: true },
-        'RadialOnly': { applicable: () => true, handler: function () {}, radial: true, pill: false },
-        'Quiet':      { applicable: () => true, handler: function () {}, pill: false,
+        'RadialOnly': { applicable: () => true, handler: function () {}, radial: true, readyMenu: false },
+        'Quiet':      { applicable: () => true, handler: function () {}, readyMenu: false,
                         otherEvents: ['dblclick'] },
       },
     }
@@ -38,13 +38,13 @@ async function setup() {
   return layerEl.querySelector('[data-id="t1"]')
 }
 
-describe('pill: false', () => {
-  test('forPill omits entries that declare it', async () => {
+describe('readyMenu: false', () => {
+  test('forReadyMenu omits entries that declare it', async () => {
     const toyEl = await setup()
-    expect(getMenuActions(toyEl, { forPill: true }).map(a => a.key)).toEqual(['Everywhere'])
+    expect(getMenuActions(toyEl, { forReadyMenu: true }).map(a => a.key)).toEqual(['Everywhere'])
   })
 
-  test('without forPill every applicable entry is listed', async () => {
+  test('without forReadyMenu every applicable entry is listed', async () => {
     const toyEl = await setup()
     expect(getMenuActions(toyEl).map(a => a.key)).toEqual(['Everywhere', 'RadialOnly', 'Quiet'])
   })
@@ -54,7 +54,7 @@ describe('pill: false', () => {
     expect(getRadialItems(toyEl).map(i => i.key)).toEqual(['Everywhere', 'RadialOnly', 'Quiet'])
   })
 
-  test('double-click still finds an entry kept off the pill', async () => {
+  test('double-click still finds an entry kept off the readyMenu', async () => {
     const toyEl = await setup()
     expect(getDoubleClickAction(toyEl).key).toBe('Quiet')
   })

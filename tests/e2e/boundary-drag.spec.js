@@ -115,7 +115,7 @@ test.describe('boundary-constrained toy dragging', () => {
     // the toy element until we switch back.
     await page.evaluate(() => window.App.setLayer('toys'));
     await page.waitForTimeout(100);
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     const toyDrop = sc(toySvgX, toySvgY);
     await page.mouse.move(toyDrop.x, toyDrop.y);
@@ -135,7 +135,7 @@ test.describe('boundary-constrained toy dragging', () => {
     // element itself. A separate click-to-select then drag does not work because
     // the second pointerdown lands on the background and starts a pan instead.
     // One press on the toy element triggers select + startDrag simultaneously.
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
 
     // Press down on the toy — this selects it AND starts the drag in one event
@@ -269,7 +269,7 @@ test.describe('boundary-constrained toy dragging', () => {
 
     // ── Drop a toy outside the grid and drag it next to a circle that only exists post-move
     await page.evaluate(() => window.App.setLayer('toys'));
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     const drop = sc(150, 500);
     await page.mouse.move(drop.x, drop.y);
     await page.mouse.down();
@@ -277,7 +277,7 @@ test.describe('boundary-constrained toy dragging', () => {
     await expect(page.locator('#toys-layer [data-toy-type]')).toHaveCount(1, { timeout: 3000 });
     const toyId = await page.evaluate(() => document.querySelector('#toys-layer [data-toy-type]').getAttribute('data-id'));
 
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     const t = await page.evaluate((id) => {
       const el = document.querySelector(`[data-id="${id}"]`);
       const r = el.getBoundingClientRect();

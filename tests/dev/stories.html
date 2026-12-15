@@ -57,8 +57,8 @@
     display: flex; align-items: center; justify-content: center; min-height: 120px;
   }
   /* Reset fixed-positioned chrome to static so it lays out inside a story frame */
-  .story-stage #pill,
-  .story-stage .pill-clone,
+  .story-stage #readyMenu,
+  .story-stage .ready-menu-clone,
   .story-stage .toast,
   .story-stage .panel-clone,
   .story-stage .toolopts-clone,
@@ -259,36 +259,36 @@ function box(className, html) {
   return d;
 }
 
-// ── PILL stories ──────────────────────────────────────────────────────────────
-section('Pill');
-story('Pill', 'drawing layer · select active', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:false, activeTool:'select', tools:drawingTools, mruTools:[], layer:'drawing' })
+// ── READY MENU stories ──────────────────────────────────────────────────────────────
+section('ReadyMenu');
+story('ReadyMenu', 'drawing layer · select active', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:false, activeTool:'select', tools:drawingTools, mruTools:[], layer:'drawing' })
   }</div>`));
 
-story('Pill', 'drawing layer · rect active (no MRU section outside toys)', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:false, activeTool:'rect', tools:drawingTools, mruTools:['rect'], layer:'drawing' })
+story('ReadyMenu', 'drawing layer · rect active (no MRU section outside toys)', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:false, activeTool:'rect', tools:drawingTools, mruTools:['rect'], layer:'drawing' })
   }</div>`));
 
-story('Pill', 'toys layer · marker active, marker is the MRU tool', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:false, activeTool:'marker', tools:toysTools, mruTools:['marker'], layer:'toys' })
+story('ReadyMenu', 'toys layer · marker active, marker is the MRU tool', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:false, activeTool:'marker', tools:toysTools, mruTools:['marker'], layer:'toys' })
   }</div>`));
 
-story('Pill', 'toys layer · several MRU tools accumulated, most-recent leftmost', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:false, activeTool:'select', tools:toysTools, mruTools:['marker','d6','chip'], layer:'toys' })
+story('ReadyMenu', 'toys layer · several MRU tools accumulated, most-recent leftmost', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:false, activeTool:'select', tools:toysTools, mruTools:['marker','d6','chip'], layer:'toys' })
   }</div>`));
 
-story('Pill', 'toys layer · mobile width (maxOthers:3)', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:false, activeTool:'select', tools:toysTools, mruTools:['marker','d6'], layer:'toys', maxOthers:3 })
+story('ReadyMenu', 'toys layer · mobile width (maxOthers:3)', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:false, activeTool:'select', tools:toysTools, mruTools:['marker','d6'], layer:'toys', maxOthers:3 })
   }</div>`));
 
-story('Pill', 'selection action strip', () =>
-  box('pill-clone', `<div id="pill" style="display:inline-flex">${
-    UI.pillHTML({ selectionActive:true, activeTool:'select', tools:drawingTools, mruTools:[], ltype:'drawing' })
+story('ReadyMenu', 'selection action strip', () =>
+  box('ready-menu-clone', `<div id="readyMenu" style="display:inline-flex">${
+    UI.readyMenuHTML({ selectionActive:true, activeTool:'select', tools:drawingTools, mruTools:[], ltype:'drawing' })
   }</div>`));
 
 // ── TOOL OPTIONS stories (schema-driven) ───────────────────────────────────────
