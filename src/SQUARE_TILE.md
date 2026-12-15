@@ -18,8 +18,8 @@ questions (see below) that aren't worth answering for v1.
 ## Look
 
 - One `<rect>` filling a 100×100 viewBox, `fill` = bg colour, thin darker
-  stroke. Rendered size 200×200 px, so the layout pitch (25 units) is 50 px.
-- Each position also gets a faint visible mark (a low-opacity ring) so
+  stroke. Rendered size 200×200 px.
+- Each position also gets a faint visible mark, a ring of radius r = 9, so
   players can see where pieces go. This is artwork, a sibling of
   `tt_positions`, not the snap circles themselves.
 - No text, no menu, no value. A tile is inert terrain.
@@ -37,21 +37,31 @@ the 100×100 viewBox, centre (50, 50):
 | 2 | pair          | (25,50) (75,50) |
 | 3 | triangle      | (50,31.25) (28.35,68.75) (71.65,68.75) |
 | 4 | quadrants     | (25,25) (75,25) (25,75) (75,75) |
-| 5 | die five      | quadrants + (50,50) |
-| 6 | hexagon       | radius 25, points at 0°/60°…: (75,50) (62.5,71.65) (37.5,71.65) (25,50) (37.5,28.35) (62.5,28.35) |
+| 5 | die five      | corners at 25.56 / 74.44, + (50,50) |
+| 6 | hexagon       | radius 29.5, points at 0°/60°…: (79.5,50) (64.75,75.55) (35.25,75.55) (20.5,50) (35.25,24.45) (64.75,24.45) |
 | 7 | hex + center  | hexagon + (50,50) |
 | 8 | ring of 8     | 3×3 minus centre |
-| 9 | 3×3           | x, y ∈ {25, 50, 75} |
+| 9 | 3×3           | x, y ∈ {20.5, 50, 79.5} |
 
 Choices worth flagging:
 
-- **One pitch, 25 units.** The 3×3 grid, quadrant centres, die pips, pair and
-  hexagon radius all use it, so the nearest-neighbour distance is 25 in every
-  layout (43 for the triangle, 50 for the pair). One `data-snap-radius`
-  (≈11) works everywhere without neighbouring positions competing.
-- **Layouts nest.** 1 ⊂ 5 ⊂ 9, 4 ⊂ 5, 8 ⊂ 9, 2 ⊂ 6 ⊂ 7. The hexagon is
-  flat-sided top and bottom (vertices left/right) so it shares the pair's
-  points.
+- **5–9 have even padding.** In each of these layouts, the gap between
+  neighbouring rings equals the gap from the outermost rings to the tile's
+  edge (11.5 units for 6–9, 16.56 for 5). With r = 9:
+  - 3×3 and ring of 8: 4 gaps + 3 diameters span 100, so gap = (100 − 6r)/4
+    and pitch = 29.5.
+  - Hexagon (± centre): side = radius R, and R − 2r = 50 − R − r gives
+    R = (50 + r)/2 = 29.5. Its left/right points coincide with the 3×3's
+    middle row ends.
+  - Die five: the diagonal gap to the centre equals the edge gap:
+    c = (50√2 − r)/(1 + √2).
+  The coordinates depend on r: change the ring size and recompute.
+- **Layouts 1–4 are on a 25-unit pitch** and don't follow that rule.
+- **Nesting** that survives: 1 ⊂ 5, 8 ⊂ 9, 6 ⊂ 7, and 9 shares the hex's
+  left/right points. 4 (25) and 5 (25.56) nearly share corners, but not
+  exactly.
+- **Snap radius ≈ 11.** Nearest neighbours are 25 apart (layouts 4, 2 is 50)
+  or 29.5 (6–9), so it never reaches halfway to a neighbour.
 - **Triangle is centred on its bounding box**, not its centroid; the
   centroid leaves it visibly top-heavy on a square.
 - **Order** is reading order (top-to-bottom, then left-to-right), as
