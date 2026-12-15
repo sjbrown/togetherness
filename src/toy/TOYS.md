@@ -183,6 +183,9 @@ menu: {
   selection readyMenu; it still gets its radial spoke if it declares `radial`.
   Clicks, double-clicks, and other toys calling the action are
   unaffected.
+- **`otherEvents`** — optional. `['dblclick']` makes this action the one
+  a double-click on the toy runs: the first applicable action that
+  declares it.
 
 The first applicable action is your toy's **default action**. The UI
 will give the user affordances to readily fire this action.
@@ -355,9 +358,98 @@ into — the contract is:
 - `getValue(elem)` lets *your* container report a value to *a higher-level
   container*.
 
-Read `tray.js` and `poker_deck.js` for container examples.
+Read `tray.js`, `deck.js` and `card_deck.js` (in `toy/js/`) for container examples.
 
-## Resizing: the `wh_follow_resize` class
+## Position hooks: stacking on a toy
+
+A toy can offer points other toys sit on (a card on a deck, a chip on a
+chip, a prototype on a supply):
+
+```xml
+<g class="tt_positions" data-bounpos-type="pos-set"
+   data-tt-matches=".chip" data-snap-radius="10">
+  <circle cx="40" cy="32" r="10"/>
+</g>
+```
+
+| Markup | Meaning |
+|--------|---------|
+| `<circle>` children | One position each. A toy that lands on one sits with its centre on `cx`/`cy`. |
+| `data-bounpos-type="pos-set"` | Required on the group. |
+| `data-tt-matches` | CSS selector tested against the arriving toy's class, as for `tt_contents`. |
+| `data-snap-radius` | How near a dragged toy must get to snap. Defaults to the first circle's `r`. |
+
+Only toys placed directly on the table offer positions to others.
+
+| Hook | Runs on | When |
+|------|---------|------|
+| `on_position_occupied(elem, positionId, ownerId, movingId)` | the owner of the point | a toy arrives on it |
+| `on_position_vacated(elem, positionId, ownerId, movingId)` | the owner of the point | a toy leaves it |
+| `on_arrive_position(elem, positionId, ownerId, movingId)` | the moving toy | it arrives on a point |
+| `on_depart_position(elem, positionId, ownerId, movingId)` | the moving toy | it leaves a point |
+
+- `elem` is the toy the hook runs on; `positionId` is the `id` of the
+  circle; `ownerId` and `movingId` are `data-id`s.
+- A toy that moves from one point to another gets a depart, then an
+  arrive.
+- Each hook runs at most once per move for a given position and moving
+  toy.
+- Hooks run as part of the move: what they change is part of that move's
+  single undo. Keep them synchronous, like any handler.
+
+```js
+on_position_occupied: function (elem, positionId, ownerId, movingId) {
+  elem.setAttribute('data-below', movingId)
+},
+on_arrive_position: function (elem, positionId, ownerId, movingId) {
+  elem.setAttribute('data-above', ownerId)
+},
+```
+
+`chip.svg` and `supply.svg` are the examples.
+
+### Where a clone lands: `.tt_target`
+
+A toy that clones another (`toy:clone`, below) can mark where the copy
+appears by giving an element of its own the class `tt_target`. The copy
+is centred on that element's `cx`/`cy`, or on its `x`/`y` plus half its
+`width`/`height`. Without one, the copy lands on the toy's own centre.
+`supply.svg` marks an ellipse at the foot of its stand.
+
+## Platform events
+
+Fire these on `document` as a `CustomEvent`, passing your arguments in
+`detail`.
+
+| Event | `detail` in | `detail.retval` out |
+|-------|-------------|---------------------|
+| `toy:add` | `toyType` (required), `x`, `y` (the new toy's centre, default 0), `color`, `initArgs` (passed to its `initialize` as `options`) | `{ id }` |
+| `toy:clone` | `id` (the toy to copy), `sourceEl` (the toy doing the cloning; see `.tt_target`) | `{ id }` of the copy |
+| `toy:reparent` | `id`, `containerId` (`null` or omitted: the table) | `{}` |
+| `toy:delete` | `id` | `{ deleted }`, a boolean |
+| `toy:edit` | `id`, `color`, `name` (each optional) | `{}` |
+| `log`, `warn`, `error` | `msg` | `{}` |
+
+The listener sets exactly one of `detail.retval` or `detail.error` (a
+string). `log`, `warn` and `error` show `msg` to the player and never
+set `error`.
+
+Inside a menu action, `toy:add` places the new toy and runs its
+`initialize` as part of that same action.
+
+The dispatch helper the built-in toys use turns `detail.error` into a
+thrown `Error`:
+
+```js
+_event: function (evName, args) {
+  const detail = { ...args, retval: {} }
+  document.dispatchEvent(new CustomEvent(evName, { detail }))
+  if (detail.error) throw new Error(detail.error)
+  return detail.retval
+},
+```
+
+## Resizing: the `tt_wh_follow_resize` class
 
 Some toys support interactive resizing via corner-drag. When a toy is
 resized, the platform updates the toy's own root `<svg>` width/height/viewBox
@@ -365,7 +457,7 @@ to match the new dimensions.
 
 If your toy has internal elements whose width/height should scale *directly*
 (via width/height attribute mutation) rather than via CSS transform, mark them
-with `class="wh_follow_resize"`. Any element with this class will have its
+with `class="tt_wh_follow_resize"`. Any element with this class will have its
 width and height attributes updated in lockstep with the toy's own dimensions
 during a resize.
 
@@ -381,7 +473,7 @@ during a resize.
   </svg>
 
   <!-- This inner SVG will be resized along with the toy -->
-  <svg class="wh_follow_resize"
+  <svg class="tt_wh_follow_resize"
        x="0" y="0" width="220" height="50" viewBox="0 0 220 130"
        preserveAspectRatio="none">
     <rect x="10" y="10", width="200" height="30" fill="#fff0f0" stroke="red"/>
@@ -391,7 +483,7 @@ during a resize.
     <rect x="10" y="60", width="200" height="30" fill="#f0f0ff" stroke="blue"/>
 
   <!-- This rect will resize along with the toy -->
-    <rect class="wh_follow_resize"
+    <rect class="tt_wh_follow_resize"
           x="10" y="60", width="200" height="30" fill="#fff0f0" stroke="red"/>
 
   <g class="tt_contents"></g>
