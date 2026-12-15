@@ -375,7 +375,7 @@ chip, a prototype on a supply):
 | Markup | Meaning |
 |--------|---------|
 | `<circle>` children | One position each. A toy that lands on one sits with its centre on `cx`/`cy`. |
-| `data-bounpos-type="pos-set"` | Required on the group. |
+| `data-bounpos-type="pos-set"` | Set it as shown. |
 | `data-tt-matches` | CSS selector tested against the arriving toy's class, as for `tt_contents`. |
 | `data-snap-radius` | How near a dragged toy must get to snap. Defaults to the first circle's `r`. |
 
@@ -394,8 +394,8 @@ Only toys placed directly on the table offer positions to others.
   arrive.
 - Each hook runs at most once per move for a given position and moving
   toy.
-- Hooks run as part of the move: what they change is part of that move's
-  single undo. Keep them synchronous, like any handler.
+- What a hook changes is undone with the move. Keep hooks synchronous,
+  like any handler.
 
 ```js
 on_position_occupied: function (elem, positionId, ownerId, movingId) {
@@ -412,8 +412,7 @@ on_arrive_position: function (elem, positionId, ownerId, movingId) {
 
 A toy that clones another (`toy:clone`, below) can mark where the copy
 appears by giving an element of its own the class `tt_target`. The copy
-is centred on that element's `cx`/`cy`, or on its `x`/`y` plus half its
-`width`/`height`. Without one, the copy lands on the toy's own centre.
+is centred on that element. Without one, it lands on the toy's own centre.
 `supply.svg` marks an ellipse at the foot of its stand.
 
 ## Platform events
@@ -434,8 +433,8 @@ The listener sets exactly one of `detail.retval` or `detail.error` (a
 string). `log`, `warn` and `error` show `msg` to the player and never
 set `error`.
 
-Inside a menu action, `toy:add` places the new toy and runs its
-`initialize` as part of that same action.
+Inside a menu action, the new toy from `toy:add` is placed and
+initialized along with that action.
 
 The dispatch helper the built-in toys use turns `detail.error` into a
 thrown `Error`:
