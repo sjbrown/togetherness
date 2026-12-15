@@ -6,11 +6,12 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
+  TOYS_LAYER, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
 
 const SVG_NS  = 'http://www.w3.org/2000/svg'
 const TABLE   = 'test-table'
@@ -131,8 +132,8 @@ const giveBack = (t, card) =>
 
 describe('registration', () => {
   test('the deck is a palette tool and the pile a placeable toy type', () => {
-    expect(TOY_TYPES.poker_deck.file).toBe('poker_deck.svg')
-    expect(TOY_TYPES.poker_card_pile.file).toBe('poker_card_pile.svg')
+    expect(toyTypeDef('poker_deck').file).toBe('poker_deck.svg')
+    expect(toyTypeDef('poker_card_pile').file).toBe('poker_card_pile.svg')
   })
 })
 
@@ -232,7 +233,7 @@ describe('poker_deck: start_shuffled', () => {
   }
 
   test('the Tools panel offers it, on by default, and passes it through as an init arg', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(def.defaults.start_shuffled).toBe(true)
     expect(def.options.find(o => o.key === 'start_shuffled')).toMatchObject({ kind: 'bool', show: ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
@@ -403,7 +404,7 @@ describe('poker_deck: deck_summary count', () => {
   })
 
   test('the Tools panel offers show_count (default on) and passes it through as an init arg', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(def.defaults.show_count).toBe(true)
     expect(def.options.find(o => o.key === 'show_count')).toMatchObject({ kind: 'bool', show: ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', show_count: false }, '#000').show_count).toBe(false)
@@ -577,7 +578,7 @@ describe('poker_deck: deck name', () => {
   })
 
   test('the Tools panel offers deck_name (blank) and show_deck_name (on), and passes them through', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(def.defaults).toMatchObject({ deck_name: '', show_deck_name: true })
     expect(def.options.find(o => o.key === 'deck_name')).toMatchObject({ kind: 'string', show: ['add'] })
     expect(def.options.find(o => o.key === 'show_deck_name')).toMatchObject({ kind: 'bool', show: ['add'] })
@@ -1295,8 +1296,8 @@ describe('created_deck: a deck made from a pile', () => {
   const faceDown = (card) => !!card.querySelector('.card_front + .card_back')
 
   test('is a toy type with an empty deck, but not a palette tool', () => {
-    expect(TOY_TYPES.created_deck.file).toBe('created_deck.svg')
-    expect(TOOLS.map(t => t.toyType)).not.toContain('created_deck')
+    expect(toyTypeDef('created_deck').file).toBe('created_deck.svg')
+    expect(paletteTools().map(t => t.toyType)).not.toContain('created_deck')
     expect(CREATED_SVG).toContain('<g class="tt_contents" data-tt-matches=".card"></g>')
   })
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url'
 import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  svgTextToDom,  addToyEl, deleteEl, TOY_TYPES, TOOLS,
+  svgTextToDom,  addToyEl, deleteEl,
   getGeom, getTtStateSchema, editEl, previewEdit, reparentEl, findEl,
   hslToRgb, colorMatrixValues, selectModes, nextSelectMode,
   _clearSvgTextCache, _resetToyScriptState, activateLayerToyScripts,

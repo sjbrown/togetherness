@@ -87,6 +87,7 @@ let _registry = null
 
 /** Install the page's registry. Once per page: a second call throws. */
 export function setToyRegistry(registry) {
+  if (!registry) throw new Error('setToyRegistry needs a registry')
   if (_registry) throw new Error('toy registry is already set for this page')
   _registry = registry
 }

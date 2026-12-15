@@ -117,6 +117,10 @@ describe('the page registry', () => {
     expect(paletteTools()).toBe(registry.palette)
   })
 
+  it('refuses a missing registry', () => {
+    expect(() => setToyRegistry(undefined)).toThrow(/needs a registry/)
+  })
+
   it('can be set only once per page', () => {
     setToyRegistry(buildToyRegistry([]))
     expect(() => setToyRegistry(buildToyRegistry([]))).toThrow(/already set/)
