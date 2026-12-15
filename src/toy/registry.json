@@ -1,0 +1,135 @@
+{
+  "types": {
+    "dice_d6": {
+      "tool": "d6",
+      "label": "D6",
+      "file": "dice_d6.svg",
+      "defaults": { "fill": "#f8f8e5" },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Die color", "show": ["add", "edit", "addQuick"] }
+      ]
+    },
+    "polyhedron": {
+      "label": "Polyhedron",
+      "file": "polyhedron.svg",
+      "defaults": { "fill": "#f8f8e5", "numFaces": 20, "showNumFaces": true },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Die color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "number", "key": "numFaces", "label": "Faces", "min": 2, "max": 100, "step": 1, "show": ["add"] },
+        { "kind": "bool", "key": "showNumFaces", "label": "Show face count", "show": ["add"] }
+      ]
+    },
+    "meeple": {
+      "label": "Meeple",
+      "file": "meeple.svg",
+      "defaults": { "fill": "#e8d800", "size": 1, "orientation": 1 },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Meeple color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "number", "key": "size", "label": "Size", "min": 1, "max": 2, "step": 1, "show": ["add"] },
+        { "kind": "number", "key": "orientation", "label": "Orientation", "min": 1, "max": 2, "step": 1, "show": ["add"] }
+      ]
+    },
+    "chip": {
+      "label": "Chip",
+      "file": "chip.svg",
+      "defaults": { "fill": "#0808e5", "value": 5 },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Chip color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "number", "key": "value", "label": "Chip value", "min": 1, "max": 25, "step": 1, "show": ["add"] }
+      ]
+    },
+    "bag": {
+      "label": "Bag",
+      "file": "bag.svg",
+      "defaults": { "fill": "#311" },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Bag color", "show": ["add", "edit", "addQuick"] }
+      ]
+    },
+    "supply": {
+      "label": "Supply",
+      "file": "supply.svg",
+      "defaults": { "fill": "#fafafa" }
+    },
+    "tray_sum": {
+      "label": "Sum Tray",
+      "file": "tray_sum.svg",
+      "defaults": { "fill": "#fefed8" },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Tray color", "show": ["add", "edit", "addQuick"] }
+      ]
+    },
+    "token_glass": {
+      "label": "Token",
+      "file": "token_glass.svg",
+      "defaults": { "fill": "#fa2020", "value": 0 },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Token color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "number", "key": "value", "label": "Token style", "min": 0, "max": 30, "step": 1, "show": ["add"] }
+      ]
+    },
+    "single_poker_card": {
+      "label": "Poker Card",
+      "file": "single_poker_card.svg",
+      "defaults": { "fill": "#fa2020", "suit": 1, "rank": 1 },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Back color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "number", "key": "suit", "label": "Suit", "min": 1, "max": 4, "step": 1, "show": ["add"] },
+        { "kind": "number", "key": "rank", "label": "Rank", "min": 1, "max": 13, "step": 1, "show": ["add"] }
+      ]
+    },
+    "poker_deck": {
+      "label": "Poker Deck",
+      "file": "poker_deck.svg",
+      "defaults": { "fill": "#fa2020", "deck_name": "", "show_count": true, "show_deck_name": true, "start_shuffled": true },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Back color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "string", "key": "deck_name", "label": "Deck name", "show": ["add"] },
+        { "kind": "bool", "key": "show_count", "label": "Show card count", "show": ["add"] },
+        { "kind": "bool", "key": "show_deck_name", "label": "Show deck name", "show": ["add"] },
+        { "kind": "bool", "key": "start_shuffled", "label": "Start shuffled", "show": ["add"] }
+      ]
+    },
+    "note_card": {
+      "label": "Note Card",
+      "file": "note_card.svg",
+      "defaults": { "fill": "#f4ffb3", "front_text": "", "back_text": "" },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Card color", "show": ["add", "edit", "addQuick"] },
+        { "kind": "string", "key": "front_text", "label": "Front text", "show": ["add"] },
+        { "kind": "string", "key": "back_text", "label": "Back text", "show": ["add"] }
+      ]
+    },
+    "progress_bar": {
+      "label": "Progress Bar",
+      "file": "progress_bar.svg",
+      "defaults": { "fill": "#3b7dd8", "empty_color": "#d9dee7", "bg_color": "#f5f6f8", "max": 10, "style": 0, "corners": 0, "name": "", "show_name": true, "show_value": true },
+      "options": [
+        { "kind": "color-hsl", "key": "fill", "label": "Full color", "show": ["add", "addQuick"] },
+        { "kind": "color-hsl", "key": "empty_color", "label": "Empty color", "show": ["add"] },
+        { "kind": "color-hsl", "key": "bg_color", "label": "Background color", "show": ["add"] },
+        { "kind": "number", "key": "max", "label": "Max value", "min": 1, "max": 100, "step": 1, "show": ["add"] },
+        { "kind": "number", "key": "style", "label": "Style", "min": 0, "max": 7, "step": 1, "show": ["add"] },
+        { "kind": "number", "key": "corners", "label": "Corners", "min": 0, "max": 1, "step": 1, "show": ["add"] },
+        { "kind": "string", "key": "name", "label": "Name", "show": ["add"] },
+        { "kind": "bool", "key": "show_name", "label": "Show name", "show": ["add"] },
+        { "kind": "bool", "key": "show_value", "label": "Show value", "show": ["add"] }
+      ]
+    },
+    "poker_card_pile": {
+      "label": "Card Pile",
+      "file": "poker_card_pile.svg",
+      "palette": false
+    },
+    "created_deck": {
+      "label": "Deck",
+      "file": "created_deck.svg",
+      "palette": false
+    },
+    "stack": {
+      "label": "Stack",
+      "file": "stack.svg",
+      "palette": false
+    }
+  }
+}
