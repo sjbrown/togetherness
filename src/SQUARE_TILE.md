@@ -23,13 +23,13 @@ polyhedron's `numFaces`): no `editableFields`, no `applyEdit` for it.
 
 - Two faces, as a card has: `<g class="card_back">` and
   `<g class="card_front">`, each one `<rect>` filling the tile with a thin
-  darker stroke. The front carries the layout; the back is plain colour, no
-  positions and no marks.
+  darker stroke. The front carries the position marks; the back is plain
+  colour.
 - `width="300" height="300" viewBox="0 0 100 100"`: 1 unit = 3 px. All
   coordinates below are in viewBox units.
 - Each position also gets a faint visible mark, a ring of radius r = 9, so
-  players can see where pieces go. This is artwork, a sibling of
-  `tt_positions`, not the snap circles themselves.
+  players can see where pieces go. These marks are artwork inside
+  `card_front`, not the snap circles themselves.
 - No text, no menu, no value. A tile is inert terrain.
 
 ## Positions
@@ -80,19 +80,18 @@ Choices worth flagging:
 ## Behaviour
 
 - **All ten layouts are authored in the file**, the way `polyhedron.svg`
-  authors every die. Each is a `<g data-layout="N" display="none">` holding
-  its own `tt_positions` group and its marks, all plain SVG.
+  authors every die. Each layout appears twice, as
+  `<g data-layout="N" display="none">`: once inside `card_front` holding
+  its marks, and once on top of both faces holding its `tt_positions` group.
+  All plain SVG.
 - `initialize(elem, { fill, positions })` sets the rect's fill, keeps the
-  `data-layout` group matching `positions` (removing its `display`), and
-  deletes the other nine. Anything outside 0–9 falls back to 1. A clone has
-  only one layout group left, so the second call does nothing; no extra
+  `data-layout` groups matching `positions` (removing their `display`), and
+  deletes the others. Anything outside 0–9 falls back to 1. A clone has
+  only its own layout left, so the second call does nothing; no extra
   guard attribute is needed.
 - Nothing is computed at runtime: the file opens in Inkscape with every
   layout present (hidden), and a placed tile carries only its own.
-- `data-tt-matches=".toy:not([data-toy-type='square_tile'])"`: meeples,
-  chips and tokens snap; tiles don't stack on tiles. The selector is tested
-  against both the wrapper `<g class="toy">` and the inner `<svg>`, so a
-  bare `:not(.square_tile)` would let tiles through via the wrapper. An empty
+- `data-tt-matches=".toy"`: any toy snaps, tiles included. An empty
   `data-tt-matches` accepts nothing, so it must be set.
 - No position hooks in v1. Occupancy is geometry, read when needed.
 
@@ -102,18 +101,11 @@ Choices worth flagging:
   reorders them (`card.flip_card` in `js/card.js`, loaded with `src=`). Using
   the `card_front`/`card_back` class names lets the tile reuse that code
   as is. A `Flip` menu action, `doubleClick: true`, `radial: true`.
-- New tiles start face up.
-- **Face down must offer no positions, and the platform doesn't handle
-  that.** `getPositionsMeta` finds the toy's `tt_positions` group by class,
-  whichever face is on top, so the front's positions would still catch
-  pieces on a face-down tile. Two ways out:
-  1. *(v1, self-contained)* The flip handler also sets the group's
-     `data-tt-matches` to `""` going face down and restores the selector
-     going face up. It's state in two places, but both are visible in the
-     DOM and the handler writes them together.
-  2. *(platform)* `getPositionsMeta` skips a `tt_positions` group inside a
-     `card_front` that's under its `card_back`. That's cleaner, and it would
-     apply to every flippable toy, but it's a change to `layer_toys.js`.
+- New tiles always start face up. No init arg.
+- **The snap positions sit on top of both faces**, as a card's do, and
+  flipping leaves them alone. A face-down tile still accepts pieces at
+  the same points, and pieces on a tile stay put when it flips. Only
+  the marks flip away with the front.
 - `tt_able_rotate` with the artwork in a `tt_rotor`: rotation is free since
   the positions rotate with it, and matters more for hexes.
 - Not resizable in v1.
@@ -127,9 +119,10 @@ Choices worth flagging:
    layout 4) and a meeple is 100 px wide, so neighbours slightly overlap.
    Acceptable, since they're anchors?
 3. **Position marks:** always shown, or a `show_positions` bool?
-4. **Flipping an occupied tile.** Pieces on it would be left floating over a
-   blank back. Refuse (`Flip` not applicable while occupied, which needs
-   position hooks to track occupancy), or allow it?
-5. **Initial face:** add a `face_down` init arg, or always start face up?
-6. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
+4. **Positions on a face-down tile.** They stay active, though unmarked.
+   Turning them off needs either the flip handler to clear and restore
+   `data-tt-matches`, or the platform to skip a `tt_positions` group whose
+   `card_front` is under its `card_back` (a change to `layer_toys.js`,
+   since `getPositionsMeta` ignores face order).
+5. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
    or a hex-native set (1, 3, 6, 7, 19…)?
