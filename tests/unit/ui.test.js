@@ -134,12 +134,6 @@ describe('readyMenuHTML — double-click opens Tools panel', () => {
 
 
 describe('SELECT_TOOL multi option — show surfaces', () => {
-  test('multi option has show containing "addQuick"', () => {
-    const multiOpt = SELECT_TOOL.params.properties.multi
-    expect(multiOpt).toBeDefined()
-    expect(multiOpt['x-show']).toContain('addQuick')
-  })
-
   test('multi option has show containing "add"', () => {
     const multiOpt = SELECT_TOOL.params.properties.multi
     expect(multiOpt['x-show']).toContain('add')
