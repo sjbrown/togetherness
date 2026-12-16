@@ -270,7 +270,7 @@ describe('progress_bar toy', () => {
     const schema = getTtStateSchema(bar())
     expect(schema.name).toBe('Mana')
     expect(schema).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
-    expect(schema.types.style).toMatchObject({ type: 'number', minimum: 0, maximum: 7, multipleOf: 1 })
+    expect(schema.types.style).toMatchObject({ type: 'integer', minimum: 0, maximum: 7 })
     expect(schema.types.full_color).toMatchObject({ type: 'string', format: 'color-hsl' })
     editEl(bar(), { name: 'Stamina', full_color: '#000000', corners: 'sharp' })
     expect(own(bar(), '.tt_name').textContent).toBe('Stamina')

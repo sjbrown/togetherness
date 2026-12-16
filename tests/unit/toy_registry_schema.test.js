@@ -1,23 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import Ajv2020 from 'ajv/dist/2020.js'
+import { makeAjv } from '../helpers/registry-ajv.js'
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../src/toy/${path}`, import.meta.url), 'utf8'))
 const REGISTRY = read('registry.json')
 const SCHEMA = read('registry.schema.json')
-
-// The color strings colorMatrixValues() and the color picker accept.
-const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
-const HSL = /^hsl\(\s*[\d.]+[,\s]+[\d.]+%[,\s]+[\d.]+%\s*\)$/
-const HSLA = /^hsla\(\s*[\d.]+[,\s]+[\d.]+%[,\s]+[\d.]+%[,\s/]+[\d.]+%?\s*\)$/
-
-function makeAjv() {
-  const ajv = new Ajv2020({ allErrors: true })
-  ajv.addFormat('color-hsl', (v) => HEX.test(v) || HSL.test(v))
-  ajv.addFormat('color-hslo', (v) => v === 'none' || HEX.test(v) || HSL.test(v) || HSLA.test(v))
-  ajv.addKeyword({ keyword: 'x-show' })
-  return ajv
-}
 
 const validateRegistry = makeAjv().compile(SCHEMA)
 const isValid = (registry) => validateRegistry(registry)
@@ -56,6 +43,7 @@ describe('registry.schema.json', () => {
     expect(isValid(withParam({ type: 'boolean', default: false }))).toBe(true)
     expect(isValid(withParam({ type: 'integer', minimum: 1, maximum: 6, default: 3 }))).toBe(true)
     expect(isValid(withParam({ type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5 }))).toBe(true)
+    expect(isValid(withParam({ type: 'integer', minimum: 20, maximum: 200, multipleOf: 4 }))).toBe(true)
   })
 
   it('rejects an entry missing its label or file', () => {
@@ -84,7 +72,7 @@ describe('registry.schema.json', () => {
     expect(isValid(withParam({ type: 'boolean', readOnly: true }))).toBe(false)
     expect(isValid(withParam({ type: 'string', minimum: 1 }))).toBe(false)
     expect(isValid(withParam({ type: 'boolean', maximum: 1 }))).toBe(false)
-    expect(isValid(withParam({ type: 'integer', multipleOf: 2 }))).toBe(false)
+    expect(isValid(withParam({ type: 'integer', multipleOf: 1.5 }))).toBe(false)
     expect(isValid(withParam({ type: 'integer', minimum: 0.5 }))).toBe(false)
   })
 

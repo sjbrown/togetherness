@@ -1415,27 +1415,10 @@ export function getTtState(toyEl) {
 
 // ── ttState / ttStateSchema ───────────────────────────────────────────────────
 
-// editableFields() returns the UI's former field specs: { kind, label?,
-// min?, max?, step?, readonly?, show? }, or a bare kind string. The UI
-// reads JSON Schema properties, so each is converted on the way in.
-function legacyFieldToProperty(spec) {
-  const { kind, label, min, max, step, readonly, show } = typeof spec === 'string' ? { kind: spec } : (spec ?? {})
-  const prop =
-    kind === 'color-hsl' || kind === 'color-hslo' ? { type: 'string', format: kind } :
-    kind === 'bool' ? { type: 'boolean' } :
-    { type: kind }
-  if (label !== undefined) prop.title = label
-  if (min !== undefined) prop.minimum = min
-  if (max !== undefined) prop.maximum = max
-  if (step !== undefined) prop.multipleOf = step
-  if (readonly) prop.readOnly = true
-  if (show !== undefined) prop['x-show'] = show
-  return prop
-}
-
 /**
  * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below — see
+ * extra { values, types } beyond the generic color/name fields below, each
+ * type a JSON Schema property (see tools-schema.js) — see
  * note_card's text fields. First namespace that defines it
  * wins; { values: {}, types: {} } if none do.
  */
@@ -1443,12 +1426,7 @@ function toyEditableFields(svgEl, toyType) {
   const ns = getNamespacesForType(toyType)
     .map(name => globalThis[name])
     .find(ns => ns && typeof ns.editableFields === 'function')
-  if (!ns) return { values: {}, types: {} }
-  const { values, types } = ns.editableFields(svgEl)
-  return {
-    values,
-    types: Object.fromEntries(Object.entries(types ?? {}).map(([key, spec]) => [key, legacyFieldToProperty(spec)])),
-  }
+  return ns ? ns.editableFields(svgEl) : { values: {}, types: {} }
 }
 
 /**

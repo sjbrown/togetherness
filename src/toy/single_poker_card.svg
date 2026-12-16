@@ -160,7 +160,7 @@ var single_poker_card = {
     const deck = elem.getAttribute('data-home-deck')
     return {
       values: deck ? { deck } : {},
-      types: deck ? { deck: { kind: 'string', label: 'deck name', readonly: true, show: ['edit'] } } : {},
+      types: deck ? { deck: { type: 'string', title: 'deck name', readOnly: true, 'x-show': ['edit'] } } : {},
     }
   },
 

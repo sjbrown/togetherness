@@ -85,8 +85,8 @@ var deck = {
         show_deck_name: deck.show_deck_name(elem),
       },
       types: {
-        show_count: { kind: 'bool', show: ['edit'] },
-        show_deck_name: { kind: 'bool', show: ['edit'] },
+        show_count: { type: 'boolean', 'x-show': ['edit'] },
+        show_deck_name: { type: 'boolean', 'x-show': ['edit'] },
       },
     }
   },

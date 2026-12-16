@@ -68,7 +68,7 @@
         },
         {
           "if":   { "properties": { "type": { "const": "integer" } } },
-          "then": { "properties": { "default": { "type": "integer" }, "minimum": { "type": "integer" }, "maximum": { "type": "integer" } }, "not": { "required": ["multipleOf"] } }
+          "then": { "properties": { "default": { "type": "integer" }, "minimum": { "type": "integer" }, "maximum": { "type": "integer" }, "multipleOf": { "type": "integer" } } }
         },
         {
           "if":   { "properties": { "type": { "const": "number" } } },
