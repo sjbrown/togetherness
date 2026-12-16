@@ -1582,6 +1582,20 @@ export const TOOLS = [
       { kind: 'bool', key: 'show_value', label: 'Show value', show: ['add'] },
     ],
   },
+  {
+    name:    'square_tile',
+    toyType: 'square_tile',
+    file: 'square_tile.svg',
+    label: 'Square Tile',
+    iconUrl: 'toy/square_tile.svg',
+    layer:   'toys',
+    defaults: { fill: '#e8d9b5', back_fill: '#8a7445', positions: 1 },
+    options: [
+      { kind: 'color-hsl', key: 'fill', label: 'Front color', show: ['add', 'addQuick'] },
+      { kind: 'color-hsl', key: 'back_fill', label: 'Back color', show: ['add'] },
+      { kind: 'number', key: 'positions', label: 'Positions', min: 0, max: 9, step: 1, show: ['add'] },
+    ],
+  },
 ];
 export const TOY_TYPES = {
   dice_d6: TOOLS[0],
@@ -1596,6 +1610,7 @@ export const TOY_TYPES = {
   poker_deck: TOOLS[9],
   note_card: TOOLS[10],
   progress_bar: TOOLS[11],
+  square_tile: TOOLS[12],
   poker_card_pile: {
     name:    'poker_card_pile',
     toyType: 'poker_card_pile',
