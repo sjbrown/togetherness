@@ -133,14 +133,10 @@ A property in `params` uses these JSON Schema keywords:
 | `format` | On a string: `"color-hsl"` for a color picker, `"color-hslo"` for one that also offers opacity and "none". |
 | `title` | The option's label. Defaults to its key. |
 | `default` | The option's initial value. |
-| `minimum`, `maximum` | A number's range. With both, it's a slider. |
-| `multipleOf` | A `"number"`'s step. An `"integer"` steps by 1. |
-| `readOnly` | On a string: shown in the Edit panel but not editable. |
-| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (tool options popup). Without it, `"add"` and `"edit"`; `[]` hides it. |
-
-`src/toy/registry.schema.json` is the JSON Schema for the whole file. The
-registry names it in `$schema`, so editors that support that check entries as
-you type, and `tests/unit/toy_registry_schema.test.js` checks it in the suite.
+| `minimum`, `maximum` | A number's range. |
+| `multipleOf` | A `"number"`'s step. |
+| `readOnly` | When true, the value is shown but not editable. |
+| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
 
 ## What the platform adds around your file
 
