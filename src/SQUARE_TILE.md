@@ -23,13 +23,11 @@ polyhedron's `numFaces`): no `editableFields`, no `applyEdit` for it.
 
 - Two faces, as a card has: `<g class="card_back">` and
   `<g class="card_front">`, each one `<rect>` filling the tile with a thin
-  darker stroke. The front carries the position marks; the back is plain
-  colour.
+  darker stroke. Both are plain colour.
 - `width="300" height="300" viewBox="0 0 100 100"`: 1 unit = 3 px. All
   coordinates below are in viewBox units.
-- Each position also gets a faint visible mark, a ring of radius r = 9, so
-  players can see where pieces go. These marks are artwork inside
-  `card_front`, not the snap circles themselves.
+- The snap circles themselves are drawn faintly (r = 9, translucent fill
+  and stroke), as `chip.svg` draws its own. No separate marks.
 - No text, no menu, no value. A tile is inert terrain.
 
 ## Positions
@@ -53,7 +51,7 @@ Each position is a `<circle>` in its layout's
 Choices worth flagging:
 
 - **5–9 have even padding.** In each of these layouts, the gap between
-  neighbouring rings equals the gap from the outermost rings to the tile's
+  neighbouring circles equals the gap from the outermost circles to the tile's
   edge (11.5 units for 6–9, 16.56 for 5). With r = 9:
   - 3×3 and ring of 8: 4 gaps + 3 diameters span 100, so gap = (100 − 6r)/4
     and pitch = 29.5.
@@ -62,15 +60,14 @@ Choices worth flagging:
     middle row ends.
   - Die five: the diagonal gap to the centre equals the edge gap:
     c = (50√2 − r)/(1 + √2).
-  The coordinates depend on r: change the ring size and recompute.
+  The coordinates depend on r: change the circle size and recompute.
 - **Layouts 1–4 are on a 25-unit pitch** and don't follow that rule.
 - **Nesting** that survives: 1 ⊂ 5, 8 ⊂ 9, 6 ⊂ 7, and 9 shares the hex's
   left/right points. 4 (25) and 5 (25.56) nearly share corners, but not
   exactly.
-- **Snap radius 11 units (33 px).** For toys, the snap distance is each
+- **Snap radius 9 units (27 px).** For toys, the snap distance is each
   `tt_positions` circle's own `r` (`getSnapPoints` ignores
-  `data-snap-radius`), so the snap circles have `r="11"`, separate from the
-  r = 9 marks. Nearest neighbours are at least 25 units apart (layout 4;
+  `data-snap-radius`), so the drawn size and the snap size are one number. Nearest neighbours are at least 25 units apart (layout 4;
   29.5 in 6–9), so a snap circle never reaches halfway to one.
 - **Triangle is centred on its bounding box**, not its centroid; the
   centroid leaves it visibly top-heavy on a square.
@@ -80,12 +77,11 @@ Choices worth flagging:
 ## Behaviour
 
 - **All ten layouts are authored in the file**, the way `polyhedron.svg`
-  authors every die. Each layout appears twice, as
-  `<g data-layout="N" display="none">`: once inside `card_front` holding
-  its marks, and once on top of both faces holding its `tt_positions` group.
-  All plain SVG.
+  authors every die. One `tt_positions` group sits on top of both faces and
+  holds ten `<g class="layout layout_N" display="none">` subgroups of
+  circles. Classes, not `data-*`, since `data-*` is the platform's.
 - `initialize(elem, { fill, positions })` sets the rect's fill, keeps the
-  `data-layout` groups matching `positions` (removing their `display`), and
+  `layout_N` subgroup matching `positions` (removing its `display`), and
   deletes the others. Anything outside 0–9 falls back to 1. A clone has
   only its own layout left, so the second call does nothing; no extra
   guard attribute is needed.
@@ -104,8 +100,8 @@ Choices worth flagging:
 - New tiles always start face up. No init arg.
 - **The snap positions sit on top of both faces**, as a card's do, and
   flipping leaves them alone. A face-down tile still accepts pieces at
-  the same points, and pieces on a tile stay put when it flips. Only
-  the marks flip away with the front.
+  the same points, and pieces on a tile stay put when it flips. The
+  circles stay visible on the back.
 - `tt_able_rotate` with the artwork in a `tt_rotor`: rotation is free since
   the positions rotate with it, and matters more for hexes.
 - Not resizable in v1.
@@ -118,8 +114,8 @@ Choices worth flagging:
 2. **Scale vs. pieces.** Positions on 6–9 are 88.5 px apart (75 px on
    layout 4) and a meeple is 100 px wide, so neighbours slightly overlap.
    Acceptable, since they're anchors?
-3. **Position marks:** always shown, or a `show_positions` bool?
-4. **Positions on a face-down tile.** They stay active, though unmarked.
+3. **Position circles:** always drawn, or a `show_positions` bool?
+4. **Positions on a face-down tile.** They stay active and visible.
    Turning them off needs either the flip handler to clear and restore
    `data-tt-matches`, or the platform to skip a `tt_positions` group whose
    `card_front` is under its `card_back` (a change to `layer_toys.js`,
