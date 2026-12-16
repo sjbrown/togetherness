@@ -104,7 +104,7 @@ describe('SHAPE_TYPES registry', () => {
   test('stroke-width range is 0.5-10, excluding 0 — stroke is toggled off via the stroke color control (its "None" swatch), not by zeroing the width', () => {
     for (const type of ['rect', 'circle']) {
       expect(SHAPE_TYPES[type].schema.types['stroke-width']).toEqual({
-        kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'],
+        type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'],
       })
     }
   })

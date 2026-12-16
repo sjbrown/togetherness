@@ -18,44 +18,11 @@
  *   }
  *
  * ── params ───────────────────────────────────────────────────────────────────
- * Each property, in order, is one option. paramFields() turns them into
- * the field specs ui.js's renderSchemaField takes:
- *   type "string", format "color-hsl" | "color-hslo"  → kind of that name
- *   type "string"                                      → kind 'string'
- *   type "boolean"                                     → kind 'bool'
- *   type "integer"                                     → kind 'number', step 1
- *   type "number"                                      → kind 'number', step multipleOf
- * title → label (default: the key), minimum → min, maximum → max,
- * readOnly → readonly, x-show → show.
+ * Each property, in order, is one option, and is what ui.js's
+ * renderSchemaField takes. Keywords read: type ("string", "boolean",
+ * "integer", "number"), format ("color-hsl", "color-hslo"), title,
+ * default, minimum, maximum, multipleOf, readOnly, x-show.
  */
-
-function paramField(key, prop) {
-  const kind =
-    prop.type === 'string'  ? (prop.format === 'color-hsl' || prop.format === 'color-hslo' ? prop.format : 'string') :
-    prop.type === 'boolean' ? 'bool' :
-    prop.type === 'integer' || prop.type === 'number' ? 'number' :
-    null
-  if (!kind) throw new Error(`param "${key}" has unsupported type ${JSON.stringify(prop.type)}`)
-  const field = { kind, label: prop.title ?? key }
-  if (kind === 'number') {
-    if (prop.minimum !== undefined) field.min = prop.minimum
-    if (prop.maximum !== undefined) field.max = prop.maximum
-    const step = prop.type === 'integer' ? 1 : prop.multipleOf
-    if (step !== undefined) field.step = step
-  }
-  if (prop.readOnly) field.readonly = true
-  if (prop['x-show'] !== undefined) field.show = prop['x-show']
-  return field
-}
-
-/**
- * params as ttStateSchema types: key → field spec, in property order, for
- * renderSchemaField. Throws on a type it can't render.
- */
-export function paramFields(params) {
-  return Object.fromEntries(Object.entries(params?.properties ?? {})
-    .map(([key, prop]) => [key, paramField(key, prop)]))
-}
 
 /** Each param's default, keyed by param; params without one are left out. */
 export function paramDefaults(params) {

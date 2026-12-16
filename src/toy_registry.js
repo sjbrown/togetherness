@@ -23,9 +23,9 @@
  * `params` as written.
  */
 
-import { paramFields } from './tools-schema.js'
-
 export const LOCAL_TOY_REGISTRY_URL = 'toy/registry.json'
+
+const PARAM_TYPES = ['string', 'boolean', 'integer', 'number']
 
 // A file path relative to the registry's own URL; absolute paths and URLs
 // pass through. String-joined so a relative registry yields relative URLs.
@@ -40,7 +40,9 @@ function entryToDef(registryUrl, toyType, entry) {
     throw new Error(`${where} needs a label and a file`)
   }
   // Fail at load, not at first render, on a param the UI can't show.
-  try { paramFields(entry.params) } catch (err) { throw new Error(`${where}: ${err.message}`) }
+  for (const [key, prop] of Object.entries(entry.params?.properties ?? {})) {
+    if (!PARAM_TYPES.includes(prop.type)) throw new Error(`${where}: param "${key}" has unsupported type ${JSON.stringify(prop.type)}`)
+  }
   const url = resolveFile(registryUrl, entry.file)
   return {
     name:     entry.tool ?? toyType,

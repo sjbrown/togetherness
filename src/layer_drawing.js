@@ -26,13 +26,9 @@ function circleGetBBox(a) { return { x: +a.cx - +a.r, y: +a.cy - +a.r, width: 2 
 //   tag     — SVG element name
 //   label   — fn(attrs) → short text for the shape-list row
 //   getBBox — fn(attrs) → {x,y,width,height}
-//   schema  — full ttStateSchema for this type; values are defaults,
-//             types entries carry `show` arrays to control which UI surfaces
-//             render each field:
-//               show absent / []          — never shown (geometry, internal ids)
-//               show includes 'add'       — Tools panel
-//               show includes 'edit'      — Edit panel
-//               show includes 'addQuick'  — toolOpts popup
+//   schema  — full ttStateSchema for this type; values are defaults, types
+//             entries are JSON Schema properties (see tools-schema.js).
+//             'x-show': [] keeps geometry and internal ids out of the UI.
 //
 // Adding a shape type = adding one entry here (plus a button).
 
@@ -52,19 +48,19 @@ export const SHAPE_TYPES = {
         fill: '#c8941e', stroke: 'none', 'stroke-width': 1.5, 'corner-r': 8,
       },
       types: {
-        id:             { show: [] },
-        type:           { show: [] },
-        x:              { show: [] },
-        y:              { show: [] },
-        width:          { show: [] },
-        height:         { show: [] },
-        rotate:         { show: [] },
-        'pivot-x':      { show: [] },
-        'pivot-y':      { show: [] },
-        fill:           { kind: 'color-hslo',                          show: ['add', 'edit', 'addQuick'] },
-        stroke:         { kind: 'color-hslo',                          show: ['edit'] },
-        'stroke-width': { kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'] },
-        'corner-r':     { kind: 'number', min: 0, max: 40, step: 2,   show: ['edit'] },
+        id:             { type: 'string', 'x-show': [] },
+        type:           { type: 'string', 'x-show': [] },
+        x:              { type: 'number', 'x-show': [] },
+        y:              { type: 'number', 'x-show': [] },
+        width:          { type: 'number', 'x-show': [] },
+        height:         { type: 'number', 'x-show': [] },
+        rotate:         { type: 'number', 'x-show': [] },
+        'pivot-x':      { type: 'number', 'x-show': [] },
+        'pivot-y':      { type: 'number', 'x-show': [] },
+        fill:           { type: 'string', format: 'color-hslo', 'x-show': ['add', 'edit', 'addQuick'] },
+        stroke:         { type: 'string', format: 'color-hslo', 'x-show': ['edit'] },
+        'stroke-width': { type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'] },
+        'corner-r':     { type: 'integer', minimum: 0, maximum: 40, multipleOf: 2, 'x-show': ['edit'] },
       },
     },
   },
@@ -81,14 +77,14 @@ export const SHAPE_TYPES = {
         fill: '#5a7ea8', stroke: 'none', 'stroke-width': 1.5,
       },
       types: {
-        id:             { show: [] },
-        type:           { show: [] },
-        cx:             { show: [] },
-        cy:             { show: [] },
-        r:              { show: [] },
-        fill:           { kind: 'color-hslo',                          show: ['add', 'edit', 'addQuick'] },
-        stroke:         { kind: 'color-hslo',                          show: ['edit'] },
-        'stroke-width': { kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'] },
+        id:             { type: 'string', 'x-show': [] },
+        type:           { type: 'string', 'x-show': [] },
+        cx:             { type: 'number', 'x-show': [] },
+        cy:             { type: 'number', 'x-show': [] },
+        r:              { type: 'number', 'x-show': [] },
+        fill:           { type: 'string', format: 'color-hslo', 'x-show': ['add', 'edit', 'addQuick'] },
+        stroke:         { type: 'string', format: 'color-hslo', 'x-show': ['edit'] },
+        'stroke-width': { type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'] },
       },
     },
   },
@@ -616,13 +612,6 @@ export function layerData(layerEl) {
  * Return the ttStateSchema for a drawing element (or defaults if no element given).
  * When called with an svgEl, values are read from live DOM attributes.
  * When called without an argument (or with a type string), returns schema defaults.
- *
- * The `types` object carries `show` arrays so each UI surface knows which fields
- * to render:
- *   show includes 'add'       → Tools panel
- *   show includes 'edit'      → Edit panel
- *   show includes 'addQuick'  → toolOpts popup
- *   show: []                  → not rendered anywhere (internal/geometry)
  */
 export function getTtStateSchema(svgElOrType) {
   const type = typeof svgElOrType === 'string'

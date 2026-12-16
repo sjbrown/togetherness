@@ -35,7 +35,7 @@ import { opLayers, getOpLayer }                   from './op_layers.js';
 import * as User                                  from './user.js';
 import * as Trace                                 from './trace.js';
 import * as Storage                               from './storage.js';
-import { SELECT_TOOL, paramFields, paramDefaults } from './tools-schema.js';
+import { SELECT_TOOL, paramDefaults } from './tools-schema.js';
 import * as UI                                    from './ui.js';
 import * as Canvas                                from './canvas.js';
 import * as Overlay                               from './overlay.js';
@@ -919,7 +919,7 @@ const App = {
     if (BounPos.BOUN_POS_TYPES[name]) return BounPos.BOUN_POS_TYPES[name].schema;
     const def = _toolById[name];
     if (!def) return { types: {}, values: {} };
-    return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
+    return { label: def.label, types: def.params?.properties ?? {}, values: paramDefaults(def.params) };
   },
   getPeers:        () => {
     const out = [];

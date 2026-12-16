@@ -111,7 +111,7 @@
 <script type="module">
 import { initIcons, icon } from '/icons.js';
 import * as UI from '/ui.js';
-import { SELECT_TOOL, paramFields, paramDefaults } from '/tools-schema.js';
+import { SELECT_TOOL, paramDefaults } from '/tools-schema.js';
 import { SHAPE_TYPES } from '/layer_drawing.js';
 import { loadToyRegistry } from '/toy_registry.js';
 import { entityGradient } from '/entity_gradient.js';
@@ -200,7 +200,7 @@ window.App = {
     if (SHAPE_TYPES[n]) return SHAPE_TYPES[n].schema;
     const def = toolById[n];
     if (!def) return { types: {}, values: {} };
-    return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
+    return { label: def.label, types: def.params?.properties ?? {}, values: paramDefaults(def.params) };
   },
   getToolParams: (n) => toolParams[n] ?? {},
   setToolParam: (n,k,v) => { (toolParams[n] ??= {})[k] = v; },

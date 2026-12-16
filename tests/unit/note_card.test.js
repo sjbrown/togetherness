@@ -11,7 +11,7 @@ import {
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef } from '../../src/toy_registry.js'
-import { paramFields, paramDefaults } from '../../src/tools-schema.js'
+import { paramDefaults } from '../../src/tools-schema.js'
 import { getOps } from '../../src/op_dag.js'
 import { paramSpec, buildSpokes } from '../../src/ui_radial.js'
 
@@ -219,7 +219,7 @@ describe('note_card toy', () => {
     const { card } = await table()
     const schema = getTtStateSchema(card())
     expect(schema.front_text).toBe('Ask the innkeeper about the missing caravan')
-    expect(schema.types.back_text.kind).toBe('string')
+    expect(schema.types.back_text.type).toBe('string')
     editEl(card(), { front_text: 'New   front' })
     expect(card().getAttribute('data-front-text')).toBe('New front')
     expect(lineText(card(), 'front')).toEqual(['New front'])
@@ -243,7 +243,7 @@ describe('note_card toy', () => {
   })
 
   test('the toolbar offers it with front and back text', () => {
-    expect(Object.keys(paramFields(toyTypeDef('note_card').params))).toEqual(['fill', 'front_text', 'back_text'])
+    expect(Object.keys(toyTypeDef('note_card').params.properties)).toEqual(['fill', 'front_text', 'back_text'])
   })
 
   test('the readyMenu omits Font and Size; the radial menu keeps them', async () => {
