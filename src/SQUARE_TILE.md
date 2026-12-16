@@ -10,14 +10,21 @@ should reuse everything here except the outline and the coordinates.
 | key         | kind        | range   | default   | shown in                 |
 |-------------|-------------|---------|-----------|--------------------------|
 | `fill`      | `color-hsl` | —       | `#e8d9b5` | `add`, `edit`, `addQuick`|
+| `back_fill` | `color-hsl` | —       | `#8a7445` | `add`, `edit`            |
 | `positions` | `number`    | 0–9     | `1`       | `add`                    |
+
+`fill` is the front. `back_fill` is edited through `editableFields` /
+`applyEdit`, the way `note_card` edits its own fields.
 
 `positions` is set once, at placement, and never edited afterwards (as
 polyhedron's `numFaces`): no `editableFields`, no `applyEdit` for it.
 
 ## Look
 
-- One `<rect>` filling the tile, `fill` = bg colour, thin darker stroke.
+- Two faces, as a card has: `<g class="card_back">` and
+  `<g class="card_front">`, each one `<rect>` filling the tile with a thin
+  darker stroke. The front carries the layout; the back is plain colour, no
+  positions and no marks.
 - `width="300" height="300" viewBox="0 0 100 100"`: 1 unit = 3 px. All
   coordinates below are in viewBox units.
 - Each position also gets a faint visible mark, a ring of radius r = 9, so
@@ -60,8 +67,11 @@ Choices worth flagging:
 - **Nesting** that survives: 1 ⊂ 5, 8 ⊂ 9, 6 ⊂ 7, and 9 shares the hex's
   left/right points. 4 (25) and 5 (25.56) nearly share corners, but not
   exactly.
-- **Snap radius ≈ 11 units (33 px).** Nearest neighbours are at least 25
-  units apart (layout 4; 29.5 in 6–9), so it never reaches halfway to one.
+- **Snap radius 11 units (33 px).** For toys, the snap distance is each
+  `tt_positions` circle's own `r` (`getSnapPoints` ignores
+  `data-snap-radius`), so the snap circles have `r="11"`, separate from the
+  r = 9 marks. Nearest neighbours are at least 25 units apart (layout 4;
+  29.5 in 6–9), so a snap circle never reaches halfway to one.
 - **Triangle is centred on its bounding box**, not its centroid; the
   centroid leaves it visibly top-heavy on a square.
 - **Order** is reading order (top-to-bottom, then left-to-right), as
@@ -79,9 +89,31 @@ Choices worth flagging:
   guard attribute is needed.
 - Nothing is computed at runtime: the file opens in Inkscape with every
   layout present (hidden), and a placed tile carries only its own.
-- `data-tt-matches` accepts any toy except tiles (`:not(.square_tile)`), so
-  meeples, chips and tokens snap, but tiles don't stack on tiles.
+- `data-tt-matches=".toy:not([data-toy-type='square_tile'])"`: meeples,
+  chips and tokens snap; tiles don't stack on tiles. The selector is tested
+  against both the wrapper `<g class="toy">` and the inner `<svg>`, so a
+  bare `:not(.square_tile)` would let tiles through via the wrapper. An empty
+  `data-tt-matches` accepts nothing, so it must be set.
 - No position hooks in v1. Occupancy is geometry, read when needed.
+
+### Flipping
+
+- Same mechanism as cards: both faces always exist, and flipping only
+  reorders them (`card.flip_card` in `js/card.js`, loaded with `src=`). Using
+  the `card_front`/`card_back` class names lets the tile reuse that code
+  as is. A `Flip` menu action, `doubleClick: true`, `radial: true`.
+- New tiles start face up.
+- **Face down must offer no positions, and the platform doesn't handle
+  that.** `getPositionsMeta` finds the toy's `tt_positions` group by class,
+  whichever face is on top, so the front's positions would still catch
+  pieces on a face-down tile. Two ways out:
+  1. *(v1, self-contained)* The flip handler also sets the group's
+     `data-tt-matches` to `""` going face down and restores the selector
+     going face up. It's state in two places, but both are visible in the
+     DOM and the handler writes them together.
+  2. *(platform)* `getPositionsMeta` skips a `tt_positions` group inside a
+     `card_front` that's under its `card_back`. That's cleaner, and it would
+     apply to every flippable toy, but it's a change to `layer_toys.js`.
 - `tt_able_rotate` with the artwork in a `tt_rotor`: rotation is free since
   the positions rotate with it, and matters more for hexes.
 - Not resizable in v1.
@@ -95,5 +127,9 @@ Choices worth flagging:
    layout 4) and a meeple is 100 px wide, so neighbours slightly overlap.
    Acceptable, since they're anchors?
 3. **Position marks:** always shown, or a `show_positions` bool?
-4. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
+4. **Flipping an occupied tile.** Pieces on it would be left floating over a
+   blank back. Refuse (`Flip` not applicable while occupied, which needs
+   position hooks to track occupancy), or allow it?
+5. **Initial face:** add a `face_down` init arg, or always start face up?
+6. **Hex tiles:** same 0–9 counts with layouts adapted to a hex outline,
    or a hex-native set (1, 3, 6, 7, 19…)?
