@@ -1,4 +1,5 @@
 {
+  "$schema": "./registry.schema.json",
   "types": {
     "dice_d6": {
       "tool": "d6",

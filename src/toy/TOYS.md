@@ -138,6 +138,10 @@ A property in `params` uses these JSON Schema keywords:
 | `readOnly` | On a string: shown in the Edit panel but not editable. |
 | `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (tool options popup). Without it, `"add"` and `"edit"`; `[]` hides it. |
 
+`src/toy/registry.schema.json` is the JSON Schema for the whole file. The
+registry names it in `$schema`, so editors that support that check entries as
+you type, and `tests/unit/toy_registry_schema.test.js` checks it in the suite.
+
 ## What the platform adds around your file
 
 When placed, your `<svg>` is wrapped:
