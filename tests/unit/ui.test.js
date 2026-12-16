@@ -92,7 +92,7 @@ describe('refreshLayerList', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { readyMenuHTML, toolOptsHTML, wireRangeTicked } from '../../src/ui.js'
-import { SELECT_TOOL } from '../../src/tools-schema.js'
+import { SELECT_TOOL, paramFields } from '../../src/tools-schema.js'
 
 const MOCK_TOOLS = [SELECT_TOOL]
 
@@ -135,26 +135,24 @@ describe('readyMenuHTML — double-click opens Tools panel', () => {
 
 describe('SELECT_TOOL multi option — show surfaces', () => {
   test('multi option has show containing "addQuick"', () => {
-    const multiOpt = SELECT_TOOL.options.find(o => o.key === 'multi')
+    const multiOpt = SELECT_TOOL.params.properties.multi
     expect(multiOpt).toBeDefined()
-    expect(multiOpt.show).toContain('addQuick')
+    expect(multiOpt['x-show']).toContain('addQuick')
   })
 
   test('multi option has show containing "add"', () => {
-    const multiOpt = SELECT_TOOL.options.find(o => o.key === 'multi')
-    expect(multiOpt.show).toContain('add')
+    const multiOpt = SELECT_TOOL.params.properties.multi
+    expect(multiOpt['x-show']).toContain('add')
   })
 
   test('toolOptsHTML renders multi checkbox for select tool', () => {
-    const schema = {
-      types:  { multi: { kind: 'bool', show: ['add', 'addQuick'] } },
-      values: { multi: false },
-    }
+    const schema = { types: paramFields(SELECT_TOOL.params), values: {} }
     const html = toolOptsHTML({ label: 'Select', toolName: 'select', schema, values: { multi: false } })
     const div = document.createElement('div')
     div.innerHTML = html
     const checkbox = div.querySelector('input[type="checkbox"]')
     expect(checkbox).not.toBeNull()
+    expect(div.textContent).toContain('Multi-select')
   })
 
   test('toolOptsHTML renders a min+max range field as a wired <range-ticked>', () => {

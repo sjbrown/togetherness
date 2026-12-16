@@ -200,9 +200,7 @@ window.App = {
     if (SHAPE_TYPES[n]) return SHAPE_TYPES[n].schema;
     const def = toolById[n];
     if (!def) return { types: {}, values: {} };
-    if (def.params) return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
-    const types  = Object.fromEntries((def.options ?? []).map(f => [f.key, f]));
-    return { label: def.label, types, values: toolParams[n] ?? {} };
+    return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
   },
   getToolParams: (n) => toolParams[n] ?? {},
   setToolParam: (n,k,v) => { (toolParams[n] ??= {})[k] = v; },

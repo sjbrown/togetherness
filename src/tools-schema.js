@@ -14,34 +14,20 @@
  *     label:   string            short display label
  *     icon:    string            inline SVG markup
  *     layer:   string            which layer this tool belongs to
- *     options?: OptionField[]    declarative spec for the tool-options popover
- *     params?:  JSON Schema      the same, as a JSON Schema object (toys;
- *                                see "params" below)
+ *     params?: JSON Schema       the tool's options, as an object schema
  *   }
  *
- * ── OptionField ──────────────────────────────────────────────────────────────
- * Discriminated by `kind`. Each field also carries a `show` array (see
- * layer_drawing.js SHAPE_TYPES for the full `show` semantics):
- *
- *   { kind:'color-hsl',  key, label, show? }   — opaque color picker
- *   { kind:'color-hslo', key, label, show? }   — color picker + 'none' option
- *   { kind:'number', key, label, min?, max?, step?, show? }
- *     if both min and max present → range slider; otherwise → number input
- *   { kind:'bool', key, label, show? }          — checkbox
- *   { kind:'string', key, label, show?, readonly? } — text input; readonly
- *     displays the value without committing edits
+ * ── params ───────────────────────────────────────────────────────────────────
+ * Each property, in order, is one option. paramFields() turns them into
+ * the field specs ui.js's renderSchemaField takes:
+ *   type "string", format "color-hsl" | "color-hslo"  → kind of that name
+ *   type "string"                                      → kind 'string'
+ *   type "boolean"                                     → kind 'bool'
+ *   type "integer"                                     → kind 'number', step 1
+ *   type "number"                                      → kind 'number', step multipleOf
+ * title → label (default: the key), minimum → min, maximum → max,
+ * readOnly → readonly, x-show → show.
  */
-
-// ── params (JSON Schema) ─────────────────────────────────────────────────────
-// A toy registry entry declares its tool's options as a JSON Schema object,
-// `params`. Each property, in order, is one option:
-//   type "string", format "color-hsl" | "color-hslo"  → kind of that name
-//   type "string"                                      → kind 'string'
-//   type "boolean"                                     → kind 'bool'
-//   type "integer"                                     → kind 'number', step 1
-//   type "number"                                      → kind 'number', step multipleOf
-// title → label (default: the key), minimum → min, maximum → max,
-// readOnly → readonly, x-show → show.
 
 function paramField(key, prop) {
   const kind =
@@ -78,10 +64,6 @@ export function paramDefaults(params) {
     .map(([key, prop]) => [key, prop.default]))
 }
 
-export const number = (key, label, { min, max, step = 1 } = {}) =>
-  ({ kind: 'number', key, label, min, max, step });
-export const bool   = (key, label) => ({ kind: 'bool', key, label });
-
 // The 'select' tool is universal — every layer has it. Registries do NOT
 // include it; App prepends it. Defined here so there's one canonical copy.
 export const SELECT_TOOL = {
@@ -89,7 +71,10 @@ export const SELECT_TOOL = {
   label: 'Select',
   layer: '*',
   icon:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l15 9-6 1.5L11 20z"/></svg>',
-  options: [
-    { kind: 'bool', key: 'multi', label: 'Multi-select', show: ['add', 'addQuick'] },
-  ],
+  params: {
+    type: 'object',
+    properties: {
+      multi: { title: 'Multi-select', type: 'boolean', 'x-show': ['add', 'addQuick'] },
+    },
+  },
 };

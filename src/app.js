@@ -900,7 +900,6 @@ const App = {
   // ── Tool registry queries ──────────────────────────────────────────────────
   getTools:        (layer) => _toolsByLayer[layer] ?? [SELECT_TOOL],
   getTool:         (name)  => _toolById[name] ?? null,
-  getToolOptions:  (name)  => _toolById[name]?.options ?? [],
   getToolParams:   (name)  => _toolParams[name] ?? {},
   // Cached SVG markup for a tool's readyMenu icon (fetched via ui.js's iconUrl
   // cache) — for toy tools this is the actual full toy SVG, so it doubles
@@ -913,16 +912,14 @@ const App = {
   },
   // Returns the full ttStateSchema for a tool — for drawing tools this comes from
   // SHAPE_TYPES[name].schema; for other tools it falls back to a minimal schema
-  // built from the tool def's params, or its options array.
+  // built from the tool def's params.
   getToolSchema:   (name)  => {
     const drawSchema = Drawing.getTtStateSchema(name);
     if (drawSchema?.types) return drawSchema;
     if (BounPos.BOUN_POS_TYPES[name]) return BounPos.BOUN_POS_TYPES[name].schema;
     const def = _toolById[name];
     if (!def) return { types: {}, values: {} };
-    if (def.params) return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
-    const types  = Object.fromEntries((def.options ?? []).map(f => [f.key, f]));
-    return { label: def.label, types, values: _toolParams[name] ?? {} };
+    return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
   },
   getPeers:        () => {
     const out = [];
