@@ -60,8 +60,8 @@ function freshLayer() {
   return layerEl
 }
 
-// tray_sum, dice_d6, chip, and (now that it's a real TOOLS entry) supply
-// are all TOY_TYPES-registered, so scriptsForType() always re-fetches
+// tray_sum, dice_d6, chip, and supply
+// are all in the toy registry, so scriptsForType() always re-fetches
 // each one's own .svg for activation regardless of how it was placed —
 // an unregistered type would fall back to reading its already-hoisted
 // scripts instead, but none of the four toys here are unregistered.

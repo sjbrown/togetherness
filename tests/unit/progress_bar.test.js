@@ -6,10 +6,11 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
+  TOYS_LAYER, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
   getMenuActions, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
   applyRotate, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef } from '../../src/toy_registry.js'
 import { getOps } from '../../src/op_dag.js'
 import { paramSpec, buildSpokes } from '../../src/ui_radial.js'
 
@@ -20,7 +21,7 @@ const __dir  = path.dirname(fileURLToPath(import.meta.url))
 const BAR_SVG = fs.readFileSync(path.resolve(__dir, '../../src/toy/progress_bar.svg'), 'utf8')
 const TRAY_JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/tray.js'), 'utf8')
 
-const DEFAULTS = TOY_TYPES.progress_bar.defaults
+const DEFAULTS = toyTypeDef('progress_bar').defaults
 const placeArgs = (over = {}) => {
   const { fill, ...rest } = DEFAULTS
   return { color: fill, ...rest, ...over }
@@ -60,10 +61,10 @@ describe('progress_bar toy', () => {
   test('declares its resize limits; the toolbar offers its options', async () => {
     const { bar } = await table()
     expect(resizeLimits(bar())).toEqual({ min: { w: 50, h: 36 }, max: { w: 200, h: 150 } })
-    expect(TOY_TYPES.progress_bar.options.map(o => o.key)).toEqual([
+    expect(toyTypeDef('progress_bar').options.map(o => o.key)).toEqual([
       'fill', 'empty_color', 'bg_color', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
     ])
-    const slider = (key) => TOY_TYPES.progress_bar.options.find(o => o.key === key)
+    const slider = (key) => toyTypeDef('progress_bar').options.find(o => o.key === key)
     expect(slider('style')).toMatchObject({ kind: 'number', min: 0, max: Object.keys(globalThis.progress_bar.STYLES).length - 1 })
     expect(slider('corners')).toMatchObject({ kind: 'number', min: 0, max: 1 })
   })

@@ -12,6 +12,7 @@ import * as path from 'path'
 import { fileURLToPath } from 'url'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { localToyRegistry, clearPageToyRegistry, installPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init: vi.fn(), onSelectionChanged: vi.fn(), onModeChanged: vi.fn(), onToolChanged: vi.fn(), refreshFromDoc: vi.fn(),
@@ -58,12 +59,15 @@ async function bootApp(toys) {
   const layerEl = svgEl.querySelector('#toys-layer')
   const awareness = new awarenessProtocol.Awareness(ydoc)
   const user = { id: 'bailey', name: 'Bailey', color: '#0f0', gradient: { c1: '#0f0', c2: '#0a0', angle: 45 } }
+  // Placed before boot(), so the page needs a registry already.
+  await installPageToyRegistry()
   for (const t of toys) await addToy(ydoc, layerEl, { color: '#abc', ...t })
   activateLayerToyScripts(ydoc, layerEl)
   await new Promise(r => setTimeout(r, 0))
   awareness.setLocalState({ user, cursor: null, desired: {} })
+  await clearPageToyRegistry()
   boot({ ydoc, awareness, provider: { on: vi.fn(), signalingConns: [] }, user,
-         tableId: 'test-room', isCreator: true, svgElement: svgEl })
+         tableId: 'test-room', isCreator: true, svgElement: svgEl, toyRegistry: localToyRegistry() })
   return { App, svgEl }
 }
 

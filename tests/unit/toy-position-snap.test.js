@@ -111,8 +111,8 @@ function freshLayer() {
   return layerEl
 }
 
-// Reuses the meeple / dice_d6 / bag / tray_sum TOY_TYPES slots
-// (addToy requires a registered TOY_TYPES entry) with custom fetch-stubbed
+// Reuses the meeple / dice_d6 / bag / tray_sum registry slots
+// (addToy requires a toy registry entry) with custom fetch-stubbed
 // SVG — same technique tests/unit/tray.test.js's cross-tray-cycle test
 // uses.
 function stubToyFetch(map) {

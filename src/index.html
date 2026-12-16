@@ -210,6 +210,7 @@ import { tablesAPI as tables } from './tables.js';
 import { resolveJoinIntent }    from './ui_join_dialog.js';
 import * as ExternalServices    from './external_services.js';
 import * as Trace                  from './trace.js';
+import { loadToyRegistry, LOCAL_TOY_REGISTRY_URL } from './toy_registry.js';
 
 // Uncaught errors and rejections, including any thrown out of a Yjs observer
 // or the boot below, otherwise reach only the console.
@@ -279,6 +280,13 @@ const { ydoc, wasFresh } = await tables.getYDoc(tableId);
 App.addLog('loaded from indexeddb', 'local');
 tables.touchTableRecord(tableId);
 
+// ── Toys ────────────────────────────────────────────────────────────────────
+// The registries this table places toys from. Fetched alongside the join
+// below; boot() waits for it. A failure surfaces at that await, not as an
+// unhandled rejection while the join dialog is up.
+const toyRegistryLoad = loadToyRegistry([LOCAL_TOY_REGISTRY_URL]);
+toyRegistryLoad.catch(() => {});
+
 // ── WebRTC  ─────────────────────────────────────────────────────────────────
 // Must be constructed before isCreator is decided
 const signalingUrls = ExternalServices.resolveSignallingAll();
@@ -326,7 +334,8 @@ if (noHash) {
 tables.ensureJoined(ydoc, user.id, { isCreator });
 
 // ── Boot ────────────────────────────────────────────────────────────────────
-boot({ ydoc, awareness, provider, user, tableId, isCreator, signalingUrls });
+const toyRegistry = await toyRegistryLoad;
+boot({ ydoc, awareness, provider, user, tableId, isCreator, signalingUrls, toyRegistry });
 </script>
 
 </body>

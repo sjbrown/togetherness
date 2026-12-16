@@ -113,7 +113,7 @@ import { initIcons, icon } from '/icons.js';
 import * as UI from '/ui.js';
 import { SELECT_TOOL } from '/tools-schema.js';
 import { SHAPE_TYPES } from '/layer_drawing.js';
-import { TOOLS as APP_TOY_TOOLS } from '/layer_toys.js';
+import { loadToyRegistry } from '/toy_registry.js';
 import { entityGradient } from '/entity_gradient.js';
 import { upsertUserGradient } from '/user.js';
 
@@ -183,7 +183,7 @@ const rooted = (url) => url && `/${url}`;
 const SHAPE_TOOLS  = Object.entries(SHAPE_TYPES).map(([name, def]) => ({
   name, label: def.schema.label, layer: 'drawing', iconUrl: rooted(def.iconUrl),
 }));
-const TOY_TOOLS    = APP_TOY_TOOLS.map(t => ({ ...t, iconUrl: rooted(t.iconUrl) }));
+const TOY_TOOLS    = (await loadToyRegistry(['/toy/registry.json'])).palette;
 const drawingTools = [SELECT_TOOL, ...SHAPE_TOOLS];
 const toysTools    = [SELECT_TOOL, ...TOY_TOOLS];
 const toolById = Object.fromEntries([SELECT_TOOL, ...SHAPE_TOOLS, ...TOY_TOOLS].map(t => [t.name, t]));

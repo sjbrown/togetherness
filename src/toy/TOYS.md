@@ -99,10 +99,30 @@ Expect these, and design for them:
 </svg>
 ```
 
-Drop this file in `src/toy/`, register it in `TOY_TYPES` (`layer_toys.js`) with a
-type name and a display label, and it's placeable from the palette. That's
-the whole mechanism — there's no separate registration file, no build
-step, no compile pass. The file *is* the toy.
+Drop this file in `src/toy/` and add an entry to `src/toy/registry.json`
+under its type name, and it will be placeable from the palette:
+
+```json
+"counter": {
+  "label": "Counter",
+  "file": "counter.svg",
+  "defaults": { "fill": "#eee" },
+  "options": [
+    { "kind": "color-hsl", "key": "fill", "label": "Color", "show": ["add", "edit", "addQuick"] }
+  ]
+}
+```
+
+Entry order is palette order. The keys:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `label` | yes | Display label in the palette. |
+| `file` | yes | The toy's SVG, relative to the registry file. |
+| `tool` | no | Tool id, if it differs from the type name. |
+| `defaults` | no | Initial values for the tool's options. |
+| `options` | no | Fields of the tool's options popover (see `tools-schema.js`). Each one's value reaches `initialize` below. |
+| `palette` | no | `false` registers a type that toys create but people don't place directly, like a card pile. |
 
 ## What the platform adds around your file
 

@@ -14,7 +14,7 @@
  *
  * Same boot fixture as bowstring-resize-mode.integration.test.js: a
  * single real App instance, real Yjs doc, real DOM, a fetch-mocked
- * stand-in SVG (a real toyType so TOY_TYPES lookup succeeds; content pared
+ * stand-in SVG (a real toyType so the registry lookup succeeds; content pared
  * to the one class the whole test cares about). ui.js and canvas.js are
  * mocked.
  */
@@ -24,6 +24,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { _clearSvgTextCache } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init:               vi.fn(),
@@ -49,7 +50,7 @@ vi.mock('../../src/canvas.js', () => ({
   syncBackgroundTransform: vi.fn(),
 }))
 
-// A stand-in for chip.svg — real toyType 'chip' (so TOY_TYPES['chip']
+// A stand-in for chip.svg — real toyType 'chip' (so the registry's 'chip'
 // exists and addToy's fetch resolves), pared down to the one thing this
 // test cares about: tt_able_rotate on the root <svg>, and the .tt_rotor
 // the rotation is drawn on. 100x100 so the
@@ -120,11 +121,12 @@ async function bootApp() {
 
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   return { App, ydoc, svgEl }

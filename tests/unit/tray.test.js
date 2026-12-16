@@ -401,7 +401,7 @@ describe('invokeMenuAction — the DOM-based cascade itself', () => {
 
   test('a genuine cross-tray cycle runs each tray at most once, logs the conflict, and does not hang', async () => {
     // Reuses the meeple / dice_d6 toyType slots (addToy requires a
-    // registered TOY_TYPES entry) with entirely custom fetch-stubbed SVG +
+    // toy registry entry) with entirely custom fetch-stubbed SVG +
     // script content — same technique as toy-menu.test.js's widget_root.
     const LOOP_A_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" id="loop_a" class="toy">

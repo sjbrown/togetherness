@@ -9,10 +9,11 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import * as Toys from '../../src/layer_toys.js'
 import {
-  TOYS_LAYER, TOOLS, toolInitArgs, findEl, activateLayerToyScripts,
+  TOYS_LAYER, toolInitArgs, findEl, activateLayerToyScripts,
   makeLayerAPI, getSnapPoints, initializeToy, runInitializers, invokeMenuAction, getMenuActions,
   getNamespacesForType, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
 import * as Events from '../../src/events.js'
 import { getOps, getContent, heads } from '../../src/op_dag.js'
 import { projectFrom } from '../../src/op_checkpoint.js'
@@ -74,8 +75,8 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('polyhedron — tool entry', () => {
   test('is registered, and passes numFaces and showNumFaces through as init args', () => {
-    const def = TOOLS.find(t => t.toyType === 'polyhedron')
-    expect(Toys.TOY_TYPES.polyhedron).toBe(def)
+    const def = paletteTools().find(t => t.toyType === 'polyhedron')
+    expect(toyTypeDef('polyhedron')).toBe(def)
     expect(def.defaults).toMatchObject({ numFaces: 20, showNumFaces: true })
     expect(def.options.find(o => o.key === 'numFaces')).toMatchObject({ kind: 'number', show: ['add'] })
     expect(def.options.find(o => o.key === 'showNumFaces')).toMatchObject({ kind: 'bool', show: ['add'] })

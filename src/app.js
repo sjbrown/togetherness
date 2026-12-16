@@ -23,6 +23,7 @@ import * as Background                            from './layer_background.js';
 import * as BounPos                               from './layer_boun_pos.js';
 import * as Drawing                               from './layer_drawing.js';
 import * as Toys                                  from './layer_toys.js';
+import { setToyRegistry, paletteTools }           from './toy_registry.js';
 import { tablesAPI }                              from './tables.js';
 import * as OpDag                                 from './op_dag.js';
 import * as OpHead                                from './op_head.js';
@@ -400,8 +401,9 @@ function buildToolRegistry() {
     _toolParams[def.name] = { ...BounPos.BOUN_POS_TYPES[def.name].schema.values };
   });
   _toolsByLayer['boun_pos'] = [SELECT_TOOL, ...bounPosTools];
-  Toys.TOOLS.forEach(register);
-  _toolsByLayer['toys'] = [SELECT_TOOL, ...Toys.TOOLS];
+  const toyTools = paletteTools();
+  toyTools.forEach(register);
+  _toolsByLayer['toys'] = [SELECT_TOOL, ...toyTools];
   const drawTools = Object.entries(Drawing.SHAPE_TYPES).map(([name, def]) => ({
     name,
     label:   def.schema.label,
@@ -489,7 +491,8 @@ export function watchProvider(provider, { tableId, signalingUrls = [] } = {}) {
 }
 
 // ── Boot ────────────────────────────────────────────────────────────────────
-export function boot({ ydoc, awareness, provider, user, tableId, isCreator = false, svgElement, signalingUrls = [] }) {
+export function boot({ ydoc, awareness, provider, user, tableId, isCreator = false, svgElement, signalingUrls = [], toyRegistry }) {
+  setToyRegistry(toyRegistry);
   _ydoc      = ydoc;
   _yMeta     = ydoc.getMap('meta');
   _awareness = awareness;
