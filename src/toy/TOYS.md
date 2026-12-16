@@ -106,10 +106,12 @@ under its type name, and it will be placeable from the palette:
 "counter": {
   "label": "Counter",
   "file": "counter.svg",
-  "defaults": { "fill": "#eee" },
-  "options": [
-    { "kind": "color-hsl", "key": "fill", "label": "Color", "show": ["add", "edit", "addQuick"] }
-  ]
+  "params": {
+    "type": "object",
+    "properties": {
+      "fill": { "title": "Color", "type": "string", "format": "color-hsl", "default": "#eee", "x-show": ["add", "edit", "addQuick"] }
+    }
+  }
 }
 ```
 
@@ -120,9 +122,21 @@ Entry order is palette order. The keys:
 | `label` | yes | Display label in the palette. |
 | `file` | yes | The toy's SVG, relative to the registry file. |
 | `tool` | no | Tool id, if it differs from the type name. |
-| `defaults` | no | Initial values for the tool's options. |
-| `options` | no | Fields of the tool's options popover (see `tools-schema.js`). Each one's value reaches `initialize` below. |
+| `params` | no | The tool's options, as a JSON Schema object. Each property is one option, in order, and its value reaches `initialize` below. |
 | `palette` | no | `false` registers a type that toys create but people don't place directly, like a card pile. |
+
+A property in `params` uses these JSON Schema keywords:
+
+| Keyword | Meaning |
+|---|---|
+| `type` | `"string"`, `"boolean"`, `"integer"` or `"number"`. |
+| `format` | On a string: `"color-hsl"` for a color picker, `"color-hslo"` for one that also offers opacity and "none". |
+| `title` | The option's label. Defaults to its key. |
+| `default` | The option's initial value. |
+| `minimum`, `maximum` | A number's range. With both, it's a slider. |
+| `multipleOf` | A `"number"`'s step. An `"integer"` steps by 1. |
+| `readOnly` | On a string: shown in the Edit panel but not editable. |
+| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (tool options popup). Without it, `"add"` and `"edit"`; `[]` hides it. |
 
 ## What the platform adds around your file
 
