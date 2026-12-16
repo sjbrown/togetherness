@@ -100,7 +100,7 @@ Expect these, and design for them:
 ```
 
 Drop this file in `src/toy/` and add an entry to `src/toy/registry.json`
-under its type name, and it's placeable from the palette:
+under its type name, and it will be placeable from the palette:
 
 ```json
 "counter": {
@@ -113,15 +113,16 @@ under its type name, and it's placeable from the palette:
 }
 ```
 
-`label` and `file` are required; `file` is relative to the registry.
-`defaults` and `options` drive the tool's options popover (see
-`tools-schema.js`), and each option's value reaches `initialize` below.
-`"palette": false` registers a type that toys create but people don't
-place directly, like a card pile. Entry order is palette order. The full
-format is at the top of `toy_registry.js`.
+Entry order is palette order. The keys:
 
-That's the whole mechanism — no build step, no compile pass. The file
-*is* the toy; the registry entry only says how to offer it.
+| Key | Required | Meaning |
+|---|---|---|
+| `label` | yes | Display label in the palette. |
+| `file` | yes | The toy's SVG, relative to the registry file. |
+| `tool` | no | Tool id, if it differs from the type name. |
+| `defaults` | no | Initial values for the tool's options. |
+| `options` | no | Fields of the tool's options popover (see `tools-schema.js`). Each one's value reaches `initialize` below. |
+| `palette` | no | `false` registers a type that toys create but people don't place directly, like a card pile. |
 
 ## What the platform adds around your file
 
