@@ -17,20 +17,13 @@
  *     params?:  JSON Schema   the tool's options, as an object schema
  *   }
  *
- * params.properties, in order, are the tool's options. Each property is
- *   { type, title?, default?, format?, minimum?, maximum?, multipleOf?,
- *     readOnly?, x-show? }
- * and becomes an OptionField (tools-schema.js):
- *   type "string", format "color-hsl" | "color-hslo"  → kind of that name
- *   type "string"                                      → kind 'string'
- *   type "boolean"                                     → kind 'bool'
- *   type "integer"                                     → kind 'number', step 1
- *   type "number"                                      → kind 'number', step multipleOf
- * title → label, readOnly → readonly, x-show → show; each default goes
- * into the ToolDef's defaults.
+ * params is described in tools-schema.js.
  *
- * Each entry becomes a ToolDef with `toyType` and `url` (the SVG's URL).
+ * Each entry becomes a ToolDef with `toyType`, `url` (the SVG's URL) and
+ * `params` as written.
  */
+
+import { paramFields } from './tools-schema.js'
 
 export const LOCAL_TOY_REGISTRY_URL = 'toy/registry.json'
 
@@ -41,42 +34,14 @@ function resolveFile(registryUrl, file) {
   return registryUrl.slice(0, registryUrl.lastIndexOf('/') + 1) + file
 }
 
-function paramToOption(where, key, prop) {
-  const kind =
-    prop.type === 'string'  ? (prop.format === 'color-hsl' || prop.format === 'color-hslo' ? prop.format : 'string') :
-    prop.type === 'boolean' ? 'bool' :
-    prop.type === 'integer' || prop.type === 'number' ? 'number' :
-    null
-  if (!kind) throw new Error(`${where}: param "${key}" has unsupported type ${JSON.stringify(prop.type)}`)
-  const option = { kind, key, label: prop.title ?? key }
-  if (kind === 'number') {
-    if (prop.minimum !== undefined) option.min = prop.minimum
-    if (prop.maximum !== undefined) option.max = prop.maximum
-    const step = prop.type === 'integer' ? 1 : prop.multipleOf
-    if (step !== undefined) option.step = step
-  }
-  if (prop.readOnly) option.readonly = true
-  if (prop['x-show'] !== undefined) option.show = prop['x-show']
-  return option
-}
-
-function paramsToOptions(where, params) {
-  const defaults = {}
-  const options = []
-  for (const [key, prop] of Object.entries(params?.properties ?? {})) {
-    options.push(paramToOption(where, key, prop))
-    if (prop.default !== undefined) defaults[key] = prop.default
-  }
-  return { defaults, options }
-}
-
 function entryToDef(registryUrl, toyType, entry) {
   const where = `toy registry ${registryUrl}: "${toyType}"`
   if (typeof entry?.label !== 'string' || typeof entry?.file !== 'string') {
     throw new Error(`${where} needs a label and a file`)
   }
+  // Fail at load, not at first render, on a param the UI can't show.
+  try { paramFields(entry.params) } catch (err) { throw new Error(`${where}: ${err.message}`) }
   const url = resolveFile(registryUrl, entry.file)
-  const { defaults, options } = paramsToOptions(where, entry.params)
   return {
     name:     entry.tool ?? toyType,
     toyType,
@@ -85,8 +50,7 @@ function entryToDef(registryUrl, toyType, entry) {
     label:    entry.label,
     iconUrl:  url,
     layer:    'toys',
-    defaults,
-    options,
+    params:   entry.params ?? { type: 'object', properties: {} },
   }
 }
 

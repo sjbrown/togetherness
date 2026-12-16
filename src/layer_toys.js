@@ -445,12 +445,12 @@ export function buildToyEl(attrs, svgText) {
 
 /**
  * The options a tool's toy is initialized with: its colour plus every
- * declared tool option's current value.
+ * declared param's current value.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
     color: params.fill ?? fallbackColor,
-    ...Object.fromEntries((def.options ?? []).map(o => [o.key, params[o.key]])),
+    ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
   }
 }
 

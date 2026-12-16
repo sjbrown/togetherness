@@ -35,7 +35,7 @@ import { opLayers, getOpLayer }                   from './op_layers.js';
 import * as User                                  from './user.js';
 import * as Trace                                 from './trace.js';
 import * as Storage                               from './storage.js';
-import { SELECT_TOOL }                            from './tools-schema.js';
+import { SELECT_TOOL, paramFields, paramDefaults } from './tools-schema.js';
 import * as UI                                    from './ui.js';
 import * as Canvas                                from './canvas.js';
 import * as Overlay                               from './overlay.js';
@@ -372,7 +372,7 @@ let _pivotSnapFraction = Drawing.PIVOT_SNAP_FRACTION;
 // Built from the layer registries + the universal Select tool.
 // _toolsByLayer: layer → ToolDef[] (Select first)
 // _toolById:     name  → ToolDef
-// _toolParams:   name  → live params object (seeded from def.defaults)
+// _toolParams:   name  → live params object (seeded from def.params' defaults)
 const _toolsByLayer = {};
 const _toolById     = {};
 const _toolParams   = {};
@@ -386,7 +386,7 @@ const _layerMeta = [
 function buildToolRegistry() {
   const register = (def) => {
     _toolById[def.name] = def;
-    _toolParams[def.name] = { ...(def.defaults ?? {}) };
+    _toolParams[def.name] = paramDefaults(def.params);
   };
   register(SELECT_TOOL);
   _toolsByLayer['background'] = [SELECT_TOOL];
@@ -913,16 +913,16 @@ const App = {
   },
   // Returns the full ttStateSchema for a tool — for drawing tools this comes from
   // SHAPE_TYPES[name].schema; for other tools it falls back to a minimal schema
-  // built from the tool def's options array.
+  // built from the tool def's params, or its options array.
   getToolSchema:   (name)  => {
     const drawSchema = Drawing.getTtStateSchema(name);
     if (drawSchema?.types) return drawSchema;
     if (BounPos.BOUN_POS_TYPES[name]) return BounPos.BOUN_POS_TYPES[name].schema;
     const def = _toolById[name];
     if (!def) return { types: {}, values: {} };
+    if (def.params) return { label: def.label, types: paramFields(def.params), values: paramDefaults(def.params) };
     const types  = Object.fromEntries((def.options ?? []).map(f => [f.key, f]));
-    const values = def.defaults ?? _toolParams[name] ?? {};
-    return { label: def.label, types, values };
+    return { label: def.label, types, values: _toolParams[name] ?? {} };
   },
   getPeers:        () => {
     const out = [];

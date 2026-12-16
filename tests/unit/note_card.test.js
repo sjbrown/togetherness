@@ -11,6 +11,7 @@ import {
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef } from '../../src/toy_registry.js'
+import { paramFields, paramDefaults } from '../../src/tools-schema.js'
 import { getOps } from '../../src/op_dag.js'
 import { paramSpec, buildSpokes } from '../../src/ui_radial.js'
 
@@ -116,7 +117,7 @@ describe('note_card toy', () => {
   test('declares its resize limits and default colour', async () => {
     const { card } = await table()
     expect(resizeLimits(card())).toEqual({ min: { w: 50, h: 50 }, max: { w: 300, h: 300 } })
-    expect(toyTypeDef('note_card').defaults.fill).toBe('#f4ffb3')
+    expect(paramDefaults(toyTypeDef('note_card').params).fill).toBe('#f4ffb3')
   })
 
   test('placing it writes both texts and draws them, in the default font', async () => {
@@ -242,7 +243,7 @@ describe('note_card toy', () => {
   })
 
   test('the toolbar offers it with front and back text', () => {
-    expect(toyTypeDef('note_card').options.map(o => o.key)).toEqual(['fill', 'front_text', 'back_text'])
+    expect(Object.keys(paramFields(toyTypeDef('note_card').params))).toEqual(['fill', 'front_text', 'back_text'])
   })
 
   test('the readyMenu omits Font and Size; the radial menu keeps them', async () => {

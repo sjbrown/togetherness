@@ -12,6 +12,7 @@ import {
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
+import { paramFields, paramDefaults } from '../../src/tools-schema.js'
 
 const SVG_NS  = 'http://www.w3.org/2000/svg'
 const TABLE   = 'test-table'
@@ -234,8 +235,8 @@ describe('poker_deck: start_shuffled', () => {
 
   test('the Tools panel offers it, on by default, and passes it through as an init arg', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
-    expect(def.defaults.start_shuffled).toBe(true)
-    expect(def.options.find(o => o.key === 'start_shuffled')).toMatchObject({ kind: 'bool', show: ['add'] })
+    expect(paramDefaults(def.params).start_shuffled).toBe(true)
+    expect(paramFields(def.params).start_shuffled).toMatchObject({ kind: 'bool', show: ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
     expect(toolInitArgs(def, { fill: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
   })
@@ -405,8 +406,8 @@ describe('poker_deck: deck_summary count', () => {
 
   test('the Tools panel offers show_count (default on) and passes it through as an init arg', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
-    expect(def.defaults.show_count).toBe(true)
-    expect(def.options.find(o => o.key === 'show_count')).toMatchObject({ kind: 'bool', show: ['add'] })
+    expect(paramDefaults(def.params).show_count).toBe(true)
+    expect(paramFields(def.params).show_count).toMatchObject({ kind: 'bool', show: ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', show_count: false }, '#000').show_count).toBe(false)
   })
 
@@ -579,9 +580,9 @@ describe('poker_deck: deck name', () => {
 
   test('the Tools panel offers deck_name (blank) and show_deck_name (on), and passes them through', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
-    expect(def.defaults).toMatchObject({ deck_name: '', show_deck_name: true })
-    expect(def.options.find(o => o.key === 'deck_name')).toMatchObject({ kind: 'string', show: ['add'] })
-    expect(def.options.find(o => o.key === 'show_deck_name')).toMatchObject({ kind: 'bool', show: ['add'] })
+    expect(paramDefaults(def.params)).toMatchObject({ deck_name: '', show_deck_name: true })
+    expect(paramFields(def.params).deck_name).toMatchObject({ kind: 'string', show: ['add'] })
+    expect(paramFields(def.params).show_deck_name).toMatchObject({ kind: 'bool', show: ['add'] })
     const args = toolInitArgs(def, { fill: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
     expect(args).toMatchObject({ deck_name: 'mine', show_deck_name: false })
   })
