@@ -144,7 +144,7 @@ describe('hex_tile — file layout', () => {
     })
   })
 
-  test.each([5, 6, 7])('layout %i: the gap between neighbours equals the gap to the nearest side', (n) => {
+  test.each([3, 5, 6, 7])('layout %i: the gap between neighbours equals the gap to the nearest side', (n) => {
     const p = pts(n)
     const gapToSide = Math.min(...p.map(edgeGap))
     let nearest = Infinity
@@ -152,6 +152,14 @@ describe('hex_tile — file layout', () => {
       nearest = Math.min(nearest, Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]))
     }
     expect(nearest - 2 * R).toBeCloseTo(gapToSide, 1)
+  })
+
+  test('the triangle is centred on the hexagon and points at its top side', () => {
+    const p = pts(3)
+    expect(p.reduce((s, [x]) => s + x, 0) / 3).toBeCloseTo(CX, 1)
+    expect(p.reduce((s, [, y]) => s + y, 0) / 3).toBeCloseTo(CY, 1)
+    expect(p[0][0]).toBeCloseTo(CX, 2)
+    expect(p[0][1]).toBeLessThan(CY)
   })
 
   test('the six-ring points at the corners, and the pair is its left and right points', () => {

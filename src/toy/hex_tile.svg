@@ -38,9 +38,9 @@
         <circle id="l2_pos1" cx="78.03" cy="43.3" r="9" />
       </g>
       <g class="layout layout_3" display="none">
-        <circle id="l3_pos0" cx="50" cy="24.55" r="9" />
-        <circle id="l3_pos1" cx="28.35" cy="62.05" r="9" />
-        <circle id="l3_pos2" cx="71.65" cy="62.05" r="9" />
+        <circle id="l3_pos0" cx="50" cy="24.16" r="9" />
+        <circle id="l3_pos1" cx="33.42" cy="52.87" r="9" />
+        <circle id="l3_pos2" cx="66.58" cy="52.87" r="9" />
       </g>
       <g class="layout layout_4" display="none">
         <circle id="l4_pos0" cx="25" cy="21.65" r="9" />
