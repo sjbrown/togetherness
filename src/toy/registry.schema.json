@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Togetherness toy registry",
+  "description": "Toy types a table can place. See src/toy/TOYS.md and src/toy_registry.js.",
+  "type": "object",
+  "required": ["types"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "types": {
+      "description": "Toy types by type name, in palette order.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["label", "file"],
+      "properties": {
+        "label":   { "description": "Display label in the palette.", "type": "string", "minLength": 1 },
+        "file":    { "description": "The toy's SVG, relative to the registry file.", "type": "string", "minLength": 1 },
+        "tool":    { "description": "Tool id, if it differs from the type name.", "type": "string", "minLength": 1 },
+        "palette": { "description": "false: toys create this type, people don't place it.", "const": false },
+        "params":  { "$ref": "#/$defs/params" }
+      },
+      "additionalProperties": false
+    },
+    "params": {
+      "description": "The tool's options, as a JSON Schema object. Each property is one option, in order.",
+      "type": "object",
+      "required": ["type", "properties"],
+      "properties": {
+        "type":       { "const": "object" },
+        "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/param" } }
+      },
+      "additionalProperties": false
+    },
+    "param": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type":       { "enum": ["string", "boolean", "integer", "number"] },
+        "format":     { "enum": ["color", "color-alpha"] },
+        "title":      { "type": "string" },
+        "default":    true,
+        "minimum":    { "type": "number" },
+        "maximum":    { "type": "number" },
+        "multipleOf": { "type": "number", "exclusiveMinimum": 0 },
+        "readOnly":   { "type": "boolean" },
+        "x-show": {
+          "description": "Where the option appears. Without it, add and edit; [] hides it.",
+          "type": "array",
+          "items": { "enum": ["add", "edit", "addQuick"] },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if":   { "properties": { "type": { "const": "string" } } },
+          "then": { "properties": { "default": { "type": "string" } }, "not": { "anyOf": [{ "required": ["minimum"] }, { "required": ["maximum"] }, { "required": ["multipleOf"] }] } },
+          "else": { "not": { "anyOf": [{ "required": ["format"] }, { "required": ["readOnly"] }] } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "boolean" } } },
+          "then": { "properties": { "default": { "type": "boolean" } }, "not": { "anyOf": [{ "required": ["minimum"] }, { "required": ["maximum"] }, { "required": ["multipleOf"] }] } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "integer" } } },
+          "then": { "properties": { "default": { "type": "integer" }, "minimum": { "type": "integer" }, "maximum": { "type": "integer" }, "multipleOf": { "type": "integer" } } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "number" } } },
+          "then": { "properties": { "default": { "type": "number" } } }
+        }
+      ]
+    }
+  }
+}

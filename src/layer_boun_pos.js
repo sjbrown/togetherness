@@ -346,7 +346,8 @@ function buildGroup(bounPosType, { id, matches, x, y, w, h }) {
 //   iconUrl      — path to the tool icon SVG (fetched by ui.js iconFor())
 //   newId()      — returns { id, matches } for a fresh element
 //   genType      — 'square'|'hex'|null (null for boundaries)
-//   schema       — ttStateSchema shape: { label, values, types }
+//   schema       — ttStateSchema shape: { label, values, types }; types
+//                  entries are JSON Schema properties (see tools-schema.js)
 //   create(layerEl, params) — build the element and append it to the layer
 //                             (call inside a gesture)
 //
@@ -362,8 +363,8 @@ export const BOUN_POS_TYPES = {
       label:  'Boundary',
       values: { type: 'boundary', 'data-tt-matches': '' },
       types: {
-        type: { show: [] },
-        'data-tt-matches': { kind: 'string', label: 'Matches', show: ['add', 'edit'] },
+        type: { type: 'string', 'x-show': [] },
+        'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
       },
     },
     create(layerEl, params) {
@@ -383,12 +384,12 @@ export const BOUN_POS_TYPES = {
       label:  'Square Grid',
       values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, spacing: 80, xSpacing: 80, ySpacing: 80 },
       types: {
-        type:       { show: [] },
-        'data-tt-matches': { kind: 'string', label: 'Matches', show: ['add', 'edit'] },
-        snapRadius: { kind: 'number', min: 1, max: 4, step: 1, show: ['edit'] },
-        spacing:    { kind: 'number', min: 20, max: 200, step: 4, show: ['addQuick'] },
-        xSpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
-        ySpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
+        type:       { type: 'string', 'x-show': [] },
+        'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
+        snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
+        spacing:    { type: 'integer', minimum: 20, maximum: 200, multipleOf: 4, 'x-show': ['addQuick'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {
@@ -406,11 +407,11 @@ export const BOUN_POS_TYPES = {
       label:  'Point Top Hex Grid',
       values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 70, ySpacing: 60 },
       types: {
-        type:       { show: [] },
-        'data-tt-matches': { kind: 'string', label: 'Matches', show: ['add', 'edit'] },
-        snapRadius: { kind: 'number', min: 1, max: 4, step: 1, show: ['edit'] },
-        xSpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
-        ySpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
+        type:       { type: 'string', 'x-show': [] },
+        'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
+        snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {
@@ -428,11 +429,11 @@ export const BOUN_POS_TYPES = {
       label:  'Flat Top Hex Grid',
       values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 60, ySpacing: 70 },
       types: {
-        type:       { show: [] },
-        'data-tt-matches': { kind: 'string', label: 'Matches', show: ['add', 'edit'] },
-        snapRadius: { kind: 'number', min: 1, max: 4, step: 1, show: ['edit'] },
-        xSpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
-        ySpacing:   { kind: 'number', min: 30, max: 200, step: 1, show: ['edit'] },
+        type:       { type: 'string', 'x-show': [] },
+        'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
+        snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {

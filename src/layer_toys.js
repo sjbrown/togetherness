@@ -36,6 +36,7 @@ import * as OpLayer from './op_layer.js';
 import * as Geometry from './geometry.js';
 import { ROTATE_ATTR, CENTER_PIVOT, getRotation, rotationCenter } from './geometry.js';
 import { defaultParams } from './ui_radial.js';
+import { toyTypeDef, registeredToyTypes } from './toy_registry.js';
 
 // ── ID helpers ────────────────────────────────────────────────────────────────
 
@@ -338,7 +339,7 @@ export function extractScripts(root) {
  * inside the same transaction that places the toy.
  *
  * Records data-toy-type alongside data-namespace, so a foreign toyType —
- * one with no local TOY_TYPES entry, and therefore no file to fetch —
+ * one with no entry in the table's toy registry, and therefore no file to fetch —
  * can still recover its own scripts later (see scriptsForType) by
  * filtering this fragment on toyType instead of activating by namespace
  * directly. Assumes inline namespace ↔ toyType is 1:1, true of every real
@@ -444,12 +445,12 @@ export function buildToyEl(attrs, svgText) {
 
 /**
  * The options a tool's toy is initialized with: its colour plus every
- * declared tool option's current value.
+ * declared param's current value.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
     color: params.fill ?? fallbackColor,
-    ...Object.fromEntries((def.options ?? []).map(o => [o.key, params[o.key]])),
+    ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
   }
 }
 
@@ -483,14 +484,14 @@ export function addToyEl(ydoc, layerEl, attrs, svgText) {
 
 /**
  * Fetch a toyType's SVG template text, using/warming _svgTextCache.
- * Throws if toyType isn't registered in TOY_TYPES or the fetch fails.
+ * Throws if toyType isn't in the table's toy registry or the fetch fails.
  */
 export async function fetchToySvgText(toyType) {
   let svgText = _svgTextCache.get(toyType)
   if (svgText) return svgText
-  const def = TOY_TYPES[toyType]
+  const def = toyTypeDef(toyType)
   if (!def) throw new Error(`unknown toy type: ${toyType}`)
-  const res = await fetch(`toy/${def.file}`)
+  const res = await fetch(def.url)
   if (!res.ok) throw new Error(`failed to load ${def.file}: ${res.status}`)
   svgText = await res.text()
   _svgTextCache.set(toyType, svgText)
@@ -1412,242 +1413,12 @@ export function getTtState(toyEl) {
   return { id, toyType, color, cx: x + width / 2, cy: y + height / 2 }
 }
 
-export const TOOLS = [
-  {
-    name:    'd6',
-    toyType: 'dice_d6',
-    file: 'dice_d6.svg',
-    label: 'D6',
-    iconUrl: 'toy/dice_d6.svg',
-    layer:   'toys',
-    defaults: { fill: '#f8f8e5' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Die color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'polyhedron',
-    toyType: 'polyhedron',
-    file: 'polyhedron.svg',
-    label: 'Polyhedron',
-    iconUrl: 'toy/polyhedron.svg',
-    layer:   'toys',
-    defaults: { fill: '#f8f8e5', numFaces: 20, showNumFaces: true },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Die color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'numFaces', label: 'Faces', min: 2, max: 100, step: 1, show: ['add'] },
-      { kind: 'bool', key: 'showNumFaces', label: 'Show face count', show: ['add'] },
-    ],
-  },
-  {
-    name:    'meeple',
-    toyType: 'meeple',
-    file: 'meeple.svg',
-    label: 'Meeple',
-    iconUrl: 'toy/meeple.svg',
-    layer:   'toys',
-    defaults: { fill: '#e8d800', size: 1, orientation: 1 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Meeple color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'size', label: 'Size', min: 1, max: 2, step: 1, show: ['add'] },
-      { kind: 'number', key: 'orientation', label: 'Orientation', min: 1, max: 2, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'chip',
-    toyType: 'chip',
-    file: 'chip.svg',
-    label: 'Chip',
-    iconUrl: 'toy/chip.svg',
-    layer:   'toys',
-    defaults: { fill: '#0808e5', value: 5 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Chip color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'value', label: 'Chip value', min: 1, max: 25, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'bag',
-    toyType: 'bag',
-    file: 'bag.svg',
-    label: 'Bag',
-    iconUrl: 'toy/bag.svg',
-    layer:   'toys',
-    defaults: { fill: '#311' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Bag color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'supply',
-    toyType: 'supply',
-    file: 'supply.svg',
-    label: 'Supply',
-    iconUrl: 'toy/supply.svg',
-    layer:   'toys',
-    defaults: { fill: '#fafafa' },
-    options: [],
-  },
-  {
-    name:    'tray_sum',
-    toyType: 'tray_sum',
-    file: 'tray_sum.svg',
-    label: 'Sum Tray',
-    iconUrl: 'toy/tray_sum.svg',
-    layer:   'toys',
-    defaults: { fill: '#fefed8' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Tray color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'token_glass',
-    toyType: 'token_glass',
-    file: 'token_glass.svg',
-    label: 'Token',
-    iconUrl: 'toy/token_glass.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', value: 0 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Token color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'value', label: 'Token style', min: 0, max: 30, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'single_poker_card',
-    toyType: 'single_poker_card',
-    file: 'single_poker_card.svg',
-    label: 'Poker Card',
-    iconUrl: 'toy/single_poker_card.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', suit: 1, rank: 1 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Back color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'suit', label: 'Suit', min: 1, max: 4, step: 1, show: ['add'] },
-      { kind: 'number', key: 'rank', label: 'Rank', min: 1, max: 13, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'poker_deck',
-    toyType: 'poker_deck',
-    file: 'poker_deck.svg',
-    label: 'Poker Deck',
-    iconUrl: 'toy/poker_deck.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', deck_name: '', show_count: true, show_deck_name: true, start_shuffled: true },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Back color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'string', key: 'deck_name', label: 'Deck name', show: ['add'] },
-      { kind: 'bool', key: 'show_count', label: 'Show card count', show: ['add'] },
-      { kind: 'bool', key: 'show_deck_name', label: 'Show deck name', show: ['add'] },
-      { kind: 'bool', key: 'start_shuffled', label: 'Start shuffled', show: ['add'] },
-    ],
-  },
-  {
-    name:    'note_card',
-    toyType: 'note_card',
-    file: 'note_card.svg',
-    label: 'Note Card',
-    iconUrl: 'toy/note_card.svg',
-    layer:   'toys',
-    defaults: { fill: '#f4ffb3', front_text: '', back_text: '' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Card color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'string', key: 'front_text', label: 'Front text', show: ['add'] },
-      { kind: 'string', key: 'back_text', label: 'Back text', show: ['add'] },
-    ],
-  },
-  {
-    name:    'progress_bar',
-    toyType: 'progress_bar',
-    file: 'progress_bar.svg',
-    label: 'Progress Bar',
-    iconUrl: 'toy/progress_bar.svg',
-    layer:   'toys',
-    defaults: {
-      fill: '#3b7dd8', empty_color: '#d9dee7', bg_color: '#f5f6f8', max: 10,
-      style: 0, corners: 0, name: '', show_name: true, show_value: true,
-    },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Full color', show: ['add', 'addQuick'] },
-      { kind: 'color-hsl', key: 'empty_color', label: 'Empty color', show: ['add'] },
-      { kind: 'color-hsl', key: 'bg_color', label: 'Background color', show: ['add'] },
-      { kind: 'number', key: 'max', label: 'Max value', min: 1, max: 100, step: 1, show: ['add'] },
-      // Indices: blocks, chips, beads, dot rail, notched, rail, channel, capsule.
-      { kind: 'number', key: 'style', label: 'Style', min: 0, max: 7, step: 1, show: ['add'] },
-      // Indices: rounded, sharp.
-      { kind: 'number', key: 'corners', label: 'Corners', min: 0, max: 1, step: 1, show: ['add'] },
-      { kind: 'string', key: 'name', label: 'Name', show: ['add'] },
-      { kind: 'bool', key: 'show_name', label: 'Show name', show: ['add'] },
-      { kind: 'bool', key: 'show_value', label: 'Show value', show: ['add'] },
-    ],
-  },
-  {
-    name:    'square_tile',
-    toyType: 'square_tile',
-    file: 'square_tile.svg',
-    label: 'Square Tile',
-    iconUrl: 'toy/square_tile.svg',
-    layer:   'toys',
-    defaults: { fill: '#e8d9b5', back_fill: '#8a7445', positions: 1 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Front color', show: ['add', 'addQuick'] },
-      { kind: 'color-hsl', key: 'back_fill', label: 'Back color', show: ['add'] },
-      { kind: 'number', key: 'positions', label: 'Positions', min: 0, max: 9, step: 1, show: ['add'] },
-    ],
-  },
-];
-export const TOY_TYPES = {
-  dice_d6: TOOLS[0],
-  polyhedron: TOOLS[1],
-  meeple: TOOLS[2],
-  chip: TOOLS[3],
-  bag: TOOLS[4],
-  supply: TOOLS[5],
-  tray_sum: TOOLS[6],
-  token_glass: TOOLS[7],
-  single_poker_card: TOOLS[8],
-  poker_deck: TOOLS[9],
-  note_card: TOOLS[10],
-  progress_bar: TOOLS[11],
-  square_tile: TOOLS[12],
-  poker_card_pile: {
-    name:    'poker_card_pile',
-    toyType: 'poker_card_pile',
-    file: 'poker_card_pile.svg',
-    label: 'Card Pile',
-    iconUrl: 'toy/poker_card_pile.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-  created_deck: {
-    name:    'created_deck',
-    toyType: 'created_deck',
-    file: 'created_deck.svg',
-    label: 'Deck',
-    iconUrl: 'toy/created_deck.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-  stack: {
-    name:    'stack',
-    toyType: 'stack',
-    file: 'stack.svg',
-    label: 'Stack',
-    iconUrl: 'toy/stack.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-}
-
 // ── ttState / ttStateSchema ───────────────────────────────────────────────────
 
 /**
  * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below — see
+ * extra { values, types } beyond the generic color/name fields below, each
+ * type a JSON Schema property (see tools-schema.js) — see
  * note_card's text fields. First namespace that defines it
  * wins; { values: {}, types: {} } if none do.
  */
@@ -1679,8 +1450,8 @@ export function getTtStateSchema(svgEl) {
     ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
     ...extraValues,
     types: {
-      ...(isColorable(svgEl) ? { color: 'color-hsl' } : {}),   // hsl only — toy opacity is not user-editable
-      ...(nameEl ? { name: { kind: 'string', show: ['edit'] } } : {}),
+      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color' } } : {}),   // no alpha — toy opacity is not user-editable
+      ...(nameEl ? { name: { type: 'string', 'x-show': ['edit'] } } : {}),
       ...extraTypes,
     },
   };
@@ -1846,7 +1617,7 @@ async function activateScript({ namespace, src, code }, toyType) {
 /**
  * The scripts a toyType needs to activate, as plain data: { namespace,
  * src, code }[]. Prefers the current template on disk — a
- * TOY_TYPES-registered toyType re-fetches (or reads from _svgTextCache,
+ * registered toyType re-fetches (or reads from _svgTextCache,
  * warmed once per session) and re-parses it fresh every session, which is
  * also exactly what gives an inline script its freshness: there's no
  * separate "check for updates" step, re-parsing the current file every
@@ -1856,7 +1627,7 @@ async function activateScript({ namespace, src, code }, toyType) {
  * deployment's custom toy, or one since removed/renamed here).
  */
 async function scriptsForType(ydoc, toyType) {
-  if (TOY_TYPES[toyType]) {
+  if (toyTypeDef(toyType)) {
     const svgText = await fetchToySvgText(toyType)
     const root = new DOMParser().parseFromString(svgText, 'image/svg+xml').documentElement
     return extractScripts(root)
@@ -1871,7 +1642,7 @@ async function scriptsForType(ydoc, toyType) {
 }
 
 export function init(ydoc) {
-  for (const toyType of Object.keys(TOY_TYPES)) {
+  for (const toyType of registeredToyTypes()) {
     activateToyScripts(ydoc, toyType).catch(err => {
       console.error(`[toys] warm activation failed for toy type "${toyType}"`, err)
     })

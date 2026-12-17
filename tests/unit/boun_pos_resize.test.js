@@ -19,6 +19,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { pathToRect, translationOf } from '../../src/layer_boun_pos.js'
 import { _clearSvgTextCache } from '../../src/layer_toys.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 // Generic stand-in content for App.boot()'s toy-svg warm-cache fetch —
 // none of these tests place a toy, so only its shape (a valid toy svg)
@@ -98,11 +99,12 @@ async function bootApp() {
 
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   return { App, ydoc, svgEl }

@@ -111,9 +111,9 @@
 <script type="module">
 import { initIcons, icon } from '/icons.js';
 import * as UI from '/ui.js';
-import { SELECT_TOOL } from '/tools-schema.js';
+import { SELECT_TOOL, paramDefaults } from '/tools-schema.js';
 import { SHAPE_TYPES } from '/layer_drawing.js';
-import { TOOLS as APP_TOY_TOOLS } from '/layer_toys.js';
+import { loadToyRegistry } from '/toy_registry.js';
 import { entityGradient } from '/entity_gradient.js';
 import { upsertUserGradient } from '/user.js';
 
@@ -183,12 +183,12 @@ const rooted = (url) => url && `/${url}`;
 const SHAPE_TOOLS  = Object.entries(SHAPE_TYPES).map(([name, def]) => ({
   name, label: def.schema.label, layer: 'drawing', iconUrl: rooted(def.iconUrl),
 }));
-const TOY_TOOLS    = APP_TOY_TOOLS.map(t => ({ ...t, iconUrl: rooted(t.iconUrl) }));
+const TOY_TOOLS    = (await loadToyRegistry(['/toy/registry.json'])).palette;
 const drawingTools = [SELECT_TOOL, ...SHAPE_TOOLS];
 const toysTools    = [SELECT_TOOL, ...TOY_TOOLS];
 const toolById = Object.fromEntries([SELECT_TOOL, ...SHAPE_TOOLS, ...TOY_TOOLS].map(t => [t.name, t]));
 const toolParams = Object.fromEntries(
-  [SELECT_TOOL, ...SHAPE_TOOLS, ...TOY_TOOLS].map(t => [t.name, { ...(t.defaults ?? {}) }])
+  [SELECT_TOOL, ...SHAPE_TOOLS, ...TOY_TOOLS].map(t => [t.name, paramDefaults(t.params)])
 );
 
 window.App = {
@@ -200,9 +200,7 @@ window.App = {
     if (SHAPE_TYPES[n]) return SHAPE_TYPES[n].schema;
     const def = toolById[n];
     if (!def) return { types: {}, values: {} };
-    const types  = Object.fromEntries((def.options ?? []).map(f => [f.key, f]));
-    const values = def.defaults ?? toolParams[n] ?? {};
-    return { label: def.label, types, values };
+    return { label: def.label, types: def.params?.properties ?? {}, values: paramDefaults(def.params) };
   },
   getToolParams: (n) => toolParams[n] ?? {},
   setToolParam: (n,k,v) => { (toolParams[n] ??= {})[k] = v; },

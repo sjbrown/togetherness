@@ -6,11 +6,13 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, TOOLS, toolInitArgs,
+  TOYS_LAYER, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
+import { paramDefaults } from '../../src/tools-schema.js'
 
 const SVG_NS  = 'http://www.w3.org/2000/svg'
 const TABLE   = 'test-table'
@@ -131,8 +133,8 @@ const giveBack = (t, card) =>
 
 describe('registration', () => {
   test('the deck is a palette tool and the pile a placeable toy type', () => {
-    expect(TOY_TYPES.poker_deck.file).toBe('poker_deck.svg')
-    expect(TOY_TYPES.poker_card_pile.file).toBe('poker_card_pile.svg')
+    expect(toyTypeDef('poker_deck').file).toBe('poker_deck.svg')
+    expect(toyTypeDef('poker_card_pile').file).toBe('poker_card_pile.svg')
   })
 })
 
@@ -232,9 +234,9 @@ describe('poker_deck: start_shuffled', () => {
   }
 
   test('the Tools panel offers it, on by default, and passes it through as an init arg', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
-    expect(def.defaults.start_shuffled).toBe(true)
-    expect(def.options.find(o => o.key === 'start_shuffled')).toMatchObject({ kind: 'bool', show: ['add'] })
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
+    expect(paramDefaults(def.params).start_shuffled).toBe(true)
+    expect(def.params.properties.start_shuffled).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
     expect(toolInitArgs(def, { fill: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
   })
@@ -403,9 +405,9 @@ describe('poker_deck: deck_summary count', () => {
   })
 
   test('the Tools panel offers show_count (default on) and passes it through as an init arg', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
-    expect(def.defaults.show_count).toBe(true)
-    expect(def.options.find(o => o.key === 'show_count')).toMatchObject({ kind: 'bool', show: ['add'] })
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
+    expect(paramDefaults(def.params).show_count).toBe(true)
+    expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', show_count: false }, '#000').show_count).toBe(false)
   })
 
@@ -414,7 +416,7 @@ describe('poker_deck: deck_summary count', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.show_count).toBe(true)
-    expect(schema.types.show_count).toMatchObject({ kind: 'bool', show: ['edit'] })
+    expect(schema.types.show_count).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
 
     editEl(deck, { show_count: false })
     expect(getTtStateSchema(deck).show_count).toBe(false)
@@ -531,7 +533,7 @@ describe('poker_deck: deck name', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.name).toBe('deck1')
-    expect(schema.types.name).toMatchObject({ kind: 'string', show: ['edit'] })
+    expect(schema.types.name).toMatchObject({ type: 'string', 'x-show': ['edit'] })
     expect(schema.types.name.readonly).toBeFalsy()
     expect(schema.types.deck_name).toBeUndefined()
 
@@ -577,10 +579,10 @@ describe('poker_deck: deck name', () => {
   })
 
   test('the Tools panel offers deck_name (blank) and show_deck_name (on), and passes them through', () => {
-    const def = TOOLS.find(t => t.toyType === 'poker_deck')
-    expect(def.defaults).toMatchObject({ deck_name: '', show_deck_name: true })
-    expect(def.options.find(o => o.key === 'deck_name')).toMatchObject({ kind: 'string', show: ['add'] })
-    expect(def.options.find(o => o.key === 'show_deck_name')).toMatchObject({ kind: 'bool', show: ['add'] })
+    const def = paletteTools().find(t => t.toyType === 'poker_deck')
+    expect(paramDefaults(def.params)).toMatchObject({ deck_name: '', show_deck_name: true })
+    expect(def.params.properties.deck_name).toMatchObject({ type: 'string', 'x-show': ['add'] })
+    expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
     const args = toolInitArgs(def, { fill: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
     expect(args).toMatchObject({ deck_name: 'mine', show_deck_name: false })
   })
@@ -588,7 +590,7 @@ describe('poker_deck: deck name', () => {
   test('the Edit panel toggles the label independently of the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ kind: 'bool', show: ['edit'] })
+    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
     editEl(deck, { show_deck_name: false })
     expect(getTtStateSchema(deck)).toMatchObject({ show_deck_name: false, show_count: true })
     editEl(deck, { show_deck_name: true })
@@ -602,7 +604,7 @@ describe('single_poker_card: deck name in the Edit panel', () => {
     draw(t, 'deck1')
     const schema = getTtStateSchema(onTable(t.layerEl)[0])
     expect(schema.deck).toBe('deck1')
-    expect(schema.types.deck).toMatchObject({ kind: 'string', readonly: true, show: ['edit'] })
+    expect(schema.types.deck).toMatchObject({ type: 'string', readOnly: true, 'x-show': ['edit'] })
   })
 
   test('a card from no deck has no deck field', async () => {
@@ -820,7 +822,7 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     const pile = fillPile(t)
     const schema = getTtStateSchema(pile)
     expect(schema.types.color).toBeUndefined()
-    expect(schema.types.name.kind).toBe('string')
+    expect(schema.types.name.type).toBe('string')
     expect(schema.show_pile_name).toBe(false)
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
   })
@@ -852,8 +854,8 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     const pile = findEl(t.layerEl, 'pile1')
     const { name, show_pile_name, types } = getTtStateSchema(pile)
     expect({ name, show_pile_name }).toEqual({ name: '', show_pile_name: false })
-    expect(types.name.kind).toBe('string')
-    expect(types.show_pile_name.kind).toBe('bool')
+    expect(types.name.type).toBe('string')
+    expect(types.show_pile_name.type).toBe('boolean')
     editEl(pile, { name: '  Draw ', show_pile_name: false })
     expect(getTtStateSchema(pile)).toMatchObject({ name: 'Draw', show_pile_name: false })
     expect(pile.hasAttribute('data-pile-name')).toBe(false)
@@ -1295,8 +1297,8 @@ describe('created_deck: a deck made from a pile', () => {
   const faceDown = (card) => !!card.querySelector('.card_front + .card_back')
 
   test('is a toy type with an empty deck, but not a palette tool', () => {
-    expect(TOY_TYPES.created_deck.file).toBe('created_deck.svg')
-    expect(TOOLS.map(t => t.toyType)).not.toContain('created_deck')
+    expect(toyTypeDef('created_deck').file).toBe('created_deck.svg')
+    expect(paletteTools().map(t => t.toyType)).not.toContain('created_deck')
     expect(CREATED_SVG).toContain('<g class="tt_contents" data-tt-matches=".card"></g>')
   })
 

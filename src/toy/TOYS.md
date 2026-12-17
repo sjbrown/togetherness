@@ -99,10 +99,44 @@ Expect these, and design for them:
 </svg>
 ```
 
-Drop this file in `src/toy/`, register it in `TOY_TYPES` (`layer_toys.js`) with a
-type name and a display label, and it's placeable from the palette. That's
-the whole mechanism — there's no separate registration file, no build
-step, no compile pass. The file *is* the toy.
+Drop this file in `src/toy/` and add an entry to `src/toy/registry.json`
+under its type name, and it will be placeable from the palette:
+
+```json
+"counter": {
+  "label": "Counter",
+  "file": "counter.svg",
+  "params": {
+    "type": "object",
+    "properties": {
+      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "edit", "addQuick"] }
+    }
+  }
+}
+```
+
+Entry order is palette order. The keys:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `label` | yes | Display label in the palette. |
+| `file` | yes | The toy's SVG, relative to the registry file. |
+| `tool` | no | Tool id, if it differs from the type name. |
+| `params` | no | The tool's options, as a JSON Schema object. Each property is one option, in order, and its value reaches `initialize` below. |
+| `palette` | no | `false` registers a type that toys create but people don't place directly, like a card pile. |
+
+A property in `params` uses these JSON Schema keywords:
+
+| Keyword | Meaning |
+|---|---|
+| `type` | `"string"`, `"boolean"`, `"integer"` or `"number"`. |
+| `format` | On a string: `"color"` for a color picker; its value is `#rrggbb` (or `#rgb`, or `hsl(h, s%, l%)`). `"color-alpha"` for one that also offers opacity and "none"; its value may also be `#rrggbbaa`, `hsla(h, s%, l%, a)` or `"none"`. |
+| `title` | The option's label. Defaults to its key. |
+| `default` | The option's initial value. |
+| `minimum`, `maximum` | A number's range. |
+| `multipleOf` | A `"number"`'s step. |
+| `readOnly` | When true, the value is shown but not editable. |
+| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
 
 ## What the platform adds around your file
 
@@ -139,8 +173,8 @@ entire public contract. Recognized members:
 - **`on_resized(elem, { width, height })`** — called after a resize of
   this toy lands, with its new size. See "Resizing".
 - **`editableFields(elem)`** — extra Edit-panel fields beyond color/name,
-  as `{ values, types }` (see `tools-schema.js`'s OptionField kinds, and
-  `note_card.svg`'s text fields).
+  as `{ values, types }`. Each type is a JSON Schema property, written like
+  one in `params` above (see `note_card.svg`'s text fields).
 - **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
   on a preview copy of `elem` while a slider is dragged, so work from
   `elem` and `editData` alone.

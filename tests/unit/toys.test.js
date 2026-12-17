@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url'
 import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  svgTextToDom,  addToyEl, deleteEl, TOY_TYPES, TOOLS,
+  svgTextToDom,  addToyEl, deleteEl,
   getGeom, getTtStateSchema, editEl, previewEdit, reparentEl, findEl,
   hslToRgb, colorMatrixValues, selectModes, nextSelectMode,
   _clearSvgTextCache, _resetToyScriptState, activateLayerToyScripts,
@@ -729,7 +729,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     const trayEl = await addToy(ydoc, layerEl, { id: 'tray1', toyType: 'tray_sum', x: 0, y: 0, color: '#5e7ea8' })
 
     const traySchema = getTtStateSchema(trayEl)
-    expect(traySchema.types).toHaveProperty('color', 'color-hsl')
+    expect(traySchema.types.color).toEqual({ type: 'string', format: 'color' })
     expect(traySchema.color).toBe('#5e7ea8')
   })
 

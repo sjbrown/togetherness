@@ -66,8 +66,8 @@ var square_tile = {
     return {
       values: { front_color: front, back_color: back },
       types: {
-        front_color: { kind: 'color-hsl', label: 'Front color', show: ['edit'] },
-        back_color:  { kind: 'color-hsl', label: 'Back color', show: ['edit'] },
+        front_color: { type: 'string', format: 'color', title: 'Front color', 'x-show': ['edit'] },
+        back_color:  { type: 'string', format: 'color', title: 'Back color', 'x-show': ['edit'] },
       },
     }
   },

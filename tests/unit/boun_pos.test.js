@@ -882,13 +882,13 @@ describe('layerData / getTtState', () => {
 // ── Edit schema ───────────────────────────────────────────────────────────────
 
 describe('getTtStateSchema via rendered DOM', () => {
-  test('boundary schema has a data-tt-matches field with string kind', () => {
+  test('boundary schema has a data-tt-matches field of type string', () => {
     const div = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     div.setAttribute('data-bounpos-type', 'boundary');
     div.setAttribute('data-tt-matches', '.dungeon');
     const schema = getTtStateSchema(div);
     expect(schema['data-tt-matches']).toBe('.dungeon');
-    expect(schema.types['data-tt-matches'].kind).toBe('string');
+    expect(schema.types['data-tt-matches'].type).toBe('string');
     expect(schema.types['snap-radius']).toBeUndefined();
   });
 });

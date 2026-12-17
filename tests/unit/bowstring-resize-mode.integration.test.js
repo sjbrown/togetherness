@@ -27,6 +27,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { _clearSvgTextCache } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init:               vi.fn(),
@@ -52,7 +53,7 @@ vi.mock('../../src/canvas.js', () => ({
   syncBackgroundTransform: vi.fn(),
 }))
 
-// A stand-in for tray_sum.svg — real toyType (so TOY_TYPES[toyType] exists
+// A stand-in for tray_sum.svg — real toyType (so the registry has toyType
 // and addToy's fetch resolves), but pared down to the one thing this test
 // cares about: the tt-mode-resize class that makes layer_toys.js's selectModes()
 // report 'sel-resize' alongside 'sel-action'. The fetch mock below serves
@@ -107,11 +108,12 @@ async function bootApp() {
 
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   // The fixture toy has no menu script, and the action square only shows

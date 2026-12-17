@@ -484,21 +484,22 @@ function gatherTtStateData() {
  *   toolName — (add/addQuick mode) tool name for App.setToolParam calls
  *   label    — (add/addQuick mode) human label for the field
  *
- * typeSpec is a types entry from a ttStateSchema:
- *   { kind, show, label?, min?, max?, step?, readonly? }
- *   readonly — (string, edit mode) shown but never committed
+ * typeSpec is a types entry from a ttStateSchema, a JSON Schema property:
+ *   { type, format?, title?, minimum?, maximum?, multipleOf?, readOnly?, x-show? }
+ *   type 'string' with format 'color' | 'color-alpha' → color picker
+ *   readOnly — (string, edit mode) shown but never committed
  *
- * show filtering:
- *   'addQuick' surface — only rendered if show explicitly includes 'addQuick'
- *   'edit'/'add'       — rendered if show is absent/undefined, OR includes the surface token
- *   show: []           — never rendered anywhere (geometry, internal ids)
+ * x-show filtering:
+ *   'addQuick' surface — only rendered if x-show explicitly includes 'addQuick'
+ *   'edit'/'add'       — rendered if x-show is absent, OR includes the surface token
+ *   x-show: []         — never rendered anywhere (geometry, internal ids)
  */
 function renderSchemaField(key, value, typeSpec, ctx) {
   const { mode } = ctx;
-  const spec = typeof typeSpec === 'string' ? { kind: typeSpec } : (typeSpec ?? {});
-  const label = spec.label ?? key;
-  const show = spec.show;
-  const kind = spec.kind;
+  const spec = typeSpec ?? {};
+  const label = spec.title ?? key;
+  const show = spec['x-show'];
+  const { type, format } = spec;
 
   // ── show filtering ─────────────────────────────────────────────────────────
   if (mode === 'addQuick') {
@@ -509,8 +510,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── color picker ──────────────────────────────────────────────────────────
-  if (kind === 'color-hslo' || kind === 'color-hsl') {
-    const allowNone  = kind === 'color-hslo';
+  if (type === 'string' && (format === 'color' || format === 'color-alpha')) {
+    const allowNone  = format === 'color-alpha';
     const isNone     = value === 'none';
     const initial    = isNone ? '' : (value ?? '');
     const pickerId   = `cp-${Math.random().toString(36).slice(2, 9)}`;
@@ -535,10 +536,10 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── string → text input ───────────────────────────────────────────────────
-  if (kind === 'string') {
+  if (type === 'string') {
     const safe = String(value ?? '').replace(/"/g, '&quot;');
     if (mode === 'edit') {
-      const commit = spec.readonly ? 'readonly' : `onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})"`;
+      const commit = spec.readOnly ? 'readonly' : `onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})"`;
       return `<div class="field"><label>${label}</label><input type="text" value="${safe}"
         style="width:100%;font-size:13px;padding:5px 8px;background:var(--surface-2);border:none;color:var(--text);border-radius:4px;box-sizing:border-box;font-family:ui-monospace,monospace"
         ${commit}/></div>`;
@@ -549,8 +550,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
     }
   }
 
-  // ── bool → checkbox ───────────────────────────────────────────────────────
-  if (kind === 'bool') {
+  // ── boolean → checkbox ────────────────────────────────────────────────────
+  if (type === 'boolean') {
     const checked = !!value;
     if (mode === 'edit') {
       return `<div class="field"><label>${label}</label><input type="checkbox" ${checked ? 'checked' : ''}
@@ -564,8 +565,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── number (both min+max → range, otherwise → number input) ──────────────
-  if (kind === 'number') {
-    const { min, max, step = 1 } = spec;
+  if (type === 'integer' || type === 'number') {
+    const { minimum: min, maximum: max, multipleOf: step = 1 } = spec;
     const hasRange = min !== undefined && max !== undefined;
     if (mode === 'edit') {
       if (hasRange) {
@@ -592,7 +593,7 @@ function renderSchemaField(key, value, typeSpec, ctx) {
     }
   }
 
-  return ''; // unknown kind — omit field
+  return ''; // unknown type — omit field
 }
 
 // ── color-picker wiring (impure) ───────────────────────────────────────────
