@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- initialize() keeps the positions layout it's given and deletes the rest. -->
 <svg
    xmlns="http://www.w3.org/2000/svg"
    width="300"
@@ -84,7 +83,6 @@ var square_tile = {
       handler: function(evt) {
         card.flip_card(this)
       },
-      radial: true,
     },
   },
 }
@@ -99,7 +97,7 @@ var square_tile = {
          fill="#e8d9b5" stroke="#000000" stroke-opacity="0.5" stroke-width="0.5" />
     </g>
     <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".toy"
-       fill="#ffffff" fill-opacity="0.2" stroke="#000000" stroke-opacity="0.25" stroke-width="0.5">
+       fill="#ffffff" fill-opacity="0.2" stroke="#000000">
       <g class="layout layout_0" display="none"></g>
       <g class="layout layout_1">
         <circle id="l1_pos0" cx="50" cy="50" r="9" />

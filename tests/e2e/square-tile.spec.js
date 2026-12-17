@@ -43,10 +43,12 @@ test('a tile shows its layout, flips on double-click, and snaps a meeple', async
   await expect(tile.locator(':scope > svg > .tt_rotor > .tt_positions > .layout')).toHaveCount(1);
   for (const c of await circles.all()) await expect(c).toBeVisible();
 
+  // The circle is 18 units on a 100-unit, 300 px tile. getBBox() leaves
+  // out the stroke, which boundingBox() would count.
+  const onScreen = (loc) => loc.evaluate(el => el.getBBox().width * el.getScreenCTM().a);
+  expect(await onScreen(tile.locator(':scope > svg .card_front rect'))).toBeCloseTo(300, 0);
+  expect(await onScreen(circles.nth(2))).toBeCloseTo(54, 0);
   const tileBox = await tile.boundingBox();
-  const circleBox = await circles.nth(2).boundingBox();
-  // The circle is 18 units on a 100-unit, 300 px tile.
-  expect(circleBox.width / tileBox.width).toBeCloseTo(0.18, 2);
 
   const faceUp = tile.locator(':scope > svg .card_back + .card_front');
   const faceDown = tile.locator(':scope > svg .card_front + .card_back');

@@ -254,7 +254,7 @@ describe('square_tile — positions on the table', () => {
 })
 
 describe('square_tile — flip', () => {
-  test('Flip is its only action, runs on double-click, and makes a valid radial menu', async () => {
+  test('Flip is its only action, runs on double-click, and has no radial spoke', async () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const el = await placeTile(ydoc, layerEl, 't1', { positions: 4 })
@@ -266,7 +266,7 @@ describe('square_tile — flip', () => {
     }))
     const { spokes, error } = buildSpokes(items)
     expect(error).toBeUndefined()
-    expect(spokes.map(s => s.key)).toEqual(['Flip'])
+    expect(spokes).toEqual([])
   })
 
   test('starts face up, and Flip turns it over and back', async () => {
