@@ -550,6 +550,10 @@ describe('updateRotateGhost', () => {
     rotor.setAttribute('class', 'tt_rotor')
     rotor.setAttribute('transform', 'rotate(90 100 50)')
     svg.appendChild(rotor)
+    // A tt_wh_follow_resize part makes the toy reflow, so its viewBox tracks the new size.
+    const bg = document.createElementNS(SVGNS, 'rect')
+    bg.setAttribute('class', 'toy1__tt_wh_follow_resize')
+    svg.appendChild(bg)
     g.appendChild(svg)
     bootWithLiveEl(g)
 

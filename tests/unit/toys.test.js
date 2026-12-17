@@ -596,6 +596,10 @@ describe('rotation (toys)', () => {
 
   test('applyResize re-pivots a rotated toy on its new size', () => {
     const g = makeRotatableToyDom({ x: 0, y: 0, width: 100, height: 100, rotate: 45 })
+    // A tt_wh_follow_resize part makes the toy reflow, so its viewBox tracks the new size.
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    bg.setAttribute('class', 't1__tt_wh_follow_resize')
+    g.querySelector(':scope > svg').appendChild(bg)
     syncRotation(g)
     expect(rotorOf(g).getAttribute('transform')).toBe('rotate(45 50 50)')
 

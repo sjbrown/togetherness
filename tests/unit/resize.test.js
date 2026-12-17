@@ -26,6 +26,13 @@ const TRAY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 const LIMITED_SVG = TRAY_SVG
   .replace('id="tray_fixture"', 'id="tray_fixture" data-tt-resize-min="50 60" data-tt-resize-max="300 250"')
 
+// A toy that draws by scaling: no tt_wh_follow_resize parts, and a viewBox
+// smaller than its size (see src/toy/supply.svg).
+const SCALING_SVG = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="225" viewBox="0 0 100 150" id="scaling_fixture" class="scaling_fixture tt-mode-resize">
+  <circle cx="50" cy="75" r="40" />
+</svg>`
+
 const NON_TRAY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" id="board_fixture" class="board_fixture">
 </svg>`
@@ -100,6 +107,19 @@ describe('applyResize', () => {
     expect(svg.getAttribute('width')).toBe('300')
     expect(svg.getAttribute('height')).toBe('220')
     expect(svg.getAttribute('viewBox')).toBe('0 0 300 220')
+  })
+
+  test('keeps the viewBox of a toy with no tt_wh_follow_resize parts, so its artwork scales', () => {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    const toyEl = place(ydoc, layerEl, 'sup1', 'scaling_fixture', SCALING_SVG, 100, 100)
+
+    applyResize(toyEl, 0, 0, 300, 450)
+
+    const svg = toyEl.querySelector('svg')
+    expect(svg.getAttribute('width')).toBe('300')
+    expect(svg.getAttribute('height')).toBe('450')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 100 150')
   })
 
   test('mirrors the new size onto all elements with tt_wh_follow_resize class', () => {

@@ -485,8 +485,10 @@ _event: function (evName, args) {
 ## Resizing: the `tt_wh_follow_resize` class
 
 Some toys support interactive resizing via corner-drag. When a toy is
-resized, the platform updates the toy's own root `<svg>` width/height/viewBox
-to match the new dimensions.
+resized, the platform updates the toy's own root `<svg>` width/height. If the
+toy has any `tt_wh_follow_resize` elements, its viewBox is rewritten to match
+the new dimensions too, and the toy reflows into the new space. Otherwise its
+viewBox stays put and its artwork scales with the toy (see `supply.svg`).
 
 If your toy has internal elements whose width/height should scale *directly*
 (via width/height attribute mutation) rather than via CSS transform, mark them

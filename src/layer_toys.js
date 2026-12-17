@@ -1323,6 +1323,15 @@ export function computeResize(mode, startRect, corner, px, py, domEl) {
 }
 
 /**
+ * Whether a resize rewrites the toy's viewBox to its new size. Only a toy
+ * with tt_wh_follow_resize parts reflows into the new space; any other
+ * keeps its viewBox, so its artwork scales with the toy (see supply.svg).
+ */
+export function resizeReflows(svgEl, toyId) {
+  return !!toyId && !!svgEl?.querySelector(`.${toyId}__tt_wh_follow_resize`)
+}
+
+/**
  * Apply a resize to a live DOM element. Call inside a gesture.
  * domEl is the rendered <g> wrapper.
  */
@@ -1339,7 +1348,7 @@ export function applyResize(domEl, x, y, width, height) {
   domSvg.setAttribute('y', String(Math.round(y)))
   domSvg.setAttribute('width',  String(w))
   domSvg.setAttribute('height', String(h))
-  domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  if (resizeReflows(domSvg, toyId)) domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
   // Keeps a resized toy's rotation pivot centred on its new size.
   syncRotation(domEl)
 

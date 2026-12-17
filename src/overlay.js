@@ -72,7 +72,7 @@
  */
 
 import * as SelectionShared from './selection_shared.js';
-import { colorMatrixValues, toolInitArgs, syncRotation as syncToyRotation } from './layer_toys.js';
+import { colorMatrixValues, toolInitArgs, syncRotation as syncToyRotation, resizeReflows } from './layer_toys.js';
 import { previewResize as previewBounPosResize } from './layer_boun_pos.js';
 import {
   previewResize     as previewDrawingResize,
@@ -508,7 +508,7 @@ export function updateResizeGhost(elId, x, y, width, height) {
     ghostSvg.setAttribute('y', y);
     ghostSvg.setAttribute('width', width);
     ghostSvg.setAttribute('height', height);
-    ghostSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    if (resizeReflows(ghostSvg, elId)) ghostSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     // Update all elements marked with tt_wh_follow_resize class
     for (const el of ghostSvg.querySelectorAll(`.${elId}__tt_wh_follow_resize`)) {
       el.setAttribute('width', width);
