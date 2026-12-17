@@ -156,6 +156,18 @@
         }
       }
     },
+    "hex_tile": {
+      "label": "Hex Tile",
+      "file": "hex_tile.svg",
+      "params": {
+        "type": "object",
+        "properties": {
+          "fill":      { "title": "Front color", "type": "string", "format": "color", "default": "#e8d9b5", "x-show": ["add", "addQuick"] },
+          "back_fill": { "title": "Back color", "type": "string", "format": "color", "default": "#8a7445", "x-show": ["add"] },
+          "positions": { "title": "Positions", "type": "integer", "minimum": 0, "maximum": 7, "default": 1, "x-show": ["add"] }
+        }
+      }
+    },
     "poker_card_pile": {
       "label": "Card Pile",
       "file": "poker_card_pile.svg",

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="300"
+   height="259.81"
+   viewBox="0 0 100 86.6"
+   version="1.1"
+   id="hex_tile"
+   class="hex_tile tt_able_rotate"
+   overflow="visible">
+  <script
+     type="text/javascript"
+     src="js/card.js"
+     data-namespace="card"
+     id="script_card" />
+  <script
+     type="text/javascript"
+     src="js/tile.js"
+     data-namespace="tile"
+     id="script_tile" />
+  <g class="tt_rotor">
+    <g class="card_back">
+      <polygon class="face" id="tile_back" points="100,43.3 75,86.6 25,86.6 0,43.3 25,0 75,0"
+         fill="#8a7445" stroke="#000000" stroke-opacity="0.5" stroke-width="0.5" />
+    </g>
+    <g class="card_front">
+      <polygon class="face" id="tile_front" points="100,43.3 75,86.6 25,86.6 0,43.3 25,0 75,0"
+         fill="#e8d9b5" stroke="#000000" stroke-opacity="0.5" stroke-width="0.5" />
+    </g>
+    <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".toy"
+       fill="#ffffff" fill-opacity="0.2" >
+      <g class="layout layout_0" display="none"></g>
+      <g class="layout layout_1">
+        <circle id="l1_pos0" cx="50" cy="43.3" r="9" />
+      </g>
+      <g class="layout layout_2" display="none">
+        <circle id="l2_pos0" cx="21.97" cy="43.3" r="9" />
+        <circle id="l2_pos1" cx="78.03" cy="43.3" r="9" />
+      </g>
+      <g class="layout layout_3" display="none">
+        <circle id="l3_pos0" cx="50" cy="24.55" r="9" />
+        <circle id="l3_pos1" cx="28.35" cy="62.05" r="9" />
+        <circle id="l3_pos2" cx="71.65" cy="62.05" r="9" />
+      </g>
+      <g class="layout layout_4" display="none">
+        <circle id="l4_pos0" cx="25" cy="21.65" r="9" />
+        <circle id="l4_pos1" cx="75" cy="21.65" r="9" />
+        <circle id="l4_pos2" cx="25" cy="64.95" r="9" />
+        <circle id="l4_pos3" cx="75" cy="64.95" r="9" />
+      </g>
+      <g class="layout layout_5" display="none">
+        <circle id="l5_pos0" cx="30.05" cy="26.03" r="9" />
+        <circle id="l5_pos1" cx="69.95" cy="26.03" r="9" />
+        <circle id="l5_pos2" cx="50" cy="43.3" r="9" />
+        <circle id="l5_pos3" cx="30.05" cy="60.58" r="9" />
+        <circle id="l5_pos4" cx="69.95" cy="60.58" r="9" />
+      </g>
+      <g class="layout layout_6" display="none">
+        <circle id="l6_pos0" cx="35.99" cy="19.03" r="9" />
+        <circle id="l6_pos1" cx="64.01" cy="19.03" r="9" />
+        <circle id="l6_pos2" cx="21.97" cy="43.3" r="9" />
+        <circle id="l6_pos3" cx="78.03" cy="43.3" r="9" />
+        <circle id="l6_pos4" cx="35.99" cy="67.57" r="9" />
+        <circle id="l6_pos5" cx="64.01" cy="67.57" r="9" />
+      </g>
+      <g class="layout layout_7" display="none">
+        <circle id="l7_pos0" cx="35.99" cy="19.03" r="9" />
+        <circle id="l7_pos1" cx="64.01" cy="19.03" r="9" />
+        <circle id="l7_pos2" cx="21.97" cy="43.3" r="9" />
+        <circle id="l7_pos3" cx="50" cy="43.3" r="9" />
+        <circle id="l7_pos4" cx="78.03" cy="43.3" r="9" />
+        <circle id="l7_pos5" cx="35.99" cy="67.57" r="9" />
+        <circle id="l7_pos6" cx="64.01" cy="67.57" r="9" />
+      </g>
+    </g>
+  </g>
+</svg>
