@@ -37,8 +37,8 @@ describe('registry.schema.json', () => {
   })
 
   it('accepts every supported param', () => {
-    expect(isValid(withParam({ type: 'string', format: 'color-hsl', default: '#fff', 'x-show': ['add', 'addQuick'] }))).toBe(true)
-    expect(isValid(withParam({ type: 'string', format: 'color-hslo', default: 'none' }))).toBe(true)
+    expect(isValid(withParam({ type: 'string', format: 'color', default: '#fff', 'x-show': ['add', 'addQuick'] }))).toBe(true)
+    expect(isValid(withParam({ type: 'string', format: 'color-alpha', default: 'none' }))).toBe(true)
     expect(isValid(withParam({ type: 'string', readOnly: true, title: 'Name' }))).toBe(true)
     expect(isValid(withParam({ type: 'boolean', default: false }))).toBe(true)
     expect(isValid(withParam({ type: 'integer', minimum: 1, maximum: 6, default: 3 }))).toBe(true)
@@ -68,7 +68,7 @@ describe('registry.schema.json', () => {
   })
 
   it('rejects keywords that do not fit the type', () => {
-    expect(isValid(withParam({ type: 'integer', format: 'color-hsl' }))).toBe(false)
+    expect(isValid(withParam({ type: 'integer', format: 'color' }))).toBe(false)
     expect(isValid(withParam({ type: 'boolean', readOnly: true }))).toBe(false)
     expect(isValid(withParam({ type: 'string', minimum: 1 }))).toBe(false)
     expect(isValid(withParam({ type: 'boolean', maximum: 1 }))).toBe(false)
@@ -93,7 +93,7 @@ describe('a params schema', () => {
   it('rejects a default outside its range or format', () => {
     const validate = makeAjv().compile({ type: 'object', properties: {
       n: { type: 'integer', minimum: 1, maximum: 6 },
-      c: { type: 'string', format: 'color-hsl' },
+      c: { type: 'string', format: 'color' },
     } })
     expect(validate({ n: 7 })).toBe(false)
     expect(validate({ c: 'none' })).toBe(false)

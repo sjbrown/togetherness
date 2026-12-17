@@ -486,7 +486,7 @@ function gatherTtStateData() {
  *
  * typeSpec is a types entry from a ttStateSchema, a JSON Schema property:
  *   { type, format?, title?, minimum?, maximum?, multipleOf?, readOnly?, x-show? }
- *   type 'string' with format 'color-hsl' | 'color-hslo' → color picker
+ *   type 'string' with format 'color' | 'color-alpha' → color picker
  *   readOnly — (string, edit mode) shown but never committed
  *
  * x-show filtering:
@@ -510,8 +510,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── color picker ──────────────────────────────────────────────────────────
-  if (type === 'string' && (format === 'color-hsl' || format === 'color-hslo')) {
-    const allowNone  = format === 'color-hslo';
+  if (type === 'string' && (format === 'color' || format === 'color-alpha')) {
+    const allowNone  = format === 'color-alpha';
     const isNone     = value === 'none';
     const initial    = isNone ? '' : (value ?? '');
     const pickerId   = `cp-${Math.random().toString(36).slice(2, 9)}`;

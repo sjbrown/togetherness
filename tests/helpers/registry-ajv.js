@@ -11,8 +11,8 @@ const HSLA = /^hsla\(\s*[\d.]+[,\s]+[\d.]+%[,\s]+[\d.]+%[,\s/]+[\d.]+%?\s*\)$/
 
 export function makeAjv() {
   const ajv = new Ajv2020({ allErrors: true })
-  ajv.addFormat('color-hsl', (v) => HEX.test(v) || HSL.test(v))
-  ajv.addFormat('color-hslo', (v) => v === 'none' || HEX.test(v) || HSL.test(v) || HSLA.test(v))
+  ajv.addFormat('color', (v) => HEX.test(v) || HSL.test(v))
+  ajv.addFormat('color-alpha', (v) => v === 'none' || HEX.test(v) || HSL.test(v) || HSLA.test(v))
   ajv.addKeyword({ keyword: 'x-show' })
   return ajv
 }

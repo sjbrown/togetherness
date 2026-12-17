@@ -1450,7 +1450,7 @@ export function getTtStateSchema(svgEl) {
     ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
     ...extraValues,
     types: {
-      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color-hsl' } } : {}),   // hsl only — toy opacity is not user-editable
+      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color' } } : {}),   // no alpha — toy opacity is not user-editable
       ...(nameEl ? { name: { type: 'string', 'x-show': ['edit'] } } : {}),
       ...extraTypes,
     },

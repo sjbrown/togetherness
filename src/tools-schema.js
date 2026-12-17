@@ -20,7 +20,7 @@
  * ── params ───────────────────────────────────────────────────────────────────
  * Each property, in order, is one option, and is what ui.js's
  * renderSchemaField takes. Keywords read: type ("string", "boolean",
- * "integer", "number"), format ("color-hsl", "color-hslo"), title,
+ * "integer", "number"), format ("color", "color-alpha"), title,
  * default, minimum, maximum, multipleOf, readOnly, x-show.
  */
 

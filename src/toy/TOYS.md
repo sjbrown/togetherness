@@ -109,7 +109,7 @@ under its type name, and it will be placeable from the palette:
   "params": {
     "type": "object",
     "properties": {
-      "fill": { "title": "Color", "type": "string", "format": "color-hsl", "default": "#eee", "x-show": ["add", "edit", "addQuick"] }
+      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "edit", "addQuick"] }
     }
   }
 }
@@ -130,7 +130,7 @@ A property in `params` uses these JSON Schema keywords:
 | Keyword | Meaning |
 |---|---|
 | `type` | `"string"`, `"boolean"`, `"integer"` or `"number"`. |
-| `format` | On a string: `"color-hsl"` for a color picker, `"color-hslo"` for one that also offers opacity and "none". |
+| `format` | On a string: `"color"` for a color picker; its value is `#rrggbb` (or `#rgb`, or `hsl(h, s%, l%)`). `"color-alpha"` for one that also offers opacity and "none"; its value may also be `#rrggbbaa`, `hsla(h, s%, l%, a)` or `"none"`. |
 | `title` | The option's label. Defaults to its key. |
 | `default` | The option's initial value. |
 | `minimum`, `maximum` | A number's range. |

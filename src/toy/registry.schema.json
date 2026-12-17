@@ -41,7 +41,7 @@
       "required": ["type"],
       "properties": {
         "type":       { "enum": ["string", "boolean", "integer", "number"] },
-        "format":     { "enum": ["color-hsl", "color-hslo"] },
+        "format":     { "enum": ["color", "color-alpha"] },
         "title":      { "type": "string" },
         "default":    true,
         "minimum":    { "type": "number" },

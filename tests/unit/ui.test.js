@@ -180,13 +180,13 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
       return div
     }
 
-    test('color-hsl is a color picker without opacity or None; color-hslo has both', () => {
-      const hsl = render({ type: 'string', format: 'color-hsl' }, '#fff')
-      expect(hsl.querySelector('color-picker').getAttribute('allow-opacity')).toBe('false')
-      expect(hsl.querySelector('.cp-none')).toBeNull()
-      const hslo = render({ type: 'string', format: 'color-hslo' }, 'none')
-      expect(hslo.querySelector('color-picker').getAttribute('allow-opacity')).toBe('true')
-      expect(hslo.querySelector('.cp-none.active')).not.toBeNull()
+    test('color is a color picker without opacity or None; color-alpha has both', () => {
+      const opaque = render({ type: 'string', format: 'color' }, '#fff')
+      expect(opaque.querySelector('color-picker').getAttribute('allow-opacity')).toBe('false')
+      expect(opaque.querySelector('.cp-none')).toBeNull()
+      const alpha = render({ type: 'string', format: 'color-alpha' }, 'none')
+      expect(alpha.querySelector('color-picker').getAttribute('allow-opacity')).toBe('true')
+      expect(alpha.querySelector('.cp-none.active')).not.toBeNull()
     })
 
     test("a number's multipleOf is its slider step", () => {
@@ -619,7 +619,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       getActiveLayer:        () => 'toys',
       getTools:               () => [{ name: 'd6', label: 'D6' }],
       getTool:                () => ({ label: 'D6' }),
-      getToolSchema:          () => ({ types: { fill: { type: 'string', format: 'color-hsl', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
+      getToolSchema:          () => ({ types: { fill: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
       getToolParams:          () => ({}),
       getBackground:          () => ({}),
       getDefaultBackgrounds:  () => [],

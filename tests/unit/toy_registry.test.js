@@ -13,14 +13,14 @@ describe('buildToyRegistry', () => {
   it('turns an entry into a ToolDef', () => {
     const { types } = buildToyRegistry([{ url: 'toy/registry.json', json: json({
       chip: { label: 'Chip', file: 'chip.svg', params: { type: 'object', properties: {
-        fill: { title: 'Color', type: 'string', format: 'color-hsl', default: '#00f' },
+        fill: { title: 'Color', type: 'string', format: 'color', default: '#00f' },
       } } },
     }) }])
     expect(types.chip).toEqual({
       name: 'chip', toyType: 'chip', file: 'chip.svg', url: 'toy/chip.svg',
       label: 'Chip', iconUrl: 'toy/chip.svg', layer: 'toys',
       params: { type: 'object', properties: {
-        fill: { title: 'Color', type: 'string', format: 'color-hsl', default: '#00f' },
+        fill: { title: 'Color', type: 'string', format: 'color', default: '#00f' },
       } },
     })
   })
