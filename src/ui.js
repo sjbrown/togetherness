@@ -499,11 +499,7 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   const spec = typeSpec ?? {};
   const label = spec.title ?? key;
   const show = spec['x-show'];
-  const kind =
-    spec.format === 'color-hsl' || spec.format === 'color-hslo' ? spec.format :
-    spec.type === 'boolean' ? 'bool' :
-    spec.type === 'integer' ? 'number' :
-    spec.type;
+  const { type, format } = spec;
 
   // ── show filtering ─────────────────────────────────────────────────────────
   if (mode === 'addQuick') {
@@ -514,8 +510,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── color picker ──────────────────────────────────────────────────────────
-  if (kind === 'color-hslo' || kind === 'color-hsl') {
-    const allowNone  = kind === 'color-hslo';
+  if (type === 'string' && (format === 'color-hsl' || format === 'color-hslo')) {
+    const allowNone  = format === 'color-hslo';
     const isNone     = value === 'none';
     const initial    = isNone ? '' : (value ?? '');
     const pickerId   = `cp-${Math.random().toString(36).slice(2, 9)}`;
@@ -540,7 +536,7 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── string → text input ───────────────────────────────────────────────────
-  if (kind === 'string') {
+  if (type === 'string') {
     const safe = String(value ?? '').replace(/"/g, '&quot;');
     if (mode === 'edit') {
       const commit = spec.readOnly ? 'readonly' : `onchange="App.commitEdit('${ctx.id}',{'${key}':this.value})"`;
@@ -554,8 +550,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
     }
   }
 
-  // ── bool → checkbox ───────────────────────────────────────────────────────
-  if (kind === 'bool') {
+  // ── boolean → checkbox ────────────────────────────────────────────────────
+  if (type === 'boolean') {
     const checked = !!value;
     if (mode === 'edit') {
       return `<div class="field"><label>${label}</label><input type="checkbox" ${checked ? 'checked' : ''}
@@ -569,7 +565,7 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   }
 
   // ── number (both min+max → range, otherwise → number input) ──────────────
-  if (kind === 'number') {
+  if (type === 'integer' || type === 'number') {
     const { minimum: min, maximum: max, multipleOf: step = 1 } = spec;
     const hasRange = min !== undefined && max !== undefined;
     if (mode === 'edit') {
@@ -597,7 +593,7 @@ function renderSchemaField(key, value, typeSpec, ctx) {
     }
   }
 
-  return ''; // unknown kind — omit field
+  return ''; // unknown type — omit field
 }
 
 // ── color-picker wiring (impure) ───────────────────────────────────────────
