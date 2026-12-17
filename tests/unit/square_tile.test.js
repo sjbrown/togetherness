@@ -50,10 +50,13 @@ async function placeTile(ydoc, layerEl, id, initArgs, at = { x: 0, y: 0 }) {
 const count = (el, sel) => el.querySelectorAll(sel).length
 const circles = (el) => [...el.querySelectorAll(':scope > svg > .tt_rotor > .tt_positions circle')]
 const layoutsOf = (el) => [...el.querySelectorAll(':scope > svg > .tt_rotor > .tt_positions > .layout')]
+// initialize unwraps the kept layout, so it is read back from circle ids
+// (l<n>_pos<i>); no circles means layout 0.
 const layoutOf = (el) => {
-  const ls = layoutsOf(el)
-  expect(ls.length).toBe(1)
-  return [...ls[0].classList].find(c => /^layout_\d$/.test(c))
+  expect(layoutsOf(el)).toEqual([])
+  const ns = new Set(circles(el).map(c => c.id.match(/l(\d)_pos\d$/)[1]))
+  expect(ns.size).toBeLessThanOrEqual(1)
+  return 'layout_' + (ns.size ? [...ns][0] : 0)
 }
 const fills = (el) => ({
   front: el.querySelector(':scope > svg .card_front rect').getAttribute('fill'),
@@ -159,12 +162,13 @@ describe('square_tile — file layout', () => {
 })
 
 describe('square_tile — initialize', () => {
-  test.each([...Array(10).keys()])('positions: %i keeps that layout only, shown', async (n) => {
+  test.each([...Array(10).keys()])('positions: %i keeps that layout as bare circles, with no layout groups', async (n) => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const el = await placeTile(ydoc, layerEl, 't1', { positions: n })
     expect(layoutOf(el)).toBe(`layout_${n}`)
     expect(circles(el).length).toBe(n)
+    expect(el.querySelectorAll(':scope > svg > .tt_rotor > .tt_positions > circle').length).toBe(n)
     expect(count(el, '[display="none"]')).toBe(0)
   })
 

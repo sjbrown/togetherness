@@ -40,7 +40,8 @@ test('a tile shows its layout, flips on double-click, and snaps a meeple', async
 
   const circles = tile.locator(':scope > svg > .tt_rotor > .tt_positions circle');
   await expect(circles).toHaveCount(5);
-  await expect(tile.locator(':scope > svg > .tt_rotor > .tt_positions > .layout')).toHaveCount(1);
+  await expect(tile.locator(':scope > svg > .tt_rotor > .tt_positions > .layout')).toHaveCount(0);
+  await expect(tile.locator(':scope > svg > .tt_rotor > .tt_positions > circle')).toHaveCount(5);
   for (const c of await circles.all()) await expect(c).toBeVisible();
 
   // The circle is 18 units on a 100-unit, 300 px tile. getBBox() leaves

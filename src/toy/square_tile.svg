@@ -54,8 +54,10 @@ var square_tile = {
     if (layouts.length <= 1) return
     const keep = 'layout_' + st._count(options.positions)
     layouts.forEach((g) => {
-      if (g.classList.contains(keep)) g.removeAttribute('display')
-      else g.remove()
+      if (g.classList.contains(keep)) {
+        g.parentNode.append(...g.childNodes)
+      }
+      g.remove()
     })
     st.set_colors(elem, { front: options.fill ?? options.color, back: options.back_fill })
   },
