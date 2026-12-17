@@ -134,32 +134,24 @@ describe('readyMenuHTML — double-click opens Tools panel', () => {
 
 
 describe('SELECT_TOOL multi option — show surfaces', () => {
-  test('multi option has show containing "addQuick"', () => {
-    const multiOpt = SELECT_TOOL.options.find(o => o.key === 'multi')
-    expect(multiOpt).toBeDefined()
-    expect(multiOpt.show).toContain('addQuick')
-  })
-
   test('multi option has show containing "add"', () => {
-    const multiOpt = SELECT_TOOL.options.find(o => o.key === 'multi')
-    expect(multiOpt.show).toContain('add')
+    const multiOpt = SELECT_TOOL.params.properties.multi
+    expect(multiOpt['x-show']).toContain('add')
   })
 
   test('toolOptsHTML renders multi checkbox for select tool', () => {
-    const schema = {
-      types:  { multi: { kind: 'bool', show: ['add', 'addQuick'] } },
-      values: { multi: false },
-    }
+    const schema = { types: SELECT_TOOL.params.properties, values: {} }
     const html = toolOptsHTML({ label: 'Select', toolName: 'select', schema, values: { multi: false } })
     const div = document.createElement('div')
     div.innerHTML = html
     const checkbox = div.querySelector('input[type="checkbox"]')
     expect(checkbox).not.toBeNull()
+    expect(div.textContent).toContain('Multi-select')
   })
 
   test('toolOptsHTML renders a min+max range field as a wired <range-ticked>', () => {
     const schema = {
-      types:  { value: { kind: 'number', min: 1, max: 25, step: 1, show: ['add', 'addQuick'] } },
+      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'addQuick'] } },
       values: { value: 17 },
     }
     const html = toolOptsHTML({ label: 'Chip', toolName: 'chip', schema, values: { value: 17 } })
@@ -181,9 +173,48 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
     expect(rt.dataset.rtKey).toBe('value')
   })
 
+  describe('JSON Schema properties → widgets', () => {
+    const render = (prop, value) => {
+      const div = document.createElement('div')
+      div.innerHTML = toolOptsHTML({ label: 'T', toolName: 't', schema: { types: { k: { ...prop, 'x-show': ['addQuick'] } } }, values: { k: value } })
+      return div
+    }
+
+    test('color is a color picker without opacity or None; color-alpha has both', () => {
+      const opaque = render({ type: 'string', format: 'color' }, '#fff')
+      expect(opaque.querySelector('color-picker').getAttribute('allow-opacity')).toBe('false')
+      expect(opaque.querySelector('.cp-none')).toBeNull()
+      const alpha = render({ type: 'string', format: 'color-alpha' }, 'none')
+      expect(alpha.querySelector('color-picker').getAttribute('allow-opacity')).toBe('true')
+      expect(alpha.querySelector('.cp-none.active')).not.toBeNull()
+    })
+
+    test("a number's multipleOf is its slider step", () => {
+      const rt = render({ type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5 }, 2).querySelector('range-ticked')
+      expect(rt.getAttribute('step')).toBe('0.5')
+    })
+
+    test('an integer without a range is a number input stepping by 1', () => {
+      const input = render({ type: 'integer', minimum: 0 }, 3).querySelector('input[type="number"]')
+      expect(input.getAttribute('step')).toBe('1')
+      expect(input.getAttribute('min')).toBe('0')
+    })
+
+    test('labels an untitled field with its key', () => {
+      expect(render({ type: 'string' }, '').querySelector('.opt-label').textContent).toBe('k')
+    })
+
+    test('omits a field of an unsupported type, or with x-show: []', () => {
+      expect(render({ type: 'array' }, []).textContent).toContain('No quick options.')
+      const div = document.createElement('div')
+      div.innerHTML = toolOptsHTML({ label: 'T', toolName: 't', schema: { types: { k: { type: 'boolean', 'x-show': [] } } }, values: {} })
+      expect(div.querySelector('input')).toBeNull()
+    })
+  })
+
   test('a range-changed event on a wired <range-ticked> calls App.setToolParam with its value', () => {
     const schema = {
-      types:  { value: { kind: 'number', min: 1, max: 25, step: 1, show: ['add', 'addQuick'] } },
+      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'addQuick'] } },
       values: { value: 17 },
     }
     const html = toolOptsHTML({ label: 'Chip', toolName: 'chip', schema, values: { value: 17 } })
@@ -204,7 +235,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
   test('a readonly string field shows its value in the Edit panel and never commits', () => {
     const element = {
       ltype: 'toys', id: 'card1', label: 'Card', deck: 'tt-t-v1-abcde',
-      types: { deck: { kind: 'string', readonly: true, show: ['edit'] } },
+      types: { deck: { type: 'string', readOnly: true, 'x-show': ['edit'] } },
     }
     const div = document.createElement('div')
     div.innerHTML = editBody({ element })
@@ -317,7 +348,7 @@ describe('readyMenuHTML — multi-selection (N > 1)', () => {
     const element = {
       ltype: 'boun_pos', id: 'b1', label: 'Boundary', type: 'boundary',
       'data-tt-matches': '.card',
-      types: { type: { show: [] }, 'data-tt-matches': { kind: 'string', label: 'Matches', show: ['add', 'edit'] } },
+      types: { type: { type: 'string', 'x-show': [] }, 'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] } },
     }
     const html = editBody({ element })
     expect(html).toContain('<label>Matches</label>')
@@ -588,7 +619,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       getActiveLayer:        () => 'toys',
       getTools:               () => [{ name: 'd6', label: 'D6' }],
       getTool:                () => ({ label: 'D6' }),
-      getToolSchema:          () => ({ types: { fill: { kind: 'color-hsl', show: ['add', 'edit', 'addQuick'] } }, values: {} }),
+      getToolSchema:          () => ({ types: { fill: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
       getToolParams:          () => ({}),
       getBackground:          () => ({}),
       getDefaultBackgrounds:  () => [],

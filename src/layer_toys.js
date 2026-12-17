@@ -445,12 +445,12 @@ export function buildToyEl(attrs, svgText) {
 
 /**
  * The options a tool's toy is initialized with: its colour plus every
- * declared tool option's current value.
+ * declared param's current value.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
     color: params.fill ?? fallbackColor,
-    ...Object.fromEntries((def.options ?? []).map(o => [o.key, params[o.key]])),
+    ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
   }
 }
 
@@ -1417,7 +1417,8 @@ export function getTtState(toyEl) {
 
 /**
  * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below — see
+ * extra { values, types } beyond the generic color/name fields below, each
+ * type a JSON Schema property (see tools-schema.js) — see
  * note_card's text fields. First namespace that defines it
  * wins; { values: {}, types: {} } if none do.
  */
@@ -1449,8 +1450,8 @@ export function getTtStateSchema(svgEl) {
     ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
     ...extraValues,
     types: {
-      ...(isColorable(svgEl) ? { color: 'color-hsl' } : {}),   // hsl only — toy opacity is not user-editable
-      ...(nameEl ? { name: { kind: 'string', show: ['edit'] } } : {}),
+      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color' } } : {}),   // no alpha — toy opacity is not user-editable
+      ...(nameEl ? { name: { type: 'string', 'x-show': ['edit'] } } : {}),
       ...extraTypes,
     },
   };

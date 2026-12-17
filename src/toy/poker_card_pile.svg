@@ -93,7 +93,7 @@ var poker_card_pile = {
   editableFields: function(elem) {
     return {
       values: { show_pile_name: poker_card_pile.show_pile_name(elem) },
-      types: { show_pile_name: { kind: 'bool', show: ['edit'] } },
+      types: { show_pile_name: { type: 'boolean', 'x-show': ['edit'] } },
     }
   },
 

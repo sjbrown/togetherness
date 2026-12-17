@@ -14,6 +14,7 @@ import {
   getNamespacesForType, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
+import { paramDefaults } from '../../src/tools-schema.js'
 import * as Events from '../../src/events.js'
 import { getOps, getContent, heads } from '../../src/op_dag.js'
 import { projectFrom } from '../../src/op_checkpoint.js'
@@ -77,9 +78,9 @@ describe('polyhedron — tool entry', () => {
   test('is registered, and passes numFaces and showNumFaces through as init args', () => {
     const def = paletteTools().find(t => t.toyType === 'polyhedron')
     expect(toyTypeDef('polyhedron')).toBe(def)
-    expect(def.defaults).toMatchObject({ numFaces: 20, showNumFaces: true })
-    expect(def.options.find(o => o.key === 'numFaces')).toMatchObject({ kind: 'number', show: ['add'] })
-    expect(def.options.find(o => o.key === 'showNumFaces')).toMatchObject({ kind: 'bool', show: ['add'] })
+    expect(paramDefaults(def.params)).toMatchObject({ numFaces: 20, showNumFaces: true })
+    expect(def.params.properties.numFaces).toMatchObject({ type: 'integer', 'x-show': ['add'] })
+    expect(def.params.properties.showNumFaces).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
     expect(toolInitArgs(def, { fill: '#fff', numFaces: 7, showNumFaces: false }, '#000'))
       .toMatchObject({ numFaces: 7, showNumFaces: false })
   })

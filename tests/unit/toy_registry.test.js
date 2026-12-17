@@ -12,20 +12,28 @@ const json = (types) => ({ types })
 describe('buildToyRegistry', () => {
   it('turns an entry into a ToolDef', () => {
     const { types } = buildToyRegistry([{ url: 'toy/registry.json', json: json({
-      chip: { label: 'Chip', file: 'chip.svg', defaults: { fill: '#00f' },
-              options: [{ kind: 'color-hsl', key: 'fill', label: 'Color' }] },
+      chip: { label: 'Chip', file: 'chip.svg', params: { type: 'object', properties: {
+        fill: { title: 'Color', type: 'string', format: 'color', default: '#00f' },
+      } } },
     }) }])
     expect(types.chip).toEqual({
       name: 'chip', toyType: 'chip', file: 'chip.svg', url: 'toy/chip.svg',
       label: 'Chip', iconUrl: 'toy/chip.svg', layer: 'toys',
-      defaults: { fill: '#00f' }, options: [{ kind: 'color-hsl', key: 'fill', label: 'Color' }],
+      params: { type: 'object', properties: {
+        fill: { title: 'Color', type: 'string', format: 'color', default: '#00f' },
+      } },
     })
   })
 
-  it('defaults to no params and no options', () => {
+  it('defaults to empty params', () => {
     const { types } = buildToyRegistry([{ url: 'r.json', json: json({ stack: { label: 'Stack', file: 'stack.svg' } }) }])
-    expect(types.stack.defaults).toEqual({})
-    expect(types.stack.options).toEqual([])
+    expect(types.stack.params).toEqual({ type: 'object', properties: {} })
+  })
+
+  it('throws at load on a param the UI cannot show', () => {
+    const entry = { label: 'T', file: 't.svg', params: { type: 'object', properties: { k: { type: 'array' } } } }
+    expect(() => buildToyRegistry([{ url: 'r.json', json: json({ t: entry }) }]))
+      .toThrow(/r\.json: "t": param "k" has unsupported type "array"/)
   })
 
   it('uses tool as the tool name when given', () => {

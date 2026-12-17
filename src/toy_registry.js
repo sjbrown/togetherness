@@ -14,14 +14,18 @@
  *     file:     string        the toy's SVG, relative to the registry file
  *     tool?:    string        tool id, if not the toyType
  *     palette?: false         placeable by toys, but not offered as a tool
- *     defaults?: object       initial tool params
- *     options?: OptionField[] see tools-schema.js
+ *     params?:  JSON Schema   the tool's options, as an object schema
  *   }
  *
- * Each entry becomes a ToolDef with `toyType` and `url` (the SVG's URL).
+ * params is described in tools-schema.js.
+ *
+ * Each entry becomes a ToolDef with `toyType`, `url` (the SVG's URL) and
+ * `params` as written.
  */
 
 export const LOCAL_TOY_REGISTRY_URL = 'toy/registry.json'
+
+const PARAM_TYPES = ['string', 'boolean', 'integer', 'number']
 
 // A file path relative to the registry's own URL; absolute paths and URLs
 // pass through. String-joined so a relative registry yields relative URLs.
@@ -31,8 +35,13 @@ function resolveFile(registryUrl, file) {
 }
 
 function entryToDef(registryUrl, toyType, entry) {
+  const where = `toy registry ${registryUrl}: "${toyType}"`
   if (typeof entry?.label !== 'string' || typeof entry?.file !== 'string') {
-    throw new Error(`toy registry ${registryUrl}: "${toyType}" needs a label and a file`)
+    throw new Error(`${where} needs a label and a file`)
+  }
+  // Fail at load, not at first render, on a param the UI can't show.
+  for (const [key, prop] of Object.entries(entry.params?.properties ?? {})) {
+    if (!PARAM_TYPES.includes(prop.type)) throw new Error(`${where}: param "${key}" has unsupported type ${JSON.stringify(prop.type)}`)
   }
   const url = resolveFile(registryUrl, entry.file)
   return {
@@ -43,8 +52,7 @@ function entryToDef(registryUrl, toyType, entry) {
     label:    entry.label,
     iconUrl:  url,
     layer:    'toys',
-    defaults: entry.defaults ?? {},
-    options:  entry.options ?? [],
+    params:   entry.params ?? { type: 'object', properties: {} },
   }
 }
 
