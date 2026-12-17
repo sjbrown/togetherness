@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="300"
+   height="300"
+   viewBox="0 0 100 100"
+   version="1.1"
+   id="square_tile"
+   class="square_tile tt_able_rotate"
+   overflow="visible">
+  <script
+     type="text/javascript"
+     src="js/card.js"
+     data-namespace="card"
+     id="script_card" />
+  <script
+     type="text/javascript"
+     data-namespace="square_tile"
+     id="square_tile_script"><![CDATA[
+var square_tile = {
+  _own: function(elem, selector) {
+    return elem.querySelector(`:scope > svg > .tt_rotor ${selector}`)
+  },
+
+  _layouts: function(elem) {
+    return [...elem.querySelectorAll(':scope > svg > .tt_rotor > .tt_positions > .layout')]
+  },
+
+  _count: function(positions) {
+    const fallback = 1
+    const n = positions === '' || positions == null ? NaN : Number(positions)
+    return Number.isInteger(n) && n >= 0 && n <= 9 ? n : fallback
+  },
+
+  colors_of: function(elem) {
+    return {
+      front: square_tile._own(elem, '.card_front rect')?.getAttribute('fill'),
+      back:  square_tile._own(elem, '.card_back rect')?.getAttribute('fill'),
+    }
+  },
+
+  set_colors: function(elem, { front, back } = {}) {
+    if (front) square_tile._own(elem, '.card_front rect').setAttribute('fill', front)
+    if (back)  square_tile._own(elem, '.card_back rect').setAttribute('fill', back)
+  },
+
+  initialize: function(elem, options = {}) {
+    const st = square_tile
+    const layouts = st._layouts(elem)
+    if (layouts.length <= 1) return
+    const keep = 'layout_' + st._count(options.positions)
+    layouts.forEach((g) => {
+      if (g.classList.contains(keep)) {
+        g.parentNode.append(...g.childNodes)
+      }
+      g.remove()
+    })
+    st.set_colors(elem, { front: options.fill ?? options.color, back: options.back_fill })
+  },
+
+  editableFields: function(elem) {
+    const { front, back } = square_tile.colors_of(elem)
+    return {
+      values: { front_color: front, back_color: back },
+      types: {
+        front_color: { type: 'string', format: 'color', title: 'Front color', 'x-show': ['edit'] },
+        back_color:  { type: 'string', format: 'color', title: 'Back color', 'x-show': ['edit'] },
+      },
+    }
+  },
+
+  applyEdit: function(elem, editData) {
+    square_tile.set_colors(elem, { front: editData.front_color, back: editData.back_color })
+  },
+
+  menu: {
+    'Flip': {
+      doubleClick: true,
+      eventName: 'square_tile_flip',
+      applicable: (elem) => true,
+      handler: function(evt) {
+        card.flip_card(this)
+      },
+    },
+  },
+}
+    ]]></script>
+  <g class="tt_rotor">
+    <g class="card_back">
+      <rect id="tile_back" x="0" y="0" width="100" height="100"
+         fill="#8a7445" stroke="#000000" stroke-opacity="0.5" stroke-width="0.5" />
+    </g>
+    <g class="card_front">
+      <rect id="tile_front" x="0" y="0" width="100" height="100"
+         fill="#e8d9b5" stroke="#000000" stroke-opacity="0.5" stroke-width="0.5" />
+    </g>
+    <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".toy"
+       fill="#ffffff" fill-opacity="0.2" >
+      <g class="layout layout_0" display="none"></g>
+      <g class="layout layout_1">
+        <circle id="l1_pos0" cx="50" cy="50" r="9" />
+      </g>
+      <g class="layout layout_2" display="none">
+        <circle id="l2_pos0" cx="25" cy="50" r="9" />
+        <circle id="l2_pos1" cx="75" cy="50" r="9" />
+      </g>
+      <g class="layout layout_3" display="none">
+        <circle id="l3_pos0" cx="50" cy="31.25" r="9" />
+        <circle id="l3_pos1" cx="28.35" cy="68.75" r="9" />
+        <circle id="l3_pos2" cx="71.65" cy="68.75" r="9" />
+      </g>
+      <g class="layout layout_4" display="none">
+        <circle id="l4_pos0" cx="25" cy="25" r="9" />
+        <circle id="l4_pos1" cx="75" cy="25" r="9" />
+        <circle id="l4_pos2" cx="25" cy="75" r="9" />
+        <circle id="l4_pos3" cx="75" cy="75" r="9" />
+      </g>
+      <g class="layout layout_5" display="none">
+        <circle id="l5_pos0" cx="25.56" cy="25.56" r="9" />
+        <circle id="l5_pos1" cx="74.44" cy="25.56" r="9" />
+        <circle id="l5_pos2" cx="50" cy="50" r="9" />
+        <circle id="l5_pos3" cx="25.56" cy="74.44" r="9" />
+        <circle id="l5_pos4" cx="74.44" cy="74.44" r="9" />
+      </g>
+      <g class="layout layout_6" display="none">
+        <circle id="l6_pos0" cx="35.25" cy="24.45" r="9" />
+        <circle id="l6_pos1" cx="64.75" cy="24.45" r="9" />
+        <circle id="l6_pos2" cx="20.5" cy="50" r="9" />
+        <circle id="l6_pos3" cx="79.5" cy="50" r="9" />
+        <circle id="l6_pos4" cx="35.25" cy="75.55" r="9" />
+        <circle id="l6_pos5" cx="64.75" cy="75.55" r="9" />
+      </g>
+      <g class="layout layout_7" display="none">
+        <circle id="l7_pos0" cx="35.25" cy="24.45" r="9" />
+        <circle id="l7_pos1" cx="64.75" cy="24.45" r="9" />
+        <circle id="l7_pos2" cx="20.5" cy="50" r="9" />
+        <circle id="l7_pos3" cx="50" cy="50" r="9" />
+        <circle id="l7_pos4" cx="79.5" cy="50" r="9" />
+        <circle id="l7_pos5" cx="35.25" cy="75.55" r="9" />
+        <circle id="l7_pos6" cx="64.75" cy="75.55" r="9" />
+      </g>
+      <g class="layout layout_8" display="none">
+        <circle id="l8_pos0" cx="20.5" cy="20.5" r="9" />
+        <circle id="l8_pos1" cx="50" cy="20.5" r="9" />
+        <circle id="l8_pos2" cx="79.5" cy="20.5" r="9" />
+        <circle id="l8_pos3" cx="20.5" cy="50" r="9" />
+        <circle id="l8_pos4" cx="79.5" cy="50" r="9" />
+        <circle id="l8_pos5" cx="20.5" cy="79.5" r="9" />
+        <circle id="l8_pos6" cx="50" cy="79.5" r="9" />
+        <circle id="l8_pos7" cx="79.5" cy="79.5" r="9" />
+      </g>
+      <g class="layout layout_9" display="none">
+        <circle id="l9_pos0" cx="20.5" cy="20.5" r="9" />
+        <circle id="l9_pos1" cx="50" cy="20.5" r="9" />
+        <circle id="l9_pos2" cx="79.5" cy="20.5" r="9" />
+        <circle id="l9_pos3" cx="20.5" cy="50" r="9" />
+        <circle id="l9_pos4" cx="50" cy="50" r="9" />
+        <circle id="l9_pos5" cx="79.5" cy="50" r="9" />
+        <circle id="l9_pos6" cx="20.5" cy="79.5" r="9" />
+        <circle id="l9_pos7" cx="50" cy="79.5" r="9" />
+        <circle id="l9_pos8" cx="79.5" cy="79.5" r="9" />
+      </g>
+    </g>
+  </g>
+</svg>
