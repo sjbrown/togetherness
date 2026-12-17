@@ -27,9 +27,9 @@ var square_tile = {
   },
 
   _count: function(positions) {
-    const default = 1
+    const fallback = 1
     const n = positions === '' || positions == null ? NaN : Number(positions)
-    return Number.isInteger(n) && n >= 0 && n <= 9 ? n : default
+    return Number.isInteger(n) && n >= 0 && n <= 9 ? n : fallback
   },
 
   colors_of: function(elem) {
