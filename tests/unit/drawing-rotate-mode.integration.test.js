@@ -209,10 +209,10 @@ describe('dragging a rotate handle', () => {
     App.setRotateSnapDeg('drawing', 15)
   })
 
-  test('the toys layer keeps its own 45° default, untouched by the drawing layer’s setting', async () => {
+  test('the toys layer keeps its own 15° default, untouched by the drawing layer’s setting', async () => {
     const { App } = await inRotateMode()
     App.setRotateSnapDeg('drawing', 90)
-    expect(App.getRotateSnapDeg('toys')).toBe(45)
+    expect(App.getRotateSnapDeg('toys')).toBe(15)
     App.setRotateSnapDeg('drawing', 15)
   })
 

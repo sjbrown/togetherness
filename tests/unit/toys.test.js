@@ -509,8 +509,8 @@ describe('rotation (toys)', () => {
   }
   const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
-  test('chips/cards turn in 45° steps, not layer_drawing.js\'s 15°', () => {
-    expect(ROTATE_SNAP_DEG).toBe(45)
+  test('toys turn in 15° steps, so hexes can turn by 60°', () => {
+    expect(ROTATE_SNAP_DEG).toBe(15)
   })
 
   test('getRotation reads data-rotate off the OUTER <g>, defaulting to 0', () => {

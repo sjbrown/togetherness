@@ -1192,8 +1192,8 @@ export function moveToyAndStack(layerEl, el, x, y) {
 // lives on the outer <g>; the transform is drawn on the <svg>'s .tt_rotor,
 // in viewBox units, so it depends only on the toy's size.
 
-// Chips/cards' own rotation step, in degrees -- a fixed grain, not user-adjustable.
-export const ROTATE_SNAP_DEG = 45
+// Toys' own rotation step, in degrees -- a fixed grain, not user-adjustable.
+export const ROTATE_SNAP_DEG = 15
 
 /** A toy's rotation resolved against geometry: { deg, cx, cy } about its centre, or null when unrotated. */
 export function resolveRotation(domEl, geom = getGeom(domEl)) {
