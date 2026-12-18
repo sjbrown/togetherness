@@ -37,6 +37,8 @@ async function openWithServers(browser, primary, fallback) {
   }, [primary, fallback]);
   await page.goto(`${APP_URL}/`);
   await page.waitForFunction(() => location.hash.length > 1);
+  // The hash is set before boot; App.getDebugState() throws until boot runs.
+  await page.waitForFunction(() => window.App?.getTableId?.());
   return page;
 }
 

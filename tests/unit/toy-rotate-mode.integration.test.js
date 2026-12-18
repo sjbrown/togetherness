@@ -172,15 +172,15 @@ describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', (
     expect(App.getResizeModeId()).toBeNull()
   })
 
-  test('the toys layer’s snap default is 45°, distinct from the drawing layer’s 15°', async () => {
+  test('the toys layer’s snap default is 15°', async () => {
     const { App } = await bootApp()
-    expect(App.getRotateSnapDeg('toys')).toBe(45)
+    expect(App.getRotateSnapDeg('toys')).toBe(15)
     expect(App.getRotateSnapDeg('drawing')).toBe(15)
   })
 })
 
 describe('dragging a toy’s rotate handle', () => {
-  test('commits a snapped angle to the toy’s outer <g> — 45° steps, not 15°', async () => {
+  test('commits a snapped angle to the toy’s outer <g>', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
     App.startRotate(id, 2)               // SE corner, grabbed at 45° from centre (100,100)
@@ -190,14 +190,14 @@ describe('dragging a toy’s rotate handle', () => {
     expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('90')
   })
 
-  test('the committed angle lands on a 45° step, never a 15° one', async () => {
+  test('the committed angle lands on a 15° step', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
-    // ~8° past the SE corner's 45° start — well inside 45°'s snap well,
-    // but past what a 15° grain (rects' default) would have kept at 15.
+    // ~8° past the SE corner's 45° start: past halfway to 15°, which a
+    // 45° grain would have snapped back to 0.
     App.startRotate(id, 2)
     App.commitRotate(id, 2, 145, 160)
-    expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('0')
+    expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('15')
   })
 
   test('the rendered toy turns its .tt_rotor about its own centre, in its own viewBox units', async () => {

@@ -27,6 +27,7 @@ const TOY_DIR = path.resolve(__dir, '../../src/toy')
 const TILE_SVG   = fs.readFileSync(path.join(TOY_DIR, 'square_tile.svg'), 'utf8')
 const SUPPLY_SVG = fs.readFileSync(path.join(TOY_DIR, 'supply.svg'), 'utf8')
 const CARD_JS    = fs.readFileSync(path.join(TOY_DIR, 'js/card.js'), 'utf8')
+const TILE_JS    = fs.readFileSync(path.join(TOY_DIR, 'js/tile.js'), 'utf8')
 
 const R = 9
 
@@ -67,13 +68,14 @@ const topFace = (el) => el.querySelector(':scope > svg .card_front + .card_back'
 beforeEach(() => {
   _clearSvgTextCache()
   _resetToyScriptState()
-  delete globalThis.square_tile
+  delete globalThis.tile
   delete globalThis.card
   delete globalThis.supply
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     if (url === 'toy/square_tile.svg') return { ok: true, text: async () => TILE_SVG }
     if (url === 'toy/supply.svg')      return { ok: true, text: async () => SUPPLY_SVG }
     if (url === 'toy/js/card.js')      return { ok: true, text: async () => CARD_JS }
+    if (url === 'toy/js/tile.js')      return { ok: true, text: async () => TILE_JS }
     throw new Error(`unexpected fetch: ${url}`)
   }))
 })
@@ -264,9 +266,9 @@ describe('square_tile — flip', () => {
     const el = await placeTile(ydoc, layerEl, 't1', { positions: 4 })
     expect(getMenuActions(el).map(a => a.key)).toEqual(['Flip'])
     const api = makeLayerAPI(ydoc, () => layerEl, { id: AUTHOR }, TABLE)
-    expect(api.doubleClickAction(el)).toMatchObject({ namespace: 'square_tile', key: 'Flip' })
-    const items = Object.entries(globalThis.square_tile.menu).map(([key, m]) => ({
-      namespace: 'square_tile', key, label: key, enabled: m.applicable(el), radial: m.radial,
+    expect(api.doubleClickAction(el)).toMatchObject({ namespace: 'tile', key: 'Flip' })
+    const items = Object.entries(globalThis.tile.menu).map(([key, m]) => ({
+      namespace: 'tile', key, label: key, enabled: m.applicable(el), radial: m.radial,
     }))
     const { spokes, error } = buildSpokes(items)
     expect(error).toBeUndefined()
@@ -277,7 +279,7 @@ describe('square_tile — flip', () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const el = await placeTile(ydoc, layerEl, 't1', { positions: 4 })
-    const flip = () => invokeMenuAction(ydoc, layerEl, findEl(layerEl, 't1'), 'square_tile', 'Flip', {}, AUTHOR, TABLE)
+    const flip = () => invokeMenuAction(ydoc, layerEl, findEl(layerEl, 't1'), 'tile', 'Flip', {}, AUTHOR, TABLE)
     expect(topFace(el)).toBe('front')
     flip()
     expect(topFace(findEl(layerEl, 't1'))).toBe('back')
@@ -290,7 +292,7 @@ describe('square_tile — flip', () => {
     const layerEl = freshLayer()
     await placeTile(ydoc, layerEl, 't1', { positions: 4 })
     const before = getSnapPoints(layerEl).filter(p => p.ownerId === 't1')
-    invokeMenuAction(ydoc, layerEl, findEl(layerEl, 't1'), 'square_tile', 'Flip', {}, AUTHOR, TABLE)
+    invokeMenuAction(ydoc, layerEl, findEl(layerEl, 't1'), 'tile', 'Flip', {}, AUTHOR, TABLE)
     const el = findEl(layerEl, 't1')
     expect(topFace(el)).toBe('back')
     expect(el.querySelector(':scope > svg > .tt_rotor > :last-child').classList.contains('tt_positions')).toBe(true)
@@ -336,7 +338,7 @@ describe('square_tile — supply clone', () => {
       { authorId: AUTHOR, tableId: TABLE })
     const tile = await placeTile(ydoc, layerEl, 'tile1',
       { positions: 7, color: '#336699', back_fill: '#993322' }, { x: 100, y: 600 })
-    invokeMenuAction(ydoc, layerEl, tile, 'square_tile', 'Flip', {}, AUTHOR, TABLE)
+    invokeMenuAction(ydoc, layerEl, tile, 'tile', 'Flip', {}, AUTHOR, TABLE)
 
     const api = makeLayerAPI(ydoc, () => layerEl, { id: AUTHOR }, TABLE)
     const supplyPoint = getSnapPoints(layerEl).find(p => p.ownerId === 'supply1')

@@ -1188,14 +1188,16 @@ export function moveToyAndStack(layerEl, el, x, y) {
 
 // ── Rotation ─────────────────────────────────────────────────────────────────
 // The model is geometry.js's. Offered when a toy's embedded <svg> declares
-// class="tt_able_rotate", always about the toy's own centre. data-rotate
+// class="tt_able_rotate", always about the toy's centre. data-rotate
 // lives on the outer <g>; the transform is drawn on the <svg>'s .tt_rotor,
 // in viewBox units, so it depends only on the toy's size.
 
-// Chips/cards' own rotation step, in degrees -- a fixed grain, not user-adjustable.
-export const ROTATE_SNAP_DEG = 45
+export const ROTATE_SNAP_DEG = 15
 
-/** A toy's rotation resolved against geometry: { deg, cx, cy } about its centre, or null when unrotated. */
+/**
+ * A toy's rotation resolved against geometry: { deg, cx, cy } about
+ * its centre, or null when unrotated.
+ */
 export function resolveRotation(domEl, geom = getGeom(domEl)) {
   return Geometry.resolveRotation(domEl, geom, CENTER_PIVOT)
 }
