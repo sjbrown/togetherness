@@ -32,7 +32,7 @@ var d6 = {
 
   animations: {
     '*': {
-      init: function (stage, info) { /* once, on press */ },
+      init: function (stage, direction, intensity) { /* once, on press */ },
       hold: function (stage, direction, intensity) { /* every frame while held */ },
     },
     'menu:Roll': {
@@ -103,7 +103,7 @@ bowstring square). `down` belongs to the action itself.
 The phases are called as:
 
 ```
-init(stage, info)
+init(stage, direction, intensity, info)
 hold(stage, direction, intensity, info)
 down(stage, direction, intensity, info)
 ```
@@ -153,16 +153,21 @@ ignored: a function that declares only `(stage)` works the same.
   axis points down, and lies in -180..180. The launch direction is
   `direction + 180`. It is measured on screen, so the toy's own rotation is
   not taken out. Subtract `stage.rotation` to get it in the toy's viewBox
-  units. It is `null` when `intensity` is 0.
+  units. When there is no pull, it is **45**: the direction from the toy's
+  centre to its action square, i.e. a pull straight back from the toy. Authors never have to check for a missing angle. "No
+  pull" means under half a screen px, the length below which the bowstring
+  isn't drawn, and covers a pointer brought back to the square mid-hold.
 - **`intensity`** is the length of the bowstring, in screen px, so it means
   the same at any zoom. It is not capped. `info.t` gives it normalised
   against `MAX_PULL`.
 
 | Trigger | `direction`, `intensity` |
 |---------|--------------------------|
+| `init`, on pointerdown | `45`, `0` |
+| `init`'s painter, every frame | the pull right now |
 | `hold`, every frame | the pull right now |
 | `down` after a charged or radial release | the pull at the moment of release |
-| `down` after a tap, double-click, menu button, standing radial pick or group action | `null`, `0` |
+| `down` after a tap, double-click, menu button, standing radial pick or group action | `45`, `0` |
 
 `info` holds:
 
@@ -174,15 +179,22 @@ ignored: a function that declares only `(stage)` works the same.
 
 ### 2.5 Return values and lifetime
 
-`init` and `down` may return a **painter**: `(ms) => boolean`. `ms` is the
-time since the phase started. The painter returns true to keep going. It runs
-on `frames.js`, like the platform's own effects. Authors who prefer CSS or
+`init` and `down` may return a **painter**:
+`(ms, direction, intensity) => boolean`. `ms` is the time since the phase
+started. The painter returns true to keep going. `init`'s painter gets the
+live pull on every frame, because the player can start pulling before the
+opening animation has finished. `down`'s painter gets the pull at release on
+every frame. Both values can be ignored, as with the phase functions. Painters
+run on `frames.js`, like the platform's own effects. Authors who prefer CSS or
 the Web Animations API can start the animation on stage nodes and return
 `(ms) => ms < DURATION`.
 
 - If `down` returns nothing, the stage ends on the next frame.
 - `hold` is already called once per frame, and its return value is ignored.
-- If `init` returns a painter, it keeps running alongside `hold`.
+- If `init` returns a painter, it keeps running alongside `hold`. On each
+  frame the painter runs first, then `hold`. The painter is for an opening
+  animation that has to respond to an early pull. `hold` is for the steady
+  state.
 - **`down` is capped at `MAX_DOWN_MS`** (tunable, 2000 ms to start with). When
   the cap is reached, the stage ends wherever the animation has got to.
 
@@ -339,7 +351,8 @@ would be a doc mutation.
 Unit tests (`vitest`):
 
 - `direction` and `intensity` for pulls in each quadrant, at two zooms, and
-  `null`/`0` for every trigger that has no pull;
+  `45`/`0` at pointerdown and for every trigger that has no pull;
+- `init`'s painter sees the live pull while it is still running;
 - context resolution: specificity, falling back phase by phase, namespace
   ties, unknown phase names;
 - the stage lifecycle on a fake clock (`frames.stopAll`): painter end, the
