@@ -391,6 +391,7 @@ export function svgTextToDom(svgText, prefix) {
     ['tt_contents',          prefix + 'tt_contents'],
     ['tt_positions',         prefix + 'tt_positions'],
     ['tt_wh_follow_resize',  prefix + 'tt_wh_follow_resize'],
+    ['tt_xy_follow_resize',  prefix + 'tt_xy_follow_resize'],
     ['tt_colored',           prefix + 'tt_colored'],
     ['tt_color_filter',      prefix + 'tt_color_filter'],
     ['tt_name',              prefix + 'tt_name'],
@@ -1324,11 +1325,61 @@ export function computeResize(mode, startRect, corner, px, py, domEl) {
 
 /**
  * Whether a resize rewrites the toy's viewBox to its new size. Only a toy
- * with tt_wh_follow_resize parts reflows into the new space; any other
- * keeps its viewBox, so its artwork scales with the toy (see supply.svg).
+ * with tt_wh_follow_resize or tt_xy_follow_resize parts reflows into the new
+ * space; any other keeps its viewBox, so its artwork scales with the toy
+ * (see supply.svg).
  */
 export function resizeReflows(svgEl, toyId) {
-  return !!toyId && !!svgEl?.querySelector(`.${toyId}__tt_wh_follow_resize`)
+  return !!toyId && !!svgEl?.querySelector(
+    `.${toyId}__tt_wh_follow_resize, .${toyId}__tt_xy_follow_resize`)
+}
+
+// The position attributes tt_xy_follow_resize scales, per tag. A sized
+// element keeps its centre proportional, not its top-left corner.
+const XY_FOLLOW_ATTRS = {
+  circle:  { x: 'cx', y: 'cy' },
+  ellipse: { x: 'cx', y: 'cy' },
+  rect:    { x: 'x', y: 'y', w: 'width', h: 'height' },
+  svg:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  use:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  image:   { x: 'x', y: 'y', w: 'width', h: 'height' },
+  text:    { x: 'x', y: 'y' },
+}
+
+// A plain number only: a percentage or a list is left alone.
+function plainNumber(el, attr) {
+  const v = el.getAttribute(attr)
+  return v != null && /^\s*-?[\d.]+(e-?\d+)?\s*$/i.test(v) ? Number(v) : null
+}
+
+function scaleCoord(el, attr, sizeAttr, k) {
+  const v = plainNumber(el, attr)
+  if (v == null) return
+  const size = (sizeAttr && plainNumber(el, sizeAttr)) || 0
+  const next = (v + size / 2) * k - size / 2
+  el.setAttribute(attr, String(Math.round(next * 1000) / 1000))
+}
+
+/**
+ * Lay a reflowing toy's own parts out for its new size, (w0, h0) -> (w, h):
+ * tt_wh_follow_resize parts take the new width/height, and
+ * tt_xy_follow_resize parts move in proportion, keeping their own size.
+ * Shared by applyResize and the overlay's resize ghost, so the drag preview
+ * matches the commit.
+ */
+export function followResize(svgEl, toyId, w0, h0, w, h) {
+  if (!svgEl || !toyId) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
+    el.setAttribute('width',  String(w))
+    el.setAttribute('height', String(h))
+  }
+  if (!(w0 > 0) || !(h0 > 0)) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_xy_follow_resize`)) {
+    const attrs = XY_FOLLOW_ATTRS[el.localName]
+    if (!attrs) continue
+    scaleCoord(el, attrs.x, attrs.w, w / w0)
+    scaleCoord(el, attrs.y, attrs.h, h / h0)
+  }
 }
 
 /**
@@ -1343,6 +1394,8 @@ export function applyResize(domEl, x, y, width, height) {
   const { min, max } = resizeLimits(domEl)
   const w = clampResizeDim(width,  min.w, max.w)
   const h = clampResizeDim(height, min.h, max.h)
+  const w0 = parseFloat(domSvg.getAttribute('width'))
+  const h0 = parseFloat(domSvg.getAttribute('height'))
 
   domSvg.setAttribute('x', String(Math.round(x)))
   domSvg.setAttribute('y', String(Math.round(y)))
@@ -1352,11 +1405,7 @@ export function applyResize(domEl, x, y, width, height) {
   // Keeps a resized toy's rotation pivot centred on its new size.
   syncRotation(domEl)
 
-  if (!toyId) return
-  for (const el of domSvg.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
-    el.setAttribute('width',  String(w))
-    el.setAttribute('height', String(h))
-  }
+  followResize(domSvg, toyId, w0, h0, w, h)
 }
 
 // ── scoped id lookup for toy handler code ($) ───────────────────────────────

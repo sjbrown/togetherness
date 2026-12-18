@@ -33,6 +33,17 @@ const SCALING_SVG = `<?xml version="1.0" encoding="UTF-8"?>
   <circle cx="50" cy="75" r="40" />
 </svg>`
 
+// A reflowing toy whose only follow parts are tt_xy_follow_resize: a dot and
+// a rect that should keep their relative spots, a percentage the platform
+// must leave alone, and an unclassed label that should not move.
+const XY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100" id="xy_fixture" class="xy_fixture tt-mode-resize">
+  <circle id="dot" class="tt_xy_follow_resize" cx="100" cy="40" r="10" />
+  <rect id="slot" class="tt_xy_follow_resize" x="90" y="70" width="20" height="10" />
+  <ellipse id="pct" class="tt_xy_follow_resize" cx="50%" cy="50%" rx="5" ry="5" />
+  <text id="label" x="10" y="20">label</text>
+</svg>`
+
 const NON_TRAY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" id="board_fixture" class="board_fixture">
 </svg>`
@@ -174,6 +185,72 @@ describe('overlay.js — resizeCorners', () => {
       { x: 300 + PAD,       y: 250 + PAD },
       { x: 100 - PAD,       y: 250 + PAD },
     ])
+  })
+})
+
+describe('applyResize — tt_xy_follow_resize', () => {
+  const placeXy = (id = 'xy1') => place(new Y.Doc(), freshLayer(), id, 'xy_fixture', XY_SVG, 100, 50)
+  const part = (toyEl, id) => toyEl.querySelector(`#${toyEl.getAttribute('data-id')}__${id}`)
+
+  test('moves a circle’s centre in proportion to the new size, keeping its radius', () => {
+    const toyEl = placeXy()
+    applyResize(toyEl, 0, 0, 400, 300)
+    const dot = part(toyEl, 'dot')
+    expect(dot.getAttribute('cx')).toBe('200')
+    expect(dot.getAttribute('cy')).toBe('120')
+    expect(dot.getAttribute('r')).toBe('10')
+  })
+
+  test('keeps a sized element’s centre proportional, not its top-left, and keeps its size', () => {
+    const toyEl = placeXy()
+    applyResize(toyEl, 0, 0, 400, 300)
+    const slot = part(toyEl, 'slot')
+    expect(slot.getAttribute('x')).toBe('190')    // centre 100 -> 200
+    expect(slot.getAttribute('y')).toBe('220')    // centre 75 -> 225
+    expect(slot.getAttribute('width')).toBe('20')
+    expect(slot.getAttribute('height')).toBe('10')
+  })
+
+  test('leaves percentages and unclassed parts alone', () => {
+    const toyEl = placeXy()
+    applyResize(toyEl, 0, 0, 400, 300)
+    expect(part(toyEl, 'pct').getAttribute('cx')).toBe('50%')
+    expect(part(toyEl, 'label').getAttribute('x')).toBe('10')
+  })
+
+  test('makes the toy reflow: its viewBox takes the new size', () => {
+    const toyEl = placeXy()
+    applyResize(toyEl, 0, 0, 400, 300)
+    expect(toyEl.querySelector('svg').getAttribute('viewBox')).toBe('0 0 400 300')
+  })
+
+  test('a run of resizes back to the start size puts parts back where they began', () => {
+    const toyEl = placeXy()
+    for (const [w, h] of [[300, 170], [137, 91], [55, 260], [200, 100]]) applyResize(toyEl, 0, 0, w, h)
+    const dot = part(toyEl, 'dot'), slot = part(toyEl, 'slot')
+    expect(Number(dot.getAttribute('cx'))).toBeCloseTo(100, 2)
+    expect(Number(dot.getAttribute('cy'))).toBeCloseTo(40, 2)
+    expect(Number(slot.getAttribute('x'))).toBeCloseTo(90, 2)
+    expect(Number(slot.getAttribute('y'))).toBeCloseTo(70, 2)
+  })
+
+  test('a size clamped at the minimum still scales by what was actually applied', () => {
+    const toyEl = placeXy()
+    applyResize(toyEl, 0, 0, 5, 5)                 // clamps to the minimum
+    applyResize(toyEl, 0, 0, 200, 100)
+    expect(Number(part(toyEl, 'dot').getAttribute('cx'))).toBeCloseTo(100, 2)
+  })
+
+  test('resizing a container does not move a contained toy’s own tt_xy_follow_resize parts', () => {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    const trayEl = place(ydoc, layerEl, 'outer', 'tray_fixture', TRAY_SVG, 300, 300)
+    place(ydoc, layerEl, 'inner', 'xy_fixture', XY_SVG, 100, 50)
+    reparentEl(layerEl, 'inner', 'outer')
+
+    applyResize(trayEl, 0, 0, 400, 300)
+
+    expect(layerEl.querySelector('#inner__dot').getAttribute('cx')).toBe('100')
   })
 })
 

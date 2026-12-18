@@ -482,11 +482,11 @@ _event: function (evName, args) {
 },
 ```
 
-## Resizing: the `tt_wh_follow_resize` class
+## Resizing: the `tt_wh_follow_resize` and `tt_xy_follow_resize` classes
 
 Some toys support interactive resizing via corner-drag. When a toy is
 resized, the platform updates the toy's own root `<svg>` width/height. If the
-toy has any `tt_wh_follow_resize` elements, its viewBox is rewritten to match
+toy has any `tt_wh_follow_resize` or `tt_xy_follow_resize` elements, its viewBox is rewritten to match
 the new dimensions too, and the toy reflows into the new space. Otherwise its
 viewBox stays put and its artwork scales with the toy (see `supply.svg`).
 
@@ -526,6 +526,29 @@ during a resize.
 ```
 
 Use it for backgrounds, frames, and other elements that should span the toy.
+
+### Keeping a part's relative spot: `tt_xy_follow_resize`
+
+Mark an element `class="tt_xy_follow_resize"` and a resize moves it in
+proportion to the toy's new size, without changing its size: a position
+circle at the middle of the toy stays at the middle. It suits a
+`tt_target`, a `tt_positions` circle, or a badge.
+
+```xml
+<svg width="150" height="100" viewBox="0 0 150 100" class="card tt-mode-resize">
+  <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" />
+  <ellipse class="tt_target tt_xy_follow_resize" cx="75" cy="80" rx="12" ry="4" />
+  <g class="tt_positions">
+    <circle class="tt_xy_follow_resize" cx="75" cy="35" r="10" />
+  </g>
+</svg>
+```
+
+What moves, by element: `cx`/`cy` on a `<circle>` or `<ellipse>`; `x`/`y`
+on a `<text>`; and on a `<rect>`, `<svg>`, `<use>` or `<image>`, `x`/`y`
+such that its centre keeps its relative spot. Values must be plain
+numbers: a percentage is left as it is, and so is an element of any other
+kind. Put the class on the element itself, not on a `<g>` around it.
 
 ### Size limits
 
