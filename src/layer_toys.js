@@ -444,13 +444,14 @@ export function buildToyEl(attrs, svgText) {
 }
 
 /**
- * The options a tool's toy is initialized with: its colour plus every
- * declared param's current value.
+ * The options a tool's toy is initialized with: every declared param's
+ * current value, plus its colour. A toy that paints itself directly has a
+ * `fill` param instead of `color`, and its fill counts as its colour.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
-    color: params.fill ?? fallbackColor,
     ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
+    color: params.color ?? params.fill ?? fallbackColor,
   }
 }
 

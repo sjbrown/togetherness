@@ -619,7 +619,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       getActiveLayer:        () => 'toys',
       getTools:               () => [{ name: 'd6', label: 'D6' }],
       getTool:                () => ({ label: 'D6' }),
-      getToolSchema:          () => ({ types: { fill: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
+      getToolSchema:          () => ({ types: { color: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
       getToolParams:          () => ({}),
       getBackground:          () => ({}),
       getDefaultBackgrounds:  () => [],
@@ -639,7 +639,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       composed: true,
     }))
 
-    expect(setToolParam).toHaveBeenCalledWith('d6', 'fill', '#ff0000')
+    expect(setToolParam).toHaveBeenCalledWith('d6', 'color', '#ff0000')
   })
 })
 

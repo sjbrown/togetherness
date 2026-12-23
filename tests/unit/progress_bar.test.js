@@ -63,7 +63,7 @@ describe('progress_bar toy', () => {
     const { bar } = await table()
     expect(resizeLimits(bar())).toEqual({ min: { w: 50, h: 36 }, max: { w: 200, h: 150 } })
     expect(Object.keys(toyTypeDef('progress_bar').params.properties)).toEqual([
-      'fill', 'empty_color', 'bg_color', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
+      'fill', 'empty_fill', 'bg_fill', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
     ])
     const slider = (key) => toyTypeDef('progress_bar').params.properties[key]
     expect(slider('style')).toMatchObject({ type: 'integer', minimum: 0, maximum: Object.keys(globalThis.progress_bar.STYLES).length - 1 })
@@ -80,7 +80,7 @@ describe('progress_bar toy', () => {
 
   test('placing it writes the colours, name and corners', async () => {
     const { bar } = await table(placeArgs({
-      color: '#112233', empty_color: '#445566', bg_color: '#778899', name: 'Hit points', corners: 'sharp',
+      color: '#112233', empty_fill: '#445566', bg_fill: '#778899', name: 'Hit points', corners: 'sharp',
     }))
     expect(attr(bar(), '.fill', 'stroke')).toBe('#112233')
     expect(attr(bar(), '.track', 'stroke')).toBe('#445566')
@@ -181,7 +181,7 @@ describe('progress_bar toy', () => {
       const x = num(bar(), '.bar', 'x'), w = num(bar(), '.bar', 'width')
       expect(attr(bar(), '.value_text', 'text-anchor')).toBe('start')
       expect(num(bar(), '.value_text', 'x')).toBeCloseTo(x + 0.4 * w + 6, 1)
-      expect(attr(bar(), '.value_ink', 'fill')).toBe(DEFAULTS.empty_color)
+      expect(attr(bar(), '.value_ink', 'fill')).toBe(DEFAULTS.empty_fill)
     })
 
     test('low text starts past a solid fill’s round cap', async () => {
@@ -271,8 +271,8 @@ describe('progress_bar toy', () => {
     expect(schema.name).toBe('Mana')
     expect(schema).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
     expect(schema.types.style).toMatchObject({ type: 'integer', minimum: 0, maximum: 7 })
-    expect(schema.types.full_color).toMatchObject({ type: 'string', format: 'color' })
-    editEl(bar(), { name: 'Stamina', full_color: '#000000', corners: 'sharp' })
+    expect(schema.types.fill).toMatchObject({ type: 'string', format: 'color' })
+    editEl(bar(), { name: 'Stamina', fill: '#000000', corners: 'sharp' })
     expect(own(bar(), '.tt_name').textContent).toBe('Stamina')
     expect(attr(bar(), '.fill', 'stroke')).toBe('#000000')
     expect(attr(bar(), '.bg', 'rx')).toBe('0')

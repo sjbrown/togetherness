@@ -89,15 +89,15 @@ var tile = {
   editableFields: function(elem) {
     const { front, back } = tile.colors_of(elem)
     return {
-      values: { front_color: front, back_color: back },
+      values: { fill: front, back_fill: back },
       types: {
-        front_color: {
+        fill: {
           type: 'string',
           format: 'color',
           title: 'Front color',
           'x-show': ['edit']
         },
-        back_color: {
+        back_fill: {
           type: 'string',
           format: 'color',
           title: 'Back color',
@@ -109,8 +109,8 @@ var tile = {
 
   applyEdit: function(elem, editData) {
     tile.set_colors(elem, {
-      front: editData.front_color,
-      back: editData.back_color,
+      front: editData.fill,
+      back: editData.back_fill,
     })
   },
 

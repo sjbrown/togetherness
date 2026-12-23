@@ -237,8 +237,8 @@ describe('poker_deck: start_shuffled', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params).start_shuffled).toBe(true)
     expect(def.params.properties.start_shuffled).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
-    expect(toolInitArgs(def, { fill: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
+    expect(toolInitArgs(def, { color: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
+    expect(toolInitArgs(def, { color: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
   })
 
   test('start_shuffled: true reorders the same 52 cards', async () => {
@@ -408,7 +408,7 @@ describe('poker_deck: deck_summary count', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params).show_count).toBe(true)
     expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', show_count: false }, '#000').show_count).toBe(false)
+    expect(toolInitArgs(def, { color: '#fff', show_count: false }, '#000').show_count).toBe(false)
   })
 
   test('the Edit panel can toggle it on a placed deck', async () => {
@@ -583,7 +583,7 @@ describe('poker_deck: deck name', () => {
     expect(paramDefaults(def.params)).toMatchObject({ deck_name: '', show_deck_name: true })
     expect(def.params.properties.deck_name).toMatchObject({ type: 'string', 'x-show': ['add'] })
     expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    const args = toolInitArgs(def, { fill: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
+    const args = toolInitArgs(def, { color: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
     expect(args).toMatchObject({ deck_name: 'mine', show_deck_name: false })
   })
 
