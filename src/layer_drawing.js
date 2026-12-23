@@ -606,7 +606,7 @@ export function layerData(layerEl) {
   return [...layerEl.children].map(shapeData);
 }
 
-// ── ttState / ttStateSchema ───────────────────────────────────────────────────
+// ── ttStateSchema ─────────────────────────────────────────────────────────────
 
 /**
  * Return the ttStateSchema for a drawing element (or defaults if no element given).
@@ -642,10 +642,11 @@ export function getTtStateSchema(svgElOrType) {
 }
 
 /**
- * Snapshot the full serialisable state of a drawing element.
- * Reads all schema keys from its attributes (mapping SVG attr names to schema keys).
+ * A drawing element's state, as addEl attrs, for duplicating it. Reads every
+ * schema key off the element, mapping SVG attr names back. Null for an
+ * element that isn't one of our shapes.
  */
-export function getTtState(domEl) {
+function shapeState(domEl) {
   if (!domEl) return null;
   const type = domEl.tagName;
   const def  = SHAPE_TYPES[type];
@@ -657,24 +658,6 @@ export function getTtState(domEl) {
     if (v != null) state[k] = v;
   }
   return state;
-}
-
-/**
- * Write a ttState snapshot back onto the layer: updates the element if it
- * exists, creates it if not.
- */
-export function applyTtState(layerEl, state) {
-  if (!state?.id || !state?.type) return;
-  const existing = findEl(layerEl, state.id);
-  if (!existing) {
-    addEl(layerEl, state);
-    return;
-  }
-  for (const [k, v] of Object.entries(state)) {
-    if (k === 'id' || k === 'type') continue;
-    existing.setAttribute(k, String(v));
-  }
-  syncRotation(existing);
 }
 
 /**
@@ -751,7 +734,7 @@ const DUPLICATE_OFFSET = 22;
  * addEl attrs. Null for an element that isn't one of our shapes.
  */
 function duplicateAttrs(srcEl, newId) {
-  const state = getTtState(srcEl);
+  const state = shapeState(srcEl);
   if (!state) return null;
   const attrs = { ...state, id: newId };
   for (const [k, v] of Object.entries(state)) {
@@ -779,12 +762,10 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     resize:       applyResize,
     rotate:       applyRotate,
     edit:         editEl,
-    applyTtState,
     list:         layerData,
   }, ({ gesture, layerEl }) => ({
     getGeom,
     getAnchor,
-    getTtState,
     getTtStateSchema,
     selectModes,
     nextSelectMode,

@@ -25,7 +25,7 @@ import {
   getGeom, reparentEl, applyMove, runGesture,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
-import { addToy } from '../helpers/toys.js'
+import { addToy, toyState } from '../helpers/toys.js'
 import { getOps, getContent, appendOp, appendCheckpoint } from '../../src/op_dag.js'
 import { checkpointOp, projectFrom } from '../../src/op_checkpoint.js'
 import { getHead, setHead } from '../../src/op_head.js'
@@ -97,9 +97,9 @@ describe('find', () => {
 })
 
 describe('reads come from the DOM', () => {
-  test('getTtState reports id/type/color/centre', async () => {
+  test('a placed toy carries its id, type, color and centre', async () => {
     const { L } = await setup(['die1', 'dice_d6'])
-    expect(L.getTtState(L.find('die1'))).toMatchObject({
+    expect(toyState(L.find('die1'))).toMatchObject({
       id: 'die1', toyType: 'dice_d6', color: '#ffffff', cx: 100, cy: 100,
     })
   })
@@ -124,7 +124,7 @@ describe('writes mutate the DOM', () => {
   test('applyMoveCommit moves the toy', async () => {
     const { L } = await setup(['die1', 'dice_d6'])
     L.applyMoveCommit(L.find('die1'), 300, 400)
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 300, cy: 400 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 300, cy: 400 })
   })
 
   test('applyResize resizes', async () => {
@@ -137,7 +137,7 @@ describe('writes mutate the DOM', () => {
   test('edit changes colour', async () => {
     const { L } = await setup(['die1', 'dice_d6'])
     L.edit(L.find('die1'), { color: '#123456' })
-    expect(L.getTtState(L.find('die1')).color).toBe('#123456')
+    expect(toyState(L.find('die1')).color).toBe('#123456')
   })
 
   test('delete removes the toy', async () => {
@@ -151,23 +151,7 @@ describe('writes mutate the DOM', () => {
     const { L } = await setup()
     const el = await L.add({ id: 'die9', toyType: 'dice_d6', x: 50, y: 60, color: '#ffffff' })
     expect(el).toBe(L.find('die9'))
-    expect(L.getTtState(el)).toMatchObject({ toyType: 'dice_d6', cx: 50, cy: 60 })
-  })
-
-  test('applyTtState writes color and centre onto an existing toy', async () => {
-    const { L } = await setup(['die1', 'dice_d6'])
-    L.applyTtState({ id: 'die1', color: '#123456', cx: 250, cy: 150 })
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ color: '#123456', cx: 250, cy: 150 })
-  })
-
-  test('applyTtState for a toy that is not there changes nothing', async () => {
-    const { L, layerEl } = await setup(['die1', 'dice_d6'])
-    const before = layerEl.innerHTML
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    L.applyTtState({ id: 'nope', color: '#123456', cx: 250, cy: 150 })
-    expect(error).toHaveBeenCalled()
-    expect(layerEl.innerHTML).toBe(before)
-    error.mockRestore()
+    expect(toyState(el)).toMatchObject({ toyType: 'dice_d6', cx: 50, cy: 60 })
   })
 })
 
@@ -462,7 +446,7 @@ describe('L.render is projectLayer, gated by isCreator', () => {
     L.applyMoveCommit(L.find('die1'), 42, 42)
     L.render(layerEl)
 
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 42, cy: 42 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 42, cy: 42 })
   })
 })
 
@@ -755,25 +739,25 @@ describe('undoToyGesture / redoToyGesture', () => {
   test('undoes my own last move, appending a real undo operation', async () => {
     const { ydoc, layerEl, L } = await seeded()
     L.applyMoveCommit(L.find('die1'), 500, 500)
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
 
     const op = undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
 
     expect(op).not.toBeNull()
     expect(op.gesture).toBe('undo:move')
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
   })
 
   test('redo restores what undo just undid', async () => {
     const { ydoc, layerEl, L } = await seeded()
     L.applyMoveCommit(L.find('die1'), 500, 500)
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
 
     const op = redoToyGesture(ydoc, layerEl, TABLE, 'user-a')
 
     expect(op).not.toBeNull()
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
   })
 
   test('redo is a no-op when my last own operation was not an undo', async () => {
@@ -781,7 +765,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     L.applyMoveCommit(L.find('die1'), 500, 500)
 
     expect(redoToyGesture(ydoc, layerEl, TABLE, 'user-a')).toBeNull()
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
   })
 
   test('undo is null when I have never authored anything on this branch', async () => {
@@ -798,7 +782,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
 
     // My move is undone; Bob's unrelated edit is untouched by it.
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100, color: '#123456' })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100, color: '#123456' })
   })
 
   test('undoing my own delete resurrects the toy — undo targets my MOST recent op, whatever it is', async () => {
@@ -813,7 +797,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     expect(layerEl.querySelector('[data-id="die1"]')).not.toBeNull()
     // Resurrected at the position it held right before the delete — the
     // move is untouched; undo reversed the delete, not the move before it.
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 500, cy: 500 })
   })
 
   test('undo does nothing — no crash, no partial mutation — when the target no longer exists', async () => {
@@ -840,7 +824,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
     redoToyGesture(ydoc, layerEl, TABLE, 'user-a')
 
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
   })
 
   test('redo tags its own operation "redo", not "undo"', async () => {
@@ -866,13 +850,13 @@ describe('undoToyGesture / redoToyGesture', () => {
     L.applyMoveCommit(L.find('die1'), 400, 400)
 
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
 
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 200, cy: 200 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 200, cy: 200 })
 
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 100, cy: 100 })
 
     // Nothing further of mine to undo (only genesis, which is skipped).
     expect(undoToyGesture(ydoc, layerEl, TABLE, 'user-a')).toBeNull()
@@ -885,10 +869,10 @@ describe('undoToyGesture / redoToyGesture', () => {
 
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a') // back to 200,200
     redoToyGesture(ydoc, layerEl, TABLE, 'user-a')  // forward to 300,300 again
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
 
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a') // should reach 200,200 again,
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 200, cy: 200 }) // not skip past it to 100,100
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 200, cy: 200 }) // not skip past it to 100,100
   })
 
   test('redo is exhausted after one use — pressing it again finds nothing', async () => {
@@ -900,7 +884,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     // My most recent own op is now the redo itself — nothing newer has
     // been undone since, so a second redo press correctly finds nothing.
     expect(redoToyGesture(ydoc, layerEl, TABLE, 'user-a')).toBeNull()
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: 300, cy: 300 })
   })
 
   test('undoing a container-drop restores both the canvas position and the top-level parent', async () => {
@@ -911,7 +895,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     const L = makeLayerAPI(ydoc, () => layerEl, { id: 'user-a' }, TABLE, true)
     L.render(layerEl)
 
-    const dieBefore = L.getTtState(L.find('die1'))
+    const dieBefore = toyState(L.find('die1'))
 
     const containerEl   = layerEl.querySelector('[data-id="tray1"]')
     const containerGeom = getGeom(containerEl)
@@ -926,7 +910,7 @@ describe('undoToyGesture / redoToyGesture', () => {
     undoToyGesture(ydoc, layerEl, TABLE, 'user-a')
 
     expect(layerEl.querySelector('[data-id="die1"]').closest('[data-id="tray1"]')).toBeNull()
-    expect(L.getTtState(L.find('die1'))).toMatchObject({ cx: dieBefore.cx, cy: dieBefore.cy })
+    expect(toyState(L.find('die1'))).toMatchObject({ cx: dieBefore.cx, cy: dieBefore.cy })
   })
 })
 

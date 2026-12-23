@@ -279,14 +279,6 @@ function snapRadiusLevelToRadius(level, genType, xSpacing, ySpacing) {
   return Math.round(maxR * pct);
 }
 
-function snapRadiusStateToRadius(value, genType, xSpacing, ySpacing) {
-  const maxR = computeMaxSnapRadius(genType, xSpacing, ySpacing);
-  const n = Number(value ?? 0);
-  if (!Number.isFinite(maxR) || maxR <= 0) return 0;
-  if (n <= 4) return snapRadiusLevelToRadius(n, genType, xSpacing, ySpacing);
-  return Math.round(Math.min(n, maxR));
-}
-
 function snapRadiusRadiusToLevel(radius, genType, xSpacing, ySpacing) {
   const maxR = computeMaxSnapRadius(genType, xSpacing, ySpacing);
   if (!Number.isFinite(maxR) || maxR <= 0) return 2;
@@ -561,7 +553,7 @@ export function getAnchor(svgEl) {
   return geom ? { x: geom.x, y: geom.y } : { x: 0, y: 0 };
 }
 
-// ── ttState / ttStateSchema ───────────────────────────────────────────────────
+// ── ttStateSchema ─────────────────────────────────────────────────────────────
 
 function _resolveBounPosToolName(svgElOrType) {
   if (typeof svgElOrType === 'string') {
@@ -641,107 +633,6 @@ export function getTtStateSchema(svgElOrType) {
   }
 
   return { label: schema.label, type: 'boundary', 'data-tt-matches': matches, types: schema.types };
-}
-
-
-/**
- * Snapshot the full serialisable state of a bounPos element (<g>).
- * Extracts geometry from the child <path> d attribute and the group's
- * transform. Author/created are omitted — those are provenance, not element
- * state.
- */
-export function getTtState(el) {
-  if (!el) return null;
-  const id          = el.getAttribute('id');
-  const bounPosType = el.getAttribute('data-bounpos-type') ?? 'boundary';
-  const matches     = el.getAttribute('data-tt-matches') ?? '';
-  const path        = childByTag(el, 'path');
-  const { x, y, w, h } = path
-    ? worldRectOf(el, path)
-    : { x: 0, y: 0, w: 100, h: 100 };
-  const state = { id, bounPosType, 'data-tt-matches': matches, x, y, w, h };
-
-  if (bounPosType === 'pos-set') {
-    const genType = el.getAttribute('data-gen-type') ?? 'square';
-    const { xSpacing, ySpacing } = gridSpacingFromInput(genType, {
-      xSpacing: el.getAttribute('data-gen-x-spacing'),
-      ySpacing: el.getAttribute('data-gen-y-spacing'),
-      genParam: el.getAttribute('data-gen-param'),
-    });
-
-    state.genType    = genType;
-    state.xSpacing   = xSpacing;
-    state.ySpacing   = ySpacing;
-    state.snapRadius = snapRadiusRadiusToLevel(
-      el.getAttribute('data-snap-radius') ?? 30,
-      genType,
-      xSpacing,
-      ySpacing
-    );
-  }
-
-  return state;
-}
-
-function createBounPos(state, layerEl) {
-  if (state.bounPosType === 'pos-set') {
-    const { xSpacing, ySpacing } = gridSpacingFromInput(state.genType, state);
-    const circles = gridFillExtent(state.x, state.y, state.w, state.h, state.genType, xSpacing, ySpacing);
-
-    _createPositionSet(layerEl, {
-      id:         state.id,
-      matches:    state['data-tt-matches'],
-      snapRadius: snapRadiusStateToRadius(state.snapRadius ?? 10, state.genType, xSpacing, ySpacing),
-      genType:    state.genType,
-      xSpacing,
-      ySpacing,
-      x:          state.x,
-      y:          state.y,
-      w:          state.w,
-      h:          state.h,
-      circles,
-    });
-  } else {
-    BOUN_POS_TYPES.boundary.create(layerEl, {
-      id:     state.id,
-      matches: state['data-tt-matches'],
-      x:      state.x,
-      y:      state.y,
-      w:      state.w,
-      h:      state.h,
-    });
-  }
-}
-
-/**
- * Write a ttState snapshot back onto the layer: edits the element if it
- * exists, creates it if not.
- */
-export function applyTtState(layerEl, state) {
-  if (!state?.bounPosType) {
-    console.error('invalid bounPos state')
-    return;
-  }
-  if (!state?.id) {
-    createBounPos(state, layerEl);
-  } else {
-    editBounPos(state, layerEl);
-  }
-}
-
-function editBounPos(state, layerEl) {
-  // Note 'state' might be partial - only update attrs that are present
-  const existing = findEl(layerEl, state.id);
-  if (!existing) {
-    console.error('bounPos state id not found')
-    return
-  }
-
-  editEl(existing, state);
-
-  if (state.x !== undefined) {
-    applyMove(existing, state.x, state.y);
-  }
 }
 
 /**
@@ -933,12 +824,10 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     move:         (_layerEl, el, x, y) => applyMove(el, x, y),
     resize:       applyResize,
     edit:         editEl,
-    applyTtState,
     list:         layerData,
   }, () => ({
     getGeom,
     getAnchor,
-    getTtState,
     getTtStateSchema,
     selectModes,
     nextSelectMode,

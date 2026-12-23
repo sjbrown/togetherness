@@ -224,14 +224,6 @@ describe('basic operations', () => {
     expect(ops.size).toBe(1)
   })
 
-  test('getTtState reports schema keys, mapping SVG names back', () => {
-    const doc = makeDoc()
-    add(doc, { id: 'a', 'corner-r': 6, rotate: 30 })
-    expect(doc.L.getTtState(doc.L.find('a'))).toMatchObject({
-      type: 'rect', id: 'a', x: '10', width: '100', 'corner-r': '6', rotate: '30',
-    })
-  })
-
   test('listData lists shapes in z-order as layer-object descriptors', () => {
     const doc = makeDoc()
     add(doc, { id: 'r', type: 'rect' })
@@ -444,11 +436,11 @@ describe('getGeom', () => {
 describe('z-order', () => {
   test('delete + re-add moves a shape to the end of the layer', () => {
     const doc = makeDoc()
-    add(doc, { id: 'a' }); add(doc, { id: 'b' }); add(doc, { id: 'c' })
-    const state = doc.L.getTtState(doc.L.find('a'))
+    const a = { id: 'a', type: 'rect', x: 10, y: 10, width: 100, height: 50 }
+    add(doc, a); add(doc, { id: 'b' }); add(doc, { id: 'c' })
     runGesture(doc.ydoc, doc.layerEl, () => {
       deleteEl(doc.layerEl, 'a')
-      addEl(doc.layerEl, state)
+      addEl(doc.layerEl, a)
     }, { gesture: 'raise', authorId: 'me', tableId: doc.tableId })
     expect(idsOf(doc.layerEl)).toEqual(['b', 'c', 'a'])
   })

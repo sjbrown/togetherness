@@ -23,7 +23,7 @@ import {
   // Geometry queries
   getGeom, getAnchor, translationOf,
   // Edit schema
-  getTtStateSchema, getTtState, previewEdit,
+  getTtStateSchema, previewEdit,
   // Selection modes / resize
   selectModes, nextSelectMode, computeResize, applyResize, previewResize,
   // Drag context
@@ -869,13 +869,12 @@ describe('getSnapPoints', () => {
   });
 });
 
-describe('layerData / getTtState', () => {
-  test('layerData lists every element; getTtState reads the world rect back', () => {
+describe('layerData', () => {
+  test('lists every element', () => {
     const layer = makeLayer();
-    const { id } = addB(layer, { x: 10, y: 20, w: 200, h: 100 });
+    addB(layer, { x: 10, y: 20, w: 200, h: 100 });
     addPS(layer);
     expect(layerData(layer.layerEl).map(d => d.kind)).toEqual(['boundary', 'pos-set']);
-    expect(getTtState(findEl(layer.layerEl, id))).toMatchObject({ x: 10, y: 20, w: 200, h: 100, bounPosType: 'boundary' });
   });
 });
 
