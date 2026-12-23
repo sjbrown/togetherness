@@ -41,7 +41,7 @@ export const SELECT_TOOL = {
   params: {
     type: 'object',
     properties: {
-      multi: { title: 'Multi-select', type: 'boolean', 'x-show': ['add', 'addQuick'] },
+      multi: { title: 'Multi-select', type: 'boolean', 'x-show': ['add', 'readyMenu:add'] },
     },
   },
 };

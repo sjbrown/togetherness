@@ -379,7 +379,7 @@ export const BOUN_POS_TYPES = {
         type:       { type: 'string', 'x-show': [] },
         'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
         snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
-        spacing:    { type: 'integer', minimum: 20, maximum: 200, multipleOf: 4, 'x-show': ['addQuick'] },
+        spacing:    { type: 'integer', minimum: 20, maximum: 200, multipleOf: 4, 'x-show': ['readyMenu:add'] },
         xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
         ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
       },

@@ -109,7 +109,7 @@ under its type name, and it will be placeable from the palette:
   "params": {
     "type": "object",
     "properties": {
-      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "addQuick"] }
+      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "readyMenu:add"] }
     }
   }
 }
@@ -136,7 +136,7 @@ A property in `params` uses these JSON Schema keywords:
 | `minimum`, `maximum` | A number's range. |
 | `multipleOf` | A `"number"`'s step. |
 | `readOnly` | When true, the value is shown but not editable. |
-| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
+| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"readyMenu:add"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
 
 Two param names mean something to the platform:
 

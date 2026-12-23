@@ -479,10 +479,10 @@ function gatherTtStateData() {
  * renderSchemaField — unified field renderer for Edit panel, Tools panel, and toolOpts popup.
  *
  * ctx must include:
- *   mode     — 'edit' | 'add' | 'addQuick'
+ *   mode     — 'edit' | 'add' | 'readyMenu:add'
  *   id       — (edit mode) element id for App.commitEdit calls
- *   toolName — (add/addQuick mode) tool name for App.setToolParam calls
- *   label    — (add/addQuick mode) human label for the field
+ *   toolName — (add/readyMenu:add mode) tool name for App.setToolParam calls
+ *   label    — (add/readyMenu:add mode) human label for the field
  *
  * typeSpec is a types entry from a ttStateSchema, a JSON Schema property:
  *   { type, format?, title?, minimum?, maximum?, multipleOf?, readOnly?, x-show? }
@@ -490,7 +490,7 @@ function gatherTtStateData() {
  *   readOnly — (string, edit mode) shown but never committed
  *
  * x-show filtering:
- *   'addQuick' surface — only rendered if x-show explicitly includes 'addQuick'
+ *   'readyMenu:add' surface — only rendered if x-show explicitly includes 'readyMenu:add'
  *   'edit'/'add'       — rendered if x-show is absent, OR includes the surface token
  *   x-show: []         — never rendered anywhere (geometry, internal ids)
  */
@@ -502,8 +502,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
   const { type, format } = spec;
 
   // ── show filtering ─────────────────────────────────────────────────────────
-  if (mode === 'addQuick') {
-    if (!Array.isArray(show) || !show.includes('addQuick')) return '';
+  if (mode === 'readyMenu:add') {
+    if (!Array.isArray(show) || !show.includes('readyMenu:add')) return '';
   } else {
     if (Array.isArray(show) && show.length === 0) return '';
     if (Array.isArray(show) && !show.includes(mode)) return '';
@@ -604,8 +604,8 @@ function renderSchemaField(key, value, typeSpec, ctx) {
 export function wireColorPickers(container) {
   if (!container) return;
   container.querySelectorAll('[data-cp-wire]').forEach(field => {
-    const mode    = field.dataset.cpMode;   // 'edit' | 'add' | 'addQuick'
-    const target  = field.dataset.cpTarget; // element id (edit) or tool name (add/addQuick)
+    const mode    = field.dataset.cpMode;   // 'edit' | 'add' | 'readyMenu:add'
+    const target  = field.dataset.cpTarget; // element id (edit) or tool name (add/readyMenu:add)
     const key     = field.dataset.cpKey;
     const hasOpacity = field.dataset.cpOpacity === 'true';
     const picker  = field.querySelector('color-picker');
@@ -639,7 +639,7 @@ export function wireColorPickers(container) {
 // After any innerHTML assignment that may contain `[data-rt-wire]`
 // elements, call wireRangeTicked(container) to attach listeners.
 //
-// 'add'/'addQuick'/'checkpoint' fields never write anywhere that triggers
+// 'add'/'readyMenu:add'/'checkpoint' fields never write anywhere that triggers
 // a re-render (App.setToolParam and onCheckpointFrequencyInput both just
 // mutate local state / patch one label), so they wire 'range-changed'
 // (fires on every drag tick) straight through — there's nothing to
@@ -661,8 +661,8 @@ export function wireColorPickers(container) {
 export function wireRangeTicked(container) {
   if (!container) return;
   container.querySelectorAll('range-ticked[data-rt-wire]').forEach(el => {
-    const mode   = el.dataset.rtMode;   // 'edit' | 'add' | 'addQuick' | 'checkpoint'
-    const target = el.dataset.rtTarget; // element id (edit) or tool name (add/addQuick)
+    const mode   = el.dataset.rtMode;   // 'edit' | 'add' | 'readyMenu:add' | 'checkpoint'
+    const target = el.dataset.rtTarget; // element id (edit) or tool name (add/readyMenu:add)
     const key    = el.dataset.rtKey;
 
     if (mode === 'edit') {
@@ -703,7 +703,7 @@ export function editBody(data) {
 /**
  * toolOptsHTML(data) -- PURE.
  *   data = { label, toolName, schema:{types,values} }
- *   Renders only fields with show includes 'addQuick'.
+ *   Renders only fields with show includes 'readyMenu:add'.
  */
 export function toolOptsHTML(data) {
   const schema = data.schema ?? {};
@@ -711,7 +711,7 @@ export function toolOptsHTML(data) {
   const values = data.values ?? schema.values ?? {};
   const rows = Object.entries(types)
     .map(([key, typeSpec]) => renderSchemaField(key, values[key], typeSpec,
-        { mode: 'addQuick', toolName: data.toolName ?? data.label }))
+        { mode: 'readyMenu:add', toolName: data.toolName ?? data.label }))
     .join('');
   return rows
     ? `<h3>${data.label} options</h3>${rows}`
