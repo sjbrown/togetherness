@@ -319,7 +319,7 @@ var progress_bar = {
     progress_bar.layout(elem)
   },
 
-  editableFields: function(elem, defaults = {}) {
+  editableFields: function(elem, defaults) {
     const pb = progress_bar
     const colors = pb.colors_of(elem)
     return {
@@ -335,15 +335,15 @@ var progress_bar = {
         show_value:  pb.shows_value(elem),
       },
       types: {
-        max:         { ...defaults.max, type: 'integer', minimum: 1, maximum: pb.MAX_LIMIT },
+        max:         { ...defaults.max, maximum: pb.MAX_LIMIT },
         value:       { type: 'integer', title: 'Value', minimum: 0, maximum: pb.max_of(elem), 'x-show': ['edit'] },
-        fill:        { ...defaults.fill, type: 'string', format: 'color' },
-        empty_fill:  { ...defaults.empty_fill, type: 'string', format: 'color' },
-        bg_fill:     { ...defaults.bg_fill, type: 'string', format: 'color' },
-        style:       { ...defaults.style, type: 'integer', minimum: 0, maximum: Object.keys(pb.STYLES).length - 1 },
-        corners:     { ...defaults.corners, type: 'integer', minimum: 0, maximum: Object.keys(pb.CORNERS).length - 1 },
-        show_name:   { ...defaults.show_name, type: 'boolean' },
-        show_value:  { ...defaults.show_value, type: 'boolean' },
+        fill:        defaults.fill,
+        empty_fill:  defaults.empty_fill,
+        bg_fill:     defaults.bg_fill,
+        style:       { ...defaults.style, maximum: Object.keys(pb.STYLES).length - 1 },
+        corners:     { ...defaults.corners, maximum: Object.keys(pb.CORNERS).length - 1 },
+        show_name:   defaults.show_name,
+        show_value:  defaults.show_value,
       },
     }
   },

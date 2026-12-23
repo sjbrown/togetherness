@@ -176,7 +176,14 @@
     "created_deck": {
       "label": "Deck",
       "file": "created_deck.svg",
-      "palette": false
+      "palette": false,
+      "params": {
+        "type": "object",
+        "properties": {
+          "show_count":     { "title": "Show card count", "type": "boolean", "x-show": ["edit"] },
+          "show_deck_name": { "title": "Show deck name", "type": "boolean", "x-show": ["edit"] }
+        }
+      }
     },
     "stack": {
       "label": "Stack",

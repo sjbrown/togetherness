@@ -334,15 +334,15 @@ var note_card = {
     note_card.render(elem)
   },
 
-  editableFields: function(elem, defaults = {}) {
+  editableFields: function(elem, defaults) {
     return {
       values: {
         front_text: elem.getAttribute('data-front-text') ?? '',
         back_text:  elem.getAttribute('data-back-text') ?? '',
       },
       types: {
-        front_text: { ...defaults.front_text, type: 'string' },
-        back_text:  { ...defaults.back_text, type: 'string' },
+        front_text: defaults.front_text,
+        back_text:  defaults.back_text,
       },
     }
   },

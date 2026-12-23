@@ -194,9 +194,10 @@ entire public contract. Recognized members:
   color/name, as `{ values, types }`. Each type is a JSON Schema property,
   written like one in `params` above (see `note_card.svg`'s text fields).
   `defaults` holds your registry entry's params that show in the Edit panel,
-  by key, so you can reuse their titles and ranges:
-  `max: { ...defaults.max, maximum: 20 }`. It's only a help: the panel offers
-  the fields you return.
+  by key. Don't repeat what they say: return `defaults.front_text` as it is,
+  or change only what differs, as in `{ ...defaults.max, maximum: 20 }`. The
+  panel offers the fields you return. A type with `"palette": false` can
+  declare `params` just for this, with `"x-show": ["edit"]`.
 - **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
   on a preview copy of `elem` while a slider is dragged, so work from
   `elem` and `editData` alone.
