@@ -626,7 +626,6 @@ export function getTtStateSchema(svgElOrType) {
   }
   const shapeDef = def ?? SHAPE_TYPES.rect;
   const { schema } = shapeDef;
-  const reverseMap = Object.fromEntries(Object.entries(shapeDef.attrMap ?? {}).map(([k, v]) => [v, k]));
   if (!svgElOrType || typeof svgElOrType === 'string') {
     const { id: _id, type: _type, ...rest } = schema.values;
     return { label: schema.label, ...rest, types: schema.types };

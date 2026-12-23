@@ -478,6 +478,21 @@ export function applyMove(el, x, y) {
   el.setAttribute('transform', translateAttr(x - localX, y - localY));
 }
 
+/** A pos-set's grid, off its attributes. snapRadius is the 1-4 level. */
+function gridOf(el) {
+  const genType = el.getAttribute('data-gen-type') ?? 'square';
+  const { xSpacing, ySpacing } = gridSpacingFromInput(genType, {
+    xSpacing: el.getAttribute('data-gen-x-spacing'),
+    ySpacing: el.getAttribute('data-gen-y-spacing'),
+    genParam: el.getAttribute('data-gen-param'),
+  });
+  const snapRadius = snapRadiusRadiusToLevel(
+    el.getAttribute('data-snap-radius') ?? 30,
+    genType, xSpacing, ySpacing
+  );
+  return { genType, xSpacing, ySpacing, snapRadius };
+}
+
 const MIN_BOUNPOS_RESIZE_SIZE = 30; // Can't resize below this limit
 
 export function computeResize(mode, startRect, corner, px, py) {
@@ -503,20 +518,11 @@ export function applyResize(el, x, y, width, height) {
   }
 
   if (type === 'pos-set') {
-    const genType = el.getAttribute('data-gen-type') ?? 'square';
-    const { xSpacing, ySpacing } = gridSpacingFromInput(genType, {
-      xSpacing: el.getAttribute('data-gen-x-spacing'),
-      ySpacing: el.getAttribute('data-gen-y-spacing'),
-      genParam: el.getAttribute('data-gen-param'),
-    });
-    const snapRadiusLevel = snapRadiusRadiusToLevel(
-      Number(el.getAttribute('data-snap-radius') ?? 30),
-      genType, xSpacing, ySpacing
-    );
+    const { snapRadius: snapRadiusLevel, ...grid } = gridOf(el);
     // rebuildPositionSetGrid reads its extent off the path's own 'd' —
     // already updated above, so it regenerates the grid against the NEW
     // rect, not the pre-resize one.
-    rebuildPositionSetGrid(el, { genType, xSpacing, ySpacing, snapRadiusLevel });
+    rebuildPositionSetGrid(el, { ...grid, snapRadiusLevel });
   }
 }
 
@@ -555,26 +561,6 @@ export function getAnchor(svgEl) {
 
 // ── ttStateSchema ─────────────────────────────────────────────────────────────
 
-function _resolveBounPosToolName(svgElOrType) {
-  if (typeof svgElOrType === 'string') {
-    // Direct tool name lookup first
-    if (BOUN_POS_TYPES[svgElOrType]) return svgElOrType;
-    // bounPosType string — pick first matching tool entry
-    return Object.keys(BOUN_POS_TYPES)
-      .find(k => BOUN_POS_TYPES[k].bounPosType === svgElOrType)
-      ?? 'boundary';
-  }
-
-  const bounPosType = svgElOrType?.getAttribute?.('data-bounpos-type') ?? 'boundary';
-  const genType     = svgElOrType?.getAttribute?.('data-gen-type') ?? null;
-
-  return Object.keys(BOUN_POS_TYPES).find(k => {
-    const d = BOUN_POS_TYPES[k];
-    return d.bounPosType === bounPosType &&
-      (genType ? d.genType === genType : d.genType === null || d.genType === 'square');
-  }) ?? 'boundary';
-}
-
 export function getTtStateSchema(svgElOrType) {
   // Resolve to a BOUN_POS_TYPES key.
   // Accepts: tool name ('boundary','pos-grid-sq','pos-grid-hex','pos-grid-flat-hex'),
@@ -608,18 +594,7 @@ export function getTtStateSchema(svgElOrType) {
   const matches     = svgElOrType.getAttribute('data-tt-matches') ?? '';
 
   if (bounPosType === 'pos-set') {
-    const genType = svgElOrType.getAttribute('data-gen-type') ?? 'square';
-    const { xSpacing, ySpacing } = gridSpacingFromInput(genType, {
-      xSpacing: svgElOrType.getAttribute('data-gen-x-spacing'),
-      ySpacing: svgElOrType.getAttribute('data-gen-y-spacing'),
-      genParam: svgElOrType.getAttribute('data-gen-param'),
-    });
-    const snapRadius = snapRadiusRadiusToLevel(
-      svgElOrType.getAttribute('data-snap-radius') ?? 30,
-      genType,
-      xSpacing,
-      ySpacing
-    );
+    const { xSpacing, ySpacing, snapRadius } = gridOf(svgElOrType);
 
     return {
       label: schema.label,
@@ -701,8 +676,7 @@ export function previewEdit(ghostEl, editData) {
   if (ghostEl.getAttribute('data-bounpos-type') !== 'pos-set') return;
   if (editData.xSpacing === undefined && editData.ySpacing === undefined && editData.snapRadius === undefined) return;
 
-  const current = getTtStateSchema(ghostEl);
-  const genType = ghostEl.getAttribute('data-gen-type') ?? 'square';
+  const current = gridOf(ghostEl);
   // Whichever of the three keys aren't present in editData are read
   // off ghostEl's own current attributes
   const xSpacing        = editData.xSpacing   ?? current.xSpacing;
@@ -714,7 +688,7 @@ export function previewEdit(ghostEl, editData) {
   const extent = localRectOf(ghostPath);
   const { circles, r } = computeGridPositions(
     extent,
-    genType, xSpacing, ySpacing, snapRadiusLevel
+    current.genType, xSpacing, ySpacing, snapRadiusLevel
   );
 
   _rebuildGhostCircles(ghostEl, circles, r);
@@ -735,11 +709,10 @@ export function previewResize(ghostEl, x, y, width, height) {
 
   if (ghostEl.getAttribute('data-bounpos-type') !== 'pos-set') return;
 
-  const current = getTtStateSchema(ghostEl);
-  const genType = ghostEl.getAttribute('data-gen-type') ?? 'square';
+  const { genType, xSpacing, ySpacing, snapRadius } = gridOf(ghostEl);
   const { circles, r } = computeGridPositions(
     { x: 0, y: 0, w: width, h: height },
-    genType, current.xSpacing, current.ySpacing, current.snapRadius
+    genType, xSpacing, ySpacing, snapRadius
   );
 
   _rebuildGhostCircles(ghostEl, circles, r);
