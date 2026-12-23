@@ -42,17 +42,40 @@ beforeAll(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
+// The Edit-panel fields of a toyType placed with its default options.
+async function editTypes(toyType) {
+  const ydoc = new Y.Doc()
+  const layerEl = document.createElementNS(SVG_NS, 'g')
+  layerEl.id = 'toys-layer'
+  ensureLayerId(layerEl, TOYS_LAYER)
+  const toyEl = addToyEl(ydoc, layerEl, { id: `t-${toyType}`, toyType, x: 100, y: 100, color: '#888888' }, await fetchToySvgText(toyType))
+  await activateToyScripts(ydoc, toyType)
+  const def = toyTypeDef(toyType)
+  runInitializers(toyEl, toyType, toolInitArgs(def, paramDefaults(def.params), '#888888'))
+  return getTtStateSchema(toyEl).types
+}
+
 describe('toy Edit-panel fields', () => {
   test.each(registeredToyTypes())('%s', async (toyType) => {
-    const ydoc = new Y.Doc()
-    const layerEl = document.createElementNS(SVG_NS, 'g')
-    layerEl.id = 'toys-layer'
-    ensureLayerId(layerEl, TOYS_LAYER)
-    const toyEl = addToyEl(ydoc, layerEl, { id: `t-${toyType}`, toyType, x: 100, y: 100, color: '#888888' }, await fetchToySvgText(toyType))
-    await activateToyScripts(ydoc, toyType)
-    const def = toyTypeDef(toyType)
-    runInitializers(toyEl, toyType, toolInitArgs(def, paramDefaults(def.params), '#888888'))
-    expectValidFields(getTtStateSchema(toyEl).types)
+    expectValidFields(await editTypes(toyType))
+  })
+
+  test("color takes the registry param's title", async () => {
+    expect((await editTypes('dice_d6')).color).toMatchObject({ type: 'string', format: 'color', title: 'Die color' })
+  })
+
+  test('the registry can hide the color of a toy that has a color filter', async () => {
+    expect(await editTypes('supply')).not.toHaveProperty('color')
+  })
+
+  test('color and name are offered by a colorable, named toy whose registry entry declares neither', async () => {
+    const { color, name } = await editTypes('created_deck')
+    expect(color).toMatchObject({ format: 'color', title: 'Color' })
+    expect(name).toMatchObject({ type: 'string', title: 'Name' })
+  })
+
+  test('a toy without a color filter gets no built-in color', async () => {
+    expect(await editTypes('hex_tile')).not.toHaveProperty('color')
   })
 })
 

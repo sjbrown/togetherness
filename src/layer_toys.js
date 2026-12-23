@@ -1432,6 +1432,20 @@ function toyEditableFields(svgEl, toyType) {
   return ns ? ns.editableFields(svgEl) : { values: {}, types: {} }
 }
 
+function showsInEdit(param) {
+  return !param['x-show'] || param['x-show'].includes('edit')
+}
+
+/**
+ * The Edit-panel type for color or name, which the platform reads and
+ * writes itself. The registry's param of that name titles it, or hides it
+ * by leaving 'edit' out of x-show; an undeclared one is always shown.
+ */
+function builtInField(toyType, key, type) {
+  const param = toyTypeDef(toyType)?.params.properties?.[key] ?? {}
+  return showsInEdit(param) ? { [key]: { ...param, ...type, title: param.title ?? type.title } } : {}
+}
+
 /**
  * Return the ttStateSchema for a rendered toy element.
  * Color is read from the data-color attribute on the <g> wrapper.
@@ -1445,16 +1459,16 @@ export function getTtStateSchema(svgEl) {
   function isColorable() {
     return svgEl.querySelector(`.${toyId}__tt_color_filter`) !== null
   }
-  const { values: extraValues, types: extraTypes } =
-    toyEditableFields(svgEl, svgEl.getAttribute('data-toy-type'))
+  const toyType = svgEl.getAttribute('data-toy-type')
+  const { values: extraValues, types: extraTypes } = toyEditableFields(svgEl, toyType)
 
   return {
     color: svgEl.getAttribute('data-color') ?? '#888',
     ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
     ...extraValues,
     types: {
-      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color' } } : {}),   // no alpha — toy opacity is not user-editable
-      ...(nameEl ? { name: { type: 'string', 'x-show': ['edit'] } } : {}),
+      ...(isColorable(svgEl) ? builtInField(toyType, 'color', { type: 'string', format: 'color', title: 'Color' }) : {}),   // no alpha — toy opacity is not user-editable
+      ...(nameEl ? builtInField(toyType, 'name', { type: 'string', title: 'Name' }) : {}),
       ...extraTypes,
     },
   };

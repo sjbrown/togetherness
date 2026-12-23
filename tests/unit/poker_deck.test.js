@@ -533,7 +533,7 @@ describe('poker_deck: deck name', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.name).toBe('deck1')
-    expect(schema.types.name).toMatchObject({ type: 'string', 'x-show': ['edit'] })
+    expect(schema.types.name).toMatchObject({ type: 'string', title: 'Name' })
     expect(schema.types.name.readonly).toBeFalsy()
     expect(schema.types.deck_name).toBeUndefined()
 

@@ -729,7 +729,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     const trayEl = await addToy(ydoc, layerEl, { id: 'tray1', toyType: 'tray_sum', x: 0, y: 0, color: '#5e7ea8' })
 
     const traySchema = getTtStateSchema(trayEl)
-    expect(traySchema.types.color).toEqual({ type: 'string', format: 'color' })
+    expect(traySchema.types.color).toMatchObject({ type: 'string', format: 'color' })
     expect(traySchema.color).toBe('#5e7ea8')
   })
 
