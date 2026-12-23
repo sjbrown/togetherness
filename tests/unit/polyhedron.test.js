@@ -81,8 +81,13 @@ describe('polyhedron — tool entry', () => {
     expect(paramDefaults(def.params)).toMatchObject({ numFaces: 20, showNumFaces: true })
     expect(def.params.properties.numFaces).toMatchObject({ type: 'integer', 'x-show': ['add'] })
     expect(def.params.properties.showNumFaces).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', numFaces: 7, showNumFaces: false }, '#000'))
+    expect(toolInitArgs(def, { color: '#fff', numFaces: 7, showNumFaces: false }, '#000'))
       .toMatchObject({ numFaces: 7, showNumFaces: false })
+  })
+
+  test('an unset color falls back to the caller\'s', () => {
+    const def = toyTypeDef('polyhedron')
+    expect(toolInitArgs(def, {}, '#123456').color).toBe('#123456')
   })
 
   test('uses the dice helper namespace alongside its own', async () => {

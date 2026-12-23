@@ -24,7 +24,7 @@ test('tools panel shows a toy preview that follows the colour', async ({ page })
 
   const matrix = () => preview.locator('feColorMatrix').first().getAttribute('values');
   const before = await matrix();
-  await page.evaluate(() => { window.App.setToolParam('d6', 'fill', '#2040e0'); window.UI.refreshFromDoc(); });
+  await page.evaluate(() => { window.App.setToolParam('d6', 'color', '#2040e0'); window.UI.refreshFromDoc(); });
   await expect.poll(matrix).not.toBe(before);
 });
 
@@ -42,7 +42,7 @@ test('add cursor preview is tinted with the tool colour', async ({ page }) => {
   await expect(clone).toHaveCount(1, { timeout: 5000 });
   const before = await clone.getAttribute('values');
 
-  await page.evaluate(() => window.App.setToolParam('d6', 'fill', '#2040e0'));
+  await page.evaluate(() => window.App.setToolParam('d6', 'color', '#2040e0'));
   await page.mouse.move(box.x + 220, box.y + 220);
   await expect.poll(() => clone.getAttribute('values')).not.toBe(before);
 });

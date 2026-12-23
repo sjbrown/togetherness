@@ -237,8 +237,8 @@ describe('poker_deck: start_shuffled', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params).start_shuffled).toBe(true)
     expect(def.params.properties.start_shuffled).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
-    expect(toolInitArgs(def, { fill: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
+    expect(toolInitArgs(def, { color: '#fff', start_shuffled: false }, '#000').start_shuffled).toBe(false)
+    expect(toolInitArgs(def, { color: '#fff', start_shuffled: true }, '#000').start_shuffled).toBe(true)
   })
 
   test('start_shuffled: true reorders the same 52 cards', async () => {
@@ -407,8 +407,8 @@ describe('poker_deck: deck_summary count', () => {
   test('the Tools panel offers show_count (default on) and passes it through as an init arg', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params).show_count).toBe(true)
-    expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    expect(toolInitArgs(def, { fill: '#fff', show_count: false }, '#000').show_count).toBe(false)
+    expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add', 'edit'] })
+    expect(toolInitArgs(def, { color: '#fff', show_count: false }, '#000').show_count).toBe(false)
   })
 
   test('the Edit panel can toggle it on a placed deck', async () => {
@@ -416,7 +416,7 @@ describe('poker_deck: deck_summary count', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.show_count).toBe(true)
-    expect(schema.types.show_count).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
+    expect(schema.types.show_count).toMatchObject({ type: 'boolean', title: 'Show card count' })
 
     editEl(deck, { show_count: false })
     expect(getTtStateSchema(deck).show_count).toBe(false)
@@ -533,7 +533,7 @@ describe('poker_deck: deck name', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.name).toBe('deck1')
-    expect(schema.types.name).toMatchObject({ type: 'string', 'x-show': ['edit'] })
+    expect(schema.types.name).toMatchObject({ type: 'string', title: 'Name' })
     expect(schema.types.name.readonly).toBeFalsy()
     expect(schema.types.deck_name).toBeUndefined()
 
@@ -582,15 +582,15 @@ describe('poker_deck: deck name', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params)).toMatchObject({ deck_name: '', show_deck_name: true })
     expect(def.params.properties.deck_name).toMatchObject({ type: 'string', 'x-show': ['add'] })
-    expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
-    const args = toolInitArgs(def, { fill: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
+    expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add', 'edit'] })
+    const args = toolInitArgs(def, { color: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
     expect(args).toMatchObject({ deck_name: 'mine', show_deck_name: false })
   })
 
   test('the Edit panel toggles the label independently of the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
+    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', title: 'Show deck name' })
     editEl(deck, { show_deck_name: false })
     expect(getTtStateSchema(deck)).toMatchObject({ show_deck_name: false, show_count: true })
     editEl(deck, { show_deck_name: true })

@@ -117,7 +117,7 @@ describe('note_card toy', () => {
   test('declares its resize limits and default colour', async () => {
     const { card } = await table()
     expect(resizeLimits(card())).toEqual({ min: { w: 50, h: 50 }, max: { w: 300, h: 300 } })
-    expect(paramDefaults(toyTypeDef('note_card').params).fill).toBe('#f4ffb3')
+    expect(paramDefaults(toyTypeDef('note_card').params).color).toBe('#f4ffb3')
   })
 
   test('placing it writes both texts and draws them, in the default font', async () => {
@@ -243,7 +243,7 @@ describe('note_card toy', () => {
   })
 
   test('the toolbar offers it with front and back text', () => {
-    expect(Object.keys(toyTypeDef('note_card').params.properties)).toEqual(['fill', 'front_text', 'back_text'])
+    expect(Object.keys(toyTypeDef('note_card').params.properties)).toEqual(['color', 'front_text', 'back_text'])
   })
 
   test('the readyMenu omits Font and Size; the radial menu keeps them', async () => {

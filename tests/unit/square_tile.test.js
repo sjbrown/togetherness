@@ -82,13 +82,13 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('square_tile — tool entry', () => {
-  test('is registered, and passes positions and back_fill through as add-only init args', () => {
+  test('is registered, and passes positions and back_fill through as init args', () => {
     const def = paletteTools().find(t => t.toyType === 'square_tile')
     expect(toyTypeDef('square_tile')).toBe(def)
     expect(def.url).toBe('toy/square_tile.svg')
     expect(paramDefaults(def.params)).toMatchObject({ fill: '#e8d9b5', back_fill: '#8a7445', positions: 1 })
     expect(def.params.properties.positions).toMatchObject({ type: 'integer', minimum: 0, maximum: 9, 'x-show': ['add'] })
-    expect(def.params.properties.back_fill).toMatchObject({ type: 'string', format: 'color', 'x-show': ['add'] })
+    expect(def.params.properties.back_fill).toMatchObject({ type: 'string', format: 'color', 'x-show': ['add', 'edit'] })
     expect(toolInitArgs(def, { fill: '#111111', back_fill: '#222222', positions: 7 }, '#000'))
       .toMatchObject({ color: '#111111', back_fill: '#222222', positions: 7 })
   })
@@ -306,14 +306,14 @@ describe('square_tile — edit', () => {
     const layerEl = freshLayer()
     const el = await placeTile(ydoc, layerEl, 't1', { color: '#336699', back_fill: '#993322', positions: 2 })
     const schema = getTtStateSchema(el)
-    expect(schema).toMatchObject({ front_color: '#336699', back_color: '#993322' })
-    expect(schema.types.front_color).toMatchObject({ type: 'string', format: 'color' })
-    expect(schema.types.back_color).toMatchObject({ type: 'string', format: 'color' })
+    expect(schema).toMatchObject({ fill: '#336699', back_fill: '#993322' })
+    expect(schema.types.fill).toMatchObject({ type: 'string', format: 'color' })
+    expect(schema.types.back_fill).toMatchObject({ type: 'string', format: 'color' })
     expect(schema.types.positions).toBeUndefined()
 
-    editEl(el, { back_color: '#00ff00' })
+    editEl(el, { back_fill: '#00ff00' })
     expect(fills(el)).toEqual({ front: '#336699', back: '#00ff00' })
-    editEl(el, { front_color: '#0000ff' })
+    editEl(el, { fill: '#0000ff' })
     expect(fills(el)).toEqual({ front: '#0000ff', back: '#00ff00' })
     expect(layoutOf(el)).toBe('layout_2')
   })

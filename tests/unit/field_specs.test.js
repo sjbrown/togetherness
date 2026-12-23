@@ -42,18 +42,86 @@ beforeAll(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
+// The Edit-panel fields of a toyType placed with its default options.
+async function editTypes(toyType) {
+  const ydoc = new Y.Doc()
+  const layerEl = document.createElementNS(SVG_NS, 'g')
+  layerEl.id = 'toys-layer'
+  ensureLayerId(layerEl, TOYS_LAYER)
+  const toyEl = addToyEl(ydoc, layerEl, { id: `t-${toyType}`, toyType, x: 100, y: 100, color: '#888888' }, await fetchToySvgText(toyType))
+  await activateToyScripts(ydoc, toyType)
+  const def = toyTypeDef(toyType)
+  runInitializers(toyEl, toyType, toolInitArgs(def, paramDefaults(def.params), '#888888'))
+  return getTtStateSchema(toyEl).types
+}
+
 describe('toy Edit-panel fields', () => {
   test.each(registeredToyTypes())('%s', async (toyType) => {
-    const ydoc = new Y.Doc()
-    const layerEl = document.createElementNS(SVG_NS, 'g')
-    layerEl.id = 'toys-layer'
-    ensureLayerId(layerEl, TOYS_LAYER)
-    const toyEl = addToyEl(ydoc, layerEl, { id: `t-${toyType}`, toyType, x: 100, y: 100, color: '#888888' }, await fetchToySvgText(toyType))
-    await activateToyScripts(ydoc, toyType)
-    const def = toyTypeDef(toyType)
-    runInitializers(toyEl, toyType, toolInitArgs(def, paramDefaults(def.params), '#888888'))
-    expectValidFields(getTtStateSchema(toyEl).types)
+    expectValidFields(await editTypes(toyType))
   })
+
+  test("color takes the registry param's title", async () => {
+    expect((await editTypes('dice_d6')).color).toMatchObject({ type: 'string', format: 'color', title: 'Die color' })
+  })
+
+  test('the registry can hide the color of a toy that has a color filter', async () => {
+    expect(await editTypes('supply')).not.toHaveProperty('color')
+  })
+
+  test('color and name are offered by a colorable, named toy whose registry entry declares neither', async () => {
+    const { color, name } = await editTypes('created_deck')
+    expect(color).toMatchObject({ format: 'color', title: 'Color' })
+    expect(name).toMatchObject({ type: 'string', title: 'Name' })
+  })
+
+  test('a toy without a color filter gets no built-in color', async () => {
+    expect(await editTypes('hex_tile')).not.toHaveProperty('color')
+  })
+})
+
+test('every toy Edit-panel field has a title', async () => {
+  for (const toyType of registeredToyTypes()) {
+    for (const [key, type] of Object.entries(await editTypes(toyType))) {
+      expect({ toyType, key, title: type.title }).toEqual({ toyType, key, title: expect.any(String) })
+    }
+  }
+})
+
+test("editableFields gets the registry params that show in the Edit panel, as copies", async () => {
+  await activateToyScripts(new Y.Doc(), 'poker_deck')
+  const { properties } = toyTypeDef('poker_deck').params
+  const editableFields = vi.spyOn(globalThis.poker_deck, 'editableFields')
+  await editTypes('poker_deck')
+  const defaults = editableFields.mock.calls[0][1]
+  editableFields.mockRestore()
+  expect(defaults).toEqual({ color: properties.color, show_count: properties.show_count, show_deck_name: properties.show_deck_name })
+  expect(defaults.show_count).not.toBe(properties.show_count)
+})
+
+// Registry params the Edit panel offers under another key.
+const EDITED_AS = { poker_deck: { deck_name: 'name' } }
+
+describe("a registry param's x-show says whether the Edit panel offers it", () => {
+  test.each(registeredToyTypes())('%s', async (toyType) => {
+    const params = Object.entries(toyTypeDef(toyType).params.properties)
+      .filter(([key]) => !EDITED_AS[toyType]?.[key])
+    const declared = params.filter(([, p]) => !p['x-show'] || p['x-show'].includes('edit')).map(([key]) => key)
+    const types = await editTypes(toyType)
+    expect(params.map(([key]) => key).filter(key => key in types)).toEqual(declared)
+    for (const renamed of Object.values(EDITED_AS[toyType] ?? {})) expect(types).toHaveProperty(renamed)
+  })
+})
+
+// The Tools panel's ranges are static; the toy's own are authoritative.
+test("a param's range in the registry matches the toy's Edit-panel range", async () => {
+  for (const toyType of registeredToyTypes()) {
+    const types = await editTypes(toyType)
+    for (const [key, param] of Object.entries(toyTypeDef(toyType).params.properties)) {
+      if (!types[key]) continue
+      expect({ toyType, key, min: types[key].minimum, max: types[key].maximum })
+        .toEqual({ toyType, key, min: param.minimum, max: param.maximum })
+    }
+  }
 })
 
 describe('drawing fields', () => {

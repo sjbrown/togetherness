@@ -444,13 +444,14 @@ export function buildToyEl(attrs, svgText) {
 }
 
 /**
- * The options a tool's toy is initialized with: its colour plus every
- * declared param's current value.
+ * The options a tool's toy is initialized with: every declared param's
+ * current value, plus its colour. A toy that paints itself directly has a
+ * `fill` param instead of `color`, and its fill counts as its colour.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
-    color: params.fill ?? fallbackColor,
     ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
+    color: params.color ?? params.fill ?? fallbackColor,
   }
 }
 
@@ -1418,17 +1419,36 @@ export function getTtState(toyEl) {
 // ── ttState / ttStateSchema ───────────────────────────────────────────────────
 
 /**
- * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below, each
- * type a JSON Schema property (see tools-schema.js) — see
- * note_card's text fields. First namespace that defines it
- * wins; { values: {}, types: {} } if none do.
+ * A toy's own namespace(s) may define `editableFields(elem, defaults)`,
+ * returning extra { values, types } beyond the generic color/name fields
+ * below, each type a JSON Schema property (see tools-schema.js) — see
+ * note_card's text fields. `defaults` holds the registry's params that show
+ * in the Edit panel, for the toy to build its types from; what it returns
+ * is what the panel offers. First namespace that defines it wins;
+ * { values: {}, types: {} } if none do.
  */
 function toyEditableFields(svgEl, toyType) {
   const ns = getNamespacesForType(toyType)
     .map(name => globalThis[name])
     .find(ns => ns && typeof ns.editableFields === 'function')
-  return ns ? ns.editableFields(svgEl) : { values: {}, types: {} }
+  if (!ns) return { values: {}, types: {} }
+  const params = Object.entries(toyTypeDef(toyType)?.params.properties ?? {})
+  const defaults = Object.fromEntries(params.filter(([, param]) => showsInEdit(param)).map(([key, param]) => [key, { ...param }]))
+  return ns.editableFields(svgEl, defaults)
+}
+
+function showsInEdit(param) {
+  return !param['x-show'] || param['x-show'].includes('edit')
+}
+
+/**
+ * The Edit-panel type for color or name, which the platform reads and
+ * writes itself. The registry's param of that name titles it, or hides it
+ * by leaving 'edit' out of x-show; an undeclared one is always shown.
+ */
+function builtInField(toyType, key, type) {
+  const param = toyTypeDef(toyType)?.params.properties?.[key] ?? {}
+  return showsInEdit(param) ? { [key]: { ...param, ...type, title: param.title ?? type.title } } : {}
 }
 
 /**
@@ -1444,16 +1464,16 @@ export function getTtStateSchema(svgEl) {
   function isColorable() {
     return svgEl.querySelector(`.${toyId}__tt_color_filter`) !== null
   }
-  const { values: extraValues, types: extraTypes } =
-    toyEditableFields(svgEl, svgEl.getAttribute('data-toy-type'))
+  const toyType = svgEl.getAttribute('data-toy-type')
+  const { values: extraValues, types: extraTypes } = toyEditableFields(svgEl, toyType)
 
   return {
     color: svgEl.getAttribute('data-color') ?? '#888',
     ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
     ...extraValues,
     types: {
-      ...(isColorable(svgEl) ? { color: { type: 'string', format: 'color' } } : {}),   // no alpha — toy opacity is not user-editable
-      ...(nameEl ? { name: { type: 'string', 'x-show': ['edit'] } } : {}),
+      ...(isColorable(svgEl) ? builtInField(toyType, 'color', { type: 'string', format: 'color', title: 'Color' }) : {}),   // no alpha — toy opacity is not user-editable
+      ...(nameEl ? builtInField(toyType, 'name', { type: 'string', title: 'Name' }) : {}),
       ...extraTypes,
     },
   };

@@ -78,15 +78,15 @@ var deck = {
   },
 
   // The Edit-panel toggles every deck has, for its editableFields.
-  editable_fields: function(elem) {
+  editable_fields: function(elem, defaults) {
     return {
       values: {
         show_count: deck.show_count(elem),
         show_deck_name: deck.show_deck_name(elem),
       },
       types: {
-        show_count: { type: 'boolean', 'x-show': ['edit'] },
-        show_deck_name: { type: 'boolean', 'x-show': ['edit'] },
+        show_count: defaults.show_count,
+        show_deck_name: defaults.show_deck_name,
       },
     }
   },
