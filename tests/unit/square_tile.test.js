@@ -82,13 +82,13 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('square_tile — tool entry', () => {
-  test('is registered, and passes positions and back_fill through as add-only init args', () => {
+  test('is registered, and passes positions and back_fill through as init args', () => {
     const def = paletteTools().find(t => t.toyType === 'square_tile')
     expect(toyTypeDef('square_tile')).toBe(def)
     expect(def.url).toBe('toy/square_tile.svg')
     expect(paramDefaults(def.params)).toMatchObject({ fill: '#e8d9b5', back_fill: '#8a7445', positions: 1 })
     expect(def.params.properties.positions).toMatchObject({ type: 'integer', minimum: 0, maximum: 9, 'x-show': ['add'] })
-    expect(def.params.properties.back_fill).toMatchObject({ type: 'string', format: 'color', 'x-show': ['add'] })
+    expect(def.params.properties.back_fill).toMatchObject({ type: 'string', format: 'color', 'x-show': ['add', 'edit'] })
     expect(toolInitArgs(def, { fill: '#111111', back_fill: '#222222', positions: 7 }, '#000'))
       .toMatchObject({ color: '#111111', back_fill: '#222222', positions: 7 })
   })

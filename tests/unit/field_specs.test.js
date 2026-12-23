@@ -79,6 +79,32 @@ describe('toy Edit-panel fields', () => {
   })
 })
 
+// Registry params the Edit panel offers under another key.
+const EDITED_AS = { poker_deck: { deck_name: 'name' } }
+
+describe("a registry param's x-show says whether the Edit panel offers it", () => {
+  test.each(registeredToyTypes())('%s', async (toyType) => {
+    const params = Object.entries(toyTypeDef(toyType).params.properties)
+      .filter(([key]) => !EDITED_AS[toyType]?.[key])
+    const declared = params.filter(([, p]) => !p['x-show'] || p['x-show'].includes('edit')).map(([key]) => key)
+    const types = await editTypes(toyType)
+    expect(params.map(([key]) => key).filter(key => key in types)).toEqual(declared)
+    for (const renamed of Object.values(EDITED_AS[toyType] ?? {})) expect(types).toHaveProperty(renamed)
+  })
+})
+
+// The Tools panel's ranges are static; the toy's own are authoritative.
+test("a param's range in the registry matches the toy's Edit-panel range", async () => {
+  for (const toyType of registeredToyTypes()) {
+    const types = await editTypes(toyType)
+    for (const [key, param] of Object.entries(toyTypeDef(toyType).params.properties)) {
+      if (!types[key]) continue
+      expect({ toyType, key, min: types[key].minimum, max: types[key].maximum })
+        .toEqual({ toyType, key, min: param.minimum, max: param.maximum })
+    }
+  }
+})
+
 describe('drawing fields', () => {
   test.each(Object.keys(SHAPE_TYPES))('%s', (type) => expectValidFields(SHAPE_TYPES[type].schema.types))
 })

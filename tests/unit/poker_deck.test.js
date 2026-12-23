@@ -407,7 +407,7 @@ describe('poker_deck: deck_summary count', () => {
   test('the Tools panel offers show_count (default on) and passes it through as an init arg', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params).show_count).toBe(true)
-    expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
+    expect(def.params.properties.show_count).toMatchObject({ type: 'boolean', 'x-show': ['add', 'edit'] })
     expect(toolInitArgs(def, { color: '#fff', show_count: false }, '#000').show_count).toBe(false)
   })
 
@@ -582,7 +582,7 @@ describe('poker_deck: deck name', () => {
     const def = paletteTools().find(t => t.toyType === 'poker_deck')
     expect(paramDefaults(def.params)).toMatchObject({ deck_name: '', show_deck_name: true })
     expect(def.params.properties.deck_name).toMatchObject({ type: 'string', 'x-show': ['add'] })
-    expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add'] })
+    expect(def.params.properties.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['add', 'edit'] })
     const args = toolInitArgs(def, { color: '#fff', deck_name: 'mine', show_deck_name: false }, '#000')
     expect(args).toMatchObject({ deck_name: 'mine', show_deck_name: false })
   })
