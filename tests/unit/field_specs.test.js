@@ -12,7 +12,7 @@ import { describe, test, expect, vi, beforeAll, afterAll } from 'vitest'
 import { makeAjv } from '../helpers/registry-ajv.js'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, addToyEl, activateToyScripts, fetchToySvgText, runInitializers, toolInitArgs, getTtStateSchema,
+  TOYS_LAYER, addToyEl, activateToyScripts, fetchToySvgText, runInitializers, toolInitArgs, getEditFields,
 } from '../../src/layer_toys.js'
 import { registeredToyTypes, toyTypeDef } from '../../src/toy_registry.js'
 import { SELECT_TOOL, paramDefaults } from '../../src/tools-schema.js'
@@ -52,7 +52,7 @@ async function editTypes(toyType) {
   await activateToyScripts(ydoc, toyType)
   const def = toyTypeDef(toyType)
   runInitializers(toyEl, toyType, toolInitArgs(def, paramDefaults(def.params), '#888888'))
-  return getTtStateSchema(toyEl).types
+  return getEditFields(toyEl).types
 }
 
 describe('toy Edit-panel fields', () => {

@@ -23,7 +23,7 @@ import {
   // Geometry queries
   getGeom, getAnchor, translationOf,
   // Edit schema
-  getTtStateSchema, previewEdit,
+  getEditFields, previewEdit,
   // Selection modes / resize
   selectModes, nextSelectMode, computeResize, applyResize, previewResize,
   // Drag context
@@ -437,7 +437,7 @@ describe('previewEdit', () => {
     const ghostEl = makeGhostPosSet({ x: 0, y: 0, w: 200, h: 200, genType: 'square', xSpacing: 80, ySpacing: 80 });
     // The level previewEdit itself derives off the ghost's own (unmutated)
     // attributes — same call it makes internally.
-    const { snapRadius: level, ySpacing } = getTtStateSchema(ghostEl);
+    const { snapRadius: level, ySpacing } = getEditFields(ghostEl).values;
 
     previewEdit(ghostEl, { xSpacing: 50 });
 
@@ -453,7 +453,7 @@ describe('previewEdit', () => {
 
   test('reads whichever of xSpacing/ySpacing/snapRadius are absent from editData off the ghost’s own attributes', () => {
     const ghostEl = makeGhostPosSet({ x: 0, y: 0, w: 200, h: 200, genType: 'square', xSpacing: 80, ySpacing: 80 });
-    const { snapRadius: level, xSpacing } = getTtStateSchema(ghostEl);
+    const { snapRadius: level, xSpacing } = getEditFields(ghostEl).values;
 
     // Only ySpacing is previewed; xSpacing/snapRadius should come from the
     // ghost's current data-gen-x-spacing/data-snap-radius attributes.
@@ -880,14 +880,26 @@ describe('layerData', () => {
 
 // ── Edit schema ───────────────────────────────────────────────────────────────
 
-describe('getTtStateSchema via rendered DOM', () => {
+describe('getEditFields via rendered DOM', () => {
   test('boundary schema has a data-tt-matches field of type string', () => {
     const div = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     div.setAttribute('data-bounpos-type', 'boundary');
     div.setAttribute('data-tt-matches', '.dungeon');
-    const schema = getTtStateSchema(div);
-    expect(schema['data-tt-matches']).toBe('.dungeon');
-    expect(schema.types['data-tt-matches'].type).toBe('string');
-    expect(schema.types['snap-radius']).toBeUndefined();
+    const fields = getEditFields(div);
+    expect(fields.values['data-tt-matches']).toBe('.dungeon');
+    expect(fields.types['data-tt-matches'].type).toBe('string');
+    expect(fields.types['snap-radius']).toBeUndefined();
+  });
+
+  test('a position set offers its grid, by the type that made it', () => {
+    const layer = makeLayer();
+    const { id } = addPS(layer);
+    const el = findEl(layer.layerEl, id);
+    el.setAttribute('data-gen-type', 'hex');
+    el.setAttribute('data-gen-x-spacing', '70');
+    el.setAttribute('data-gen-y-spacing', '64');
+    const { label, values } = getEditFields(el);
+    expect(label).toBe('Point Top Hex Grid');
+    expect(values).toMatchObject({ type: 'pos-set', xSpacing: 70, ySpacing: 64, snapRadius: expect.any(Number) });
   });
 });

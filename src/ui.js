@@ -9,8 +9,8 @@
  *      data as an argument and never reach into module globals. The exported
  *      wrappers (openSheet etc.) gather data from App and call the pure fn.
  *   2. ui.js knows exactly ONE tool by name: 'select'. Every other tool comes
- *      from a registry via App.getTools(layer) / App.getToolSchema(tool).
- *   3. Tool-options are rendered generically from ttStateSchema (see
+ *      from a registry via App.getTools(layer) / App.getToolFields(tool).
+ *   3. Tool-options are rendered generically from { values, types } (see
  *      layer_drawing.js SHAPE_TYPES). ui.js does not know what 'corner-r'
  *      means.
  *
@@ -456,7 +456,7 @@ export function onSelectionChanged(selectedIds) {
   // Keep the Edit panel live — re-render it whenever the selection changes.
   if (UIData.panelOpen === 'edit') {
     const body = $('#panelBody');
-    if (body) { body.innerHTML = editBody(gatherTtStateData()); wireColorPickers(body); wireRangeTicked(body); }
+    if (body) { body.innerHTML = editBody(gatherEditData()); wireColorPickers(body); wireRangeTicked(body); }
   }
 }
 
@@ -464,8 +464,8 @@ export function onSelectionChanged(selectedIds) {
 //  EDIT PANEL — live, schema-driven view of the selected element's attributes
 // ==============================================================================
 
-function gatherTtStateData() {
-  const element = App.getElementTtStateSchema?.() ?? null;
+function gatherEditData() {
+  const element = App.getEditFields?.() ?? null;
   return {
     element,
     toyClasses: element?.ltype === 'boun_pos'
@@ -484,7 +484,7 @@ function gatherTtStateData() {
  *   toolName — (add/readyMenu:add mode) tool name for App.setToolParam calls
  *   label    — (add/readyMenu:add mode) human label for the field
  *
- * typeSpec is a types entry from a ttStateSchema, a JSON Schema property:
+ * typeSpec is a types entry from getEditFields or getToolFields, a JSON Schema property:
  *   { type, format?, title?, minimum?, maximum?, multipleOf?, readOnly?, x-show? }
  *   type 'string' with format 'color' | 'color-alpha' → color picker
  *   readOnly — (string, edit mode) shown but never committed
@@ -689,7 +689,7 @@ export function editBody(data) {
       <div style="font-size:14px;line-height:1.6">Select an object<br>to edit its properties</div>
     </div>`;
   }
-  const { ltype, id, types, label, ...values } = data.element;
+  const { ltype, id, types, values } = data.element;
   const header = `<div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px">${ltype.replace('boun_pos','boundary')} · <span style="font-family:ui-monospace,monospace;font-weight:normal">${id.slice(0,16)}</span></div>`;
   const fields  = Object.entries(types)
     .map(([key, typeSpec]) => renderSchemaField(key, values[key], typeSpec, { mode: 'edit', id }))
@@ -730,7 +730,7 @@ export function showToolOpts(toolName) {
   to.innerHTML = toolOptsHTML({
     label:    def?.label ?? toolName,
     toolName: toolName,
-    schema:   App.getToolSchema(toolName),
+    schema:   App.getToolFields(toolName),
     values:   App.getToolParams(toolName),
   });
   wireColorPickers(to);
@@ -877,7 +877,7 @@ export function openSheet(which) {
   const body = $('#panelBody');
   if (body) {
     body.innerHTML = ({
-      edit:     () => editBody(gatherTtStateData()),
+      edit:     () => editBody(gatherEditData()),
       tools:    () => toolsBody(gatherToolsData()),
       peers:    () => peersBody(gatherPeersData()),
       history:  () => histBody(App.getOpHistory(), UIData.histSelected),
@@ -1065,7 +1065,7 @@ function gatherToolsData() {
     layer,
     activeTool,
     tools:               App.getTools(layer),
-    activeToolSchema:    App.getToolSchema(activeTool),
+    activeToolFields:    App.getToolFields(activeTool),
     activeToolParams:    App.getToolParams(activeTool),
     background:          App.getBackground(),
     defaultBackgrounds:  App.getDefaultBackgrounds(),
@@ -1166,18 +1166,18 @@ export function refreshToolPreview() {
 function defaultToolsBody(data) {
   const toolBtn = t =>
     `<div class="tool ${data.activeTool === t.name ? 'active' : ''}" onclick="App.setTool('${t.name}')">${iconFor(t)}<span>${t.label}</span></div>`;
-  const toolSchema = data.activeToolSchema ?? {};
-  const types      = toolSchema.types ?? {};
-  const values     = data.activeToolParams ?? toolSchema.values ?? {};
+  const toolFields = data.activeToolFields ?? {};
+  const types      = toolFields.types ?? {};
+  const values     = data.activeToolParams ?? toolFields.values ?? {};
 
-  // 'add'-surface fields from the active tool schema (e.g. fill colour)
+  // 'add'-surface fields from the active tool's fields (e.g. fill colour)
   const addFields = Object.entries(types)
     .map(([key, typeSpec]) => renderSchemaField(key, values[key], typeSpec,
         { mode: 'add', toolName: data.activeTool }))
     .join('');
 
-  // Help block — appended when the active tool schema identifies a bounPos type
-  const schemaType = toolSchema.type;
+  // Help block — appended when the active tool makes a bounPos type
+  const schemaType = toolFields.values?.type;
   const helpHTML   = (schemaType === 'boundary' || schemaType === 'pos-set')
     ? bounPosHelpHTML(data.toyClasses ?? [])
     : '';
@@ -1192,7 +1192,7 @@ function defaultToolsBody(data) {
 
 /**
  * "How boundaries work" help block — appended by defaultToolsBody when
- * the active tool schema has type 'boundary' or 'pos-set'.
+ * the active tool makes a 'boundary' or 'pos-set'.
  * `toyClasses` is the live list returned by App.getToyClasses().
  */
 function bounPosHelpHTML(toyClasses) {
@@ -1555,7 +1555,7 @@ export function refreshFromDoc() {
   const body = $('#panelBody');
   if (!body) return;
   switch (UIData.panelOpen) {
-    case 'edit':    body.innerHTML = editBody(gatherTtStateData());   wireColorPickers(body); wireRangeTicked(body); break;
+    case 'edit':    body.innerHTML = editBody(gatherEditData());   wireColorPickers(body); wireRangeTicked(body); break;
     case 'history': renderHistory(body); break;
     case 'layers':  body.innerHTML = layersBody(gatherLayersData()); break;
     case 'tools':   body.innerHTML = toolsBody(gatherToolsData()); wireColorPickers(body); wireRangeTicked(body); break;

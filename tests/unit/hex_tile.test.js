@@ -10,7 +10,7 @@ import { ensureLayerId } from '../../src/op_layers.js'
 import * as Toys from '../../src/layer_toys.js'
 import {
   TOYS_LAYER, toolInitArgs, findEl, activateLayerToyScripts, makeLayerAPI, getSnapPoints,
-  initializeToy, runInitializers, invokeMenuAction, getMenuActions, getTtStateSchema, editEl,
+  initializeToy, runInitializers, invokeMenuAction, getMenuActions, getEditFields, editEl,
   applyRotate, ROTATE_SNAP_DEG, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { snapAngle } from '../../src/geometry.js'
@@ -269,7 +269,7 @@ describe('hex_tile — on the table', () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const el = await placeHex(ydoc, layerEl, 'h1', { color: '#336699', back_fill: '#993322' })
-    expect(getTtStateSchema(el)).toMatchObject({ fill: '#336699', back_fill: '#993322' })
+    expect(getEditFields(el).values).toMatchObject({ fill: '#336699', back_fill: '#993322' })
     editEl(el, { fill: '#0000ff', back_fill: '#00ff00' })
     expect(fills(el)).toEqual({ front: '#0000ff', back: '#00ff00' })
   })

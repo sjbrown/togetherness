@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
-  getMenuActions, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
+  getMenuActions, invokeMenuAction, runInitializers, getEditFields, editEl, resizeLimits,
   applyRotate, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef } from '../../src/toy_registry.js'
@@ -151,7 +151,7 @@ describe('progress_bar toy', () => {
     expect(pb.style_of(bar())).toBe('capsule')
     expect(attr(bar(), '.bg', 'rx')).toBe('8')
     editEl(bar(), { style: 'rail' })
-    expect(getTtStateSchema(bar()).style).toBe(5)
+    expect(getEditFields(bar()).values.style).toBe(5)
   })
 
   test('changing max rewrites the viewBox and track, and clamps the fill', async () => {
@@ -267,11 +267,11 @@ describe('progress_bar toy', () => {
 
   test('the Edit panel offers every option; name is the built-in field', async () => {
     const { bar } = await table(placeArgs({ name: 'Mana' }))
-    const schema = getTtStateSchema(bar())
-    expect(schema.name).toBe('Mana')
-    expect(schema).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
-    expect(schema.types.style).toMatchObject({ type: 'integer', minimum: 0, maximum: 7 })
-    expect(schema.types.fill).toMatchObject({ type: 'string', format: 'color' })
+    const fields = getEditFields(bar())
+    expect(fields.values.name).toBe('Mana')
+    expect(fields.values).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
+    expect(fields.types.style).toMatchObject({ type: 'integer', minimum: 0, maximum: 7 })
+    expect(fields.types.fill).toMatchObject({ type: 'string', format: 'color' })
     editEl(bar(), { name: 'Stamina', fill: '#000000', corners: 'sharp' })
     expect(own(bar(), '.tt_name').textContent).toBe('Stamina')
     expect(attr(bar(), '.fill', 'stroke')).toBe('#000000')

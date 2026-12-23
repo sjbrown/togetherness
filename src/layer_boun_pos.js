@@ -338,8 +338,9 @@ function buildGroup(bounPosType, { id, matches, x, y, w, h }) {
 //   iconUrl      — path to the tool icon SVG (fetched by ui.js iconFor())
 //   newId()      — returns { id, matches } for a fresh element
 //   genType      — 'square'|'hex'|null (null for boundaries)
-//   schema       — ttStateSchema shape: { label, values, types }; types
-//                  entries are JSON Schema properties (see tools-schema.js)
+//   schema       — the type's fields: { label, values, types }; values are
+//                  the tool's defaults, types entries are JSON Schema
+//                  properties (see tools-schema.js)
 //   create(layerEl, params) — build the element and append it to the layer
 //                             (call inside a gesture)
 //
@@ -559,55 +560,26 @@ export function getAnchor(svgEl) {
   return geom ? { x: geom.x, y: geom.y } : { x: 0, y: 0 };
 }
 
-// ── ttStateSchema ─────────────────────────────────────────────────────────────
+// ── Edit fields ───────────────────────────────────────────────────────────────
 
-export function getTtStateSchema(svgElOrType) {
-  // Resolve to a BOUN_POS_TYPES key.
-  // Accepts: tool name ('boundary','pos-grid-sq','pos-grid-hex','pos-grid-flat-hex'),
-  //          bounPosType string ('boundary','pos-set'), or a DOM element.
-  let toolName;
-  if (typeof svgElOrType === 'string') {
-    if (BOUN_POS_TYPES[svgElOrType]) {
-      toolName = svgElOrType;
-    } else {
-      toolName = Object.keys(BOUN_POS_TYPES)
-        .find(k => BOUN_POS_TYPES[k].bounPosType === svgElOrType) ?? 'boundary';
-    }
-  } else {
-    const bounPosType = svgElOrType?.getAttribute?.('data-bounpos-type') ?? 'boundary';
-    const genType     = svgElOrType?.getAttribute?.('data-gen-type') ?? null;
-    toolName = Object.keys(BOUN_POS_TYPES).find(k => {
-      const d = BOUN_POS_TYPES[k];
-      return d.bounPosType === bounPosType &&
-        (genType ? d.genType === genType : d.genType === null || d.genType === 'square');
-    }) ?? 'boundary';
-  }
+/**
+ * A boundary's or pos-set's Edit-panel fields: { label, values, types }, as
+ * in BOUN_POS_TYPES' schema, with values read off the element.
+ */
+export function getEditFields(el) {
+  const bounPosType = el.getAttribute('data-bounpos-type') ?? 'boundary';
+  const genType     = el.getAttribute('data-gen-type');
+  const { schema }  = Object.values(BOUN_POS_TYPES).find(d =>
+    d.bounPosType === bounPosType &&
+    (genType ? d.genType === genType : d.genType === null || d.genType === 'square')
+  ) ?? BOUN_POS_TYPES.boundary;
 
-  const def    = BOUN_POS_TYPES[toolName];
-  const schema = def.schema;
-
-  if (!svgElOrType || typeof svgElOrType === 'string') {
-    return { label: schema.label, ...schema.values, types: schema.types };
-  }
-
-  const bounPosType = svgElOrType.getAttribute('data-bounpos-type') ?? 'boundary';
-  const matches     = svgElOrType.getAttribute('data-tt-matches') ?? '';
-
+  const values = { type: bounPosType, 'data-tt-matches': el.getAttribute('data-tt-matches') ?? '' };
   if (bounPosType === 'pos-set') {
-    const { xSpacing, ySpacing, snapRadius } = gridOf(svgElOrType);
-
-    return {
-      label: schema.label,
-      type: 'pos-set',
-      'data-tt-matches': matches,
-      xSpacing,
-      ySpacing,
-      snapRadius,
-      types: schema.types,
-    };
+    const { xSpacing, ySpacing, snapRadius } = gridOf(el);
+    Object.assign(values, { xSpacing, ySpacing, snapRadius });
   }
-
-  return { label: schema.label, type: 'boundary', 'data-tt-matches': matches, types: schema.types };
+  return { label: schema.label, values, types: schema.types };
 }
 
 /**
@@ -801,7 +773,7 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
   }, () => ({
     getGeom,
     getAnchor,
-    getTtStateSchema,
+    getEditFields,
     selectModes,
     nextSelectMode,
     computeResize,

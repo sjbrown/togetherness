@@ -1402,7 +1402,7 @@ export function layerData(layerEl) {
   return listEls(layerEl).map(toyData)
 }
 
-// ── ttStateSchema ─────────────────────────────────────────────────────────────
+// ── Edit fields ───────────────────────────────────────────────────────────────
 
 /**
  * A toy's own namespace(s) may define `editableFields(elem, defaults)`,
@@ -1438,10 +1438,11 @@ function builtInField(toyType, key, type) {
 }
 
 /**
- * Return the ttStateSchema for a rendered toy element.
+ * A toy's Edit-panel fields: { label, values, types }, types being JSON
+ * Schema properties (see tools-schema.js).
  * Color is read from the data-color attribute on the <g> wrapper.
  */
-export function getTtStateSchema(svgEl) {
+export function getEditFields(svgEl) {
   const toyId = svgEl.getAttribute?.('data-id')
   if (!toyId) return null
   // Find elem's own '.tt_name' element — boundary-safe via id-prefix
@@ -1454,9 +1455,12 @@ export function getTtStateSchema(svgEl) {
   const { values: extraValues, types: extraTypes } = toyEditableFields(svgEl, toyType)
 
   return {
-    color: svgEl.getAttribute('data-color') ?? '#888',
-    ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
-    ...extraValues,
+    label: toyTypeDef(toyType)?.label ?? toyType,
+    values: {
+      color: svgEl.getAttribute('data-color') ?? '#888',
+      ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
+      ...extraValues,
+    },
     types: {
       ...(isColorable(svgEl) ? builtInField(toyType, 'color', { type: 'string', format: 'color', title: 'Color' }) : {}),   // no alpha — toy opacity is not user-editable
       ...(nameEl ? builtInField(toyType, 'name', { type: 'string', title: 'Name' }) : {}),
@@ -2100,7 +2104,7 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
   }, ({ gesture, layerEl, base }) => ({
     getGeom,
     getAnchor,
-    getTtStateSchema,
+    getEditFields,
     selectModes,
     nextSelectMode,
     doubleClickAction: getDoubleClickAction,
