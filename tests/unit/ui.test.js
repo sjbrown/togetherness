@@ -151,7 +151,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
 
   test('toolOptsHTML renders a min+max range field as a wired <range-ticked>', () => {
     const schema = {
-      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'addQuick'] } },
+      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'readyMenu:add'] } },
       values: { value: 17 },
     }
     const html = toolOptsHTML({ label: 'Chip', toolName: 'chip', schema, values: { value: 17 } })
@@ -168,7 +168,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
     expect(rt.getAttribute('step')).toBe('1')
     expect(rt.getAttribute('value')).toBe('17')
     expect(rt.hasAttribute('data-rt-wire')).toBe(true)
-    expect(rt.dataset.rtMode).toBe('addQuick')
+    expect(rt.dataset.rtMode).toBe('readyMenu:add')
     expect(rt.dataset.rtTarget).toBe('chip')
     expect(rt.dataset.rtKey).toBe('value')
   })
@@ -176,7 +176,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
   describe('JSON Schema properties → widgets', () => {
     const render = (prop, value) => {
       const div = document.createElement('div')
-      div.innerHTML = toolOptsHTML({ label: 'T', toolName: 't', schema: { types: { k: { ...prop, 'x-show': ['addQuick'] } } }, values: { k: value } })
+      div.innerHTML = toolOptsHTML({ label: 'T', toolName: 't', schema: { types: { k: { ...prop, 'x-show': ['readyMenu:add'] } } }, values: { k: value } })
       return div
     }
 
@@ -214,7 +214,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
 
   test('a range-changed event on a wired <range-ticked> calls App.setToolParam with its value', () => {
     const schema = {
-      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'addQuick'] } },
+      types:  { value: { type: 'integer', minimum: 1, maximum: 25, 'x-show': ['add', 'readyMenu:add'] } },
       values: { value: 17 },
     }
     const html = toolOptsHTML({ label: 'Chip', toolName: 'chip', schema, values: { value: 17 } })
@@ -619,7 +619,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       getActiveLayer:        () => 'toys',
       getTools:               () => [{ name: 'd6', label: 'D6' }],
       getTool:                () => ({ label: 'D6' }),
-      getToolSchema:          () => ({ types: { color: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'addQuick'] } }, values: {} }),
+      getToolSchema:          () => ({ types: { color: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'readyMenu:add'] } }, values: {} }),
       getToolParams:          () => ({}),
       getBackground:          () => ({}),
       getDefaultBackgrounds:  () => [],

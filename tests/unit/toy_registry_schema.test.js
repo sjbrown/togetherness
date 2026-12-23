@@ -37,7 +37,7 @@ describe('registry.schema.json', () => {
   })
 
   it('accepts every supported param', () => {
-    expect(isValid(withParam({ type: 'string', format: 'color', default: '#fff', 'x-show': ['add', 'addQuick'] }))).toBe(true)
+    expect(isValid(withParam({ type: 'string', format: 'color', default: '#fff', 'x-show': ['add', 'readyMenu:add'] }))).toBe(true)
     expect(isValid(withParam({ type: 'string', format: 'color-alpha', default: 'none' }))).toBe(true)
     expect(isValid(withParam({ type: 'string', readOnly: true, title: 'Name' }))).toBe(true)
     expect(isValid(withParam({ type: 'boolean', default: false }))).toBe(true)

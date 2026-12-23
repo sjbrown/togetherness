@@ -51,7 +51,7 @@
         "x-show": {
           "description": "Where the option appears. Without it, add and edit; [] hides it. For edit, other than on color and name, the toy must also return the field from editableFields.",
           "type": "array",
-          "items": { "enum": ["add", "edit", "addQuick"] },
+          "items": { "enum": ["add", "edit", "readyMenu:add"] },
           "uniqueItems": true
         }
       },

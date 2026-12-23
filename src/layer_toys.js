@@ -1402,21 +1402,7 @@ export function layerData(layerEl) {
   return listEls(layerEl).map(toyData)
 }
 
-/** Snapshot a rendered toy's state: id, type, color and centre. */
-export function getTtState(toyEl) {
-  if (!toyEl) return null
-  const id      = toyEl.getAttribute('data-id')
-  const toyType = toyEl.getAttribute('data-toy-type')
-  const color   = toyEl.getAttribute('data-color') ?? '#888'
-  const svgEl   = toyEl.querySelector(':scope > svg')
-  const x       = svgEl ? Number(svgEl.getAttribute('x') ?? 0) : 0
-  const y       = svgEl ? Number(svgEl.getAttribute('y') ?? 0) : 0
-  const width   = svgEl ? Number(svgEl.getAttribute('width')  ?? FALLBACK_TOY_SIZE) : FALLBACK_TOY_SIZE
-  const height  = svgEl ? Number(svgEl.getAttribute('height') ?? FALLBACK_TOY_SIZE) : FALLBACK_TOY_SIZE
-  return { id, toyType, color, cx: x + width / 2, cy: y + height / 2 }
-}
-
-// ── ttState / ttStateSchema ───────────────────────────────────────────────────
+// ── ttStateSchema ─────────────────────────────────────────────────────────────
 
 /**
  * A toy's own namespace(s) may define `editableFields(elem, defaults)`,
@@ -2092,21 +2078,6 @@ export function placeToyInGesture(ydoc, layerEl, attrs, initArgs) {
 }
 
 /**
- * Write a ttState snapshot onto an existing toy: its color, and its centre
- * (cx, cy). A toy is only ever created from its template (placeToy), so a
- * state for a toy that isn't on the layer is an error.
- */
-export function applyTtState(layerEl, state) {
-  const el = state?.id && findEl(layerEl, state.id)
-  if (!el) {
-    console.error('toy state id not found')
-    return
-  }
-  if (state.color !== undefined) editEl(el, { color: state.color })
-  if (state.cx !== undefined) applyMove(el, state.cx, state.cy)
-}
-
-/**
  * makeLayerAPI — the toys layer's LayerAPI: OpLayer.makeOpLayerAPI over this
  * module's primitives, plus rotation and the toy-specific move, add and
  * import.
@@ -2124,13 +2095,11 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     resize:   applyResize,
     rotate:   applyRotate,
     edit:     editEl,
-    applyTtState,
     list:     layerData,
     importEl: (layerEl, el) => layerEl.appendChild(el),
   }, ({ gesture, layerEl, base }) => ({
     getGeom,
     getAnchor,
-    getTtState,
     getTtStateSchema,
     selectModes,
     nextSelectMode,

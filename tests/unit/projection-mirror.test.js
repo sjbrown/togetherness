@@ -133,7 +133,7 @@ const LAYERS = [
     makeLayerAPI: makeBounPosAPI,
     addOne: (L, id) => addPosSet(L, 'pos-grid-sq', 'square', id, 0, 0, 300, 300, { spacing: 100, snapRadius: 2 }),
     // add (boundary, square and hex position sets), move, resize, rename,
-    // grid-parameter edits, applyTtState, then move and delete as batches
+    // grid-parameter edits, then move and delete as batches
     script({ L }) {
       L.add('boundary', { id: 'b1', matches: '.forest', x: 20, y: 30, w: 200, h: 100 })
       addPosSet(L, 'pos-grid-sq',  'square', 'sq', 0, 0, 300, 300, { spacing: 100, snapRadius: 2 })
@@ -145,7 +145,7 @@ const LAYERS = [
       L.edit(L.find('b1'), { 'data-tt-matches': '.meadow' })
       L.edit(L.find('sq'), { xSpacing: 60, ySpacing: 90 })
       L.edit(L.find('hx'), { snapRadius: 4 })
-      L.applyTtState({ id: 'hx', bounPosType: 'pos-set', 'data-tt-matches': '.hexes', x: 420, y: 20 })
+      L.edit(L.find('hx'), { 'data-tt-matches': '.hexes' })
 
       L.moveMany([{ id: 'b1', x: 0, y: 0 }, { id: 'hx', x: 600, y: 10 }])
       L.deleteMany(['b2', 'sq'])
