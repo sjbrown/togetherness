@@ -93,8 +93,8 @@ var poker_deck = {
     return `${poker_deck.COLOR_NAMES[hex] ?? hex.replace(/^#/, '')} deck`
   },
 
-  editableFields: function(elem) {
-    return deck.editable_fields(elem)
+  editableFields: function(elem, defaults = {}) {
+    return deck.editable_fields(elem, defaults)
   },
 
   applyEdit: function(elem, editData) {

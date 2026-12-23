@@ -319,7 +319,7 @@ var progress_bar = {
     progress_bar.layout(elem)
   },
 
-  editableFields: function(elem) {
+  editableFields: function(elem, defaults = {}) {
     const pb = progress_bar
     const colors = pb.colors_of(elem)
     return {
@@ -335,15 +335,15 @@ var progress_bar = {
         show_value:  pb.shows_value(elem),
       },
       types: {
-        max:         { type: 'integer', title: 'Max value', minimum: 1, maximum: pb.MAX_LIMIT, 'x-show': ['edit'] },
+        max:         { ...defaults.max, type: 'integer', minimum: 1, maximum: pb.MAX_LIMIT },
         value:       { type: 'integer', title: 'Value', minimum: 0, maximum: pb.max_of(elem), 'x-show': ['edit'] },
-        fill:        { type: 'string', format: 'color', title: 'Full color', 'x-show': ['edit'] },
-        empty_fill:  { type: 'string', format: 'color', title: 'Empty color', 'x-show': ['edit'] },
-        bg_fill:     { type: 'string', format: 'color', title: 'Background color', 'x-show': ['edit'] },
-        style:       { type: 'integer', title: 'Style', minimum: 0, maximum: Object.keys(pb.STYLES).length - 1, 'x-show': ['edit'] },
-        corners:     { type: 'integer', title: 'Corners', minimum: 0, maximum: Object.keys(pb.CORNERS).length - 1, 'x-show': ['edit'] },
-        show_name:   { type: 'boolean', title: 'Show name', 'x-show': ['edit'] },
-        show_value:  { type: 'boolean', title: 'Show value', 'x-show': ['edit'] },
+        fill:        { ...defaults.fill, type: 'string', format: 'color' },
+        empty_fill:  { ...defaults.empty_fill, type: 'string', format: 'color' },
+        bg_fill:     { ...defaults.bg_fill, type: 'string', format: 'color' },
+        style:       { ...defaults.style, type: 'integer', minimum: 0, maximum: Object.keys(pb.STYLES).length - 1 },
+        corners:     { ...defaults.corners, type: 'integer', minimum: 0, maximum: Object.keys(pb.CORNERS).length - 1 },
+        show_name:   { ...defaults.show_name, type: 'boolean' },
+        show_value:  { ...defaults.show_value, type: 'boolean' },
       },
     }
   },

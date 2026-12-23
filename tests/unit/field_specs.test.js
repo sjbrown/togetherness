@@ -79,6 +79,25 @@ describe('toy Edit-panel fields', () => {
   })
 })
 
+test('every toy Edit-panel field has a title', async () => {
+  for (const toyType of registeredToyTypes()) {
+    for (const [key, type] of Object.entries(await editTypes(toyType))) {
+      expect({ toyType, key, title: type.title }).toEqual({ toyType, key, title: expect.any(String) })
+    }
+  }
+})
+
+test("editableFields gets the registry params that show in the Edit panel, as copies", async () => {
+  await activateToyScripts(new Y.Doc(), 'poker_deck')
+  const { properties } = toyTypeDef('poker_deck').params
+  const editableFields = vi.spyOn(globalThis.poker_deck, 'editableFields')
+  await editTypes('poker_deck')
+  const defaults = editableFields.mock.calls[0][1]
+  editableFields.mockRestore()
+  expect(defaults).toEqual({ color: properties.color, show_count: properties.show_count, show_deck_name: properties.show_deck_name })
+  expect(defaults.show_count).not.toBe(properties.show_count)
+})
+
 // Registry params the Edit panel offers under another key.
 const EDITED_AS = { poker_deck: { deck_name: 'name' } }
 

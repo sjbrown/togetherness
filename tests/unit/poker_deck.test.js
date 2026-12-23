@@ -416,7 +416,7 @@ describe('poker_deck: deck_summary count', () => {
     const deck = findEl(layerEl, 'deck1')
     const schema = getTtStateSchema(deck)
     expect(schema.show_count).toBe(true)
-    expect(schema.types.show_count).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
+    expect(schema.types.show_count).toMatchObject({ type: 'boolean', title: 'Show card count' })
 
     editEl(deck, { show_count: false })
     expect(getTtStateSchema(deck).show_count).toBe(false)
@@ -590,7 +590,7 @@ describe('poker_deck: deck name', () => {
   test('the Edit panel toggles the label independently of the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', 'x-show': ['edit'] })
+    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', title: 'Show deck name' })
     editEl(deck, { show_deck_name: false })
     expect(getTtStateSchema(deck)).toMatchObject({ show_deck_name: false, show_count: true })
     editEl(deck, { show_deck_name: true })

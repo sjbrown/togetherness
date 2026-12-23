@@ -81,8 +81,8 @@ var created_deck = {
     }
   },
 
-  editableFields: function(elem) {
-    return deck.editable_fields(elem)
+  editableFields: function(elem, defaults = {}) {
+    return deck.editable_fields(elem, defaults)
   },
 
   applyEdit: function(elem, editData) {

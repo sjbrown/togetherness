@@ -109,7 +109,7 @@ under its type name, and it will be placeable from the palette:
   "params": {
     "type": "object",
     "properties": {
-      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "edit", "addQuick"] }
+      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "addQuick"] }
     }
   }
 }
@@ -137,6 +137,24 @@ A property in `params` uses these JSON Schema keywords:
 | `multipleOf` | A `"number"`'s step. |
 | `readOnly` | When true, the value is shown but not editable. |
 | `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"addQuick"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
+
+Two param names mean something to the platform:
+
+- **`color`** — for a toy recoloured through a `<filter class="tt_color_filter">`
+  holding an `feColorMatrix`. The platform sets the matrix at placement and
+  when the color is edited.
+- **`name`** — for a toy with a `tt_name` element. The Edit panel changes that
+  element's text; at placement, `initialize` sets it.
+
+Call a param `fill` when your own code paints an element with it directly. It
+still counts as the toy's color to other toys. More than one gets a prefix,
+like `back_fill`.
+
+In the Edit panel, a toy with a color filter or a `tt_name` element gets a
+color or name field. A `color` or `name` param titles that field, or hides it
+if its `x-show` leaves out `"edit"`. The platform can't tell where your toy
+keeps its other params, so an `"edit"` on one of those works only if your toy
+has `editableFields` and `applyEdit` for it, below.
 
 ## What the platform adds around your file
 
@@ -172,9 +190,13 @@ entire public contract. Recognized members:
   container (see "Containment").
 - **`on_resized(elem, { width, height })`** — called after a resize of
   this toy lands, with its new size. See "Resizing".
-- **`editableFields(elem)`** — extra Edit-panel fields beyond color/name,
-  as `{ values, types }`. Each type is a JSON Schema property, written like
-  one in `params` above (see `note_card.svg`'s text fields).
+- **`editableFields(elem, defaults)`** — extra Edit-panel fields beyond
+  color/name, as `{ values, types }`. Each type is a JSON Schema property,
+  written like one in `params` above (see `note_card.svg`'s text fields).
+  `defaults` holds your registry entry's params that show in the Edit panel,
+  by key, so you can reuse their titles and ranges:
+  `max: { ...defaults.max, maximum: 20 }`. It's only a help: the panel offers
+  the fields you return.
 - **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
   on a preview copy of `elem` while a slider is dragged, so work from
   `elem` and `editData` alone.

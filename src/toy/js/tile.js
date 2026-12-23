@@ -86,23 +86,13 @@ var tile = {
     })
   },
 
-  editableFields: function(elem) {
+  editableFields: function(elem, defaults = {}) {
     const { front, back } = tile.colors_of(elem)
     return {
       values: { fill: front, back_fill: back },
       types: {
-        fill: {
-          type: 'string',
-          format: 'color',
-          title: 'Front color',
-          'x-show': ['edit']
-        },
-        back_fill: {
-          type: 'string',
-          format: 'color',
-          title: 'Back color',
-          'x-show': ['edit']
-        },
+        fill: { ...defaults.fill, type: 'string', format: 'color' },
+        back_fill: { ...defaults.back_fill, type: 'string', format: 'color' },
       },
     }
   },

@@ -1419,17 +1419,22 @@ export function getTtState(toyEl) {
 // ── ttState / ttStateSchema ───────────────────────────────────────────────────
 
 /**
- * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below, each
- * type a JSON Schema property (see tools-schema.js) — see
- * note_card's text fields. First namespace that defines it
- * wins; { values: {}, types: {} } if none do.
+ * A toy's own namespace(s) may define `editableFields(elem, defaults)`,
+ * returning extra { values, types } beyond the generic color/name fields
+ * below, each type a JSON Schema property (see tools-schema.js) — see
+ * note_card's text fields. `defaults` holds the registry's params that show
+ * in the Edit panel, for the toy to build its types from; what it returns
+ * is what the panel offers. First namespace that defines it wins;
+ * { values: {}, types: {} } if none do.
  */
 function toyEditableFields(svgEl, toyType) {
   const ns = getNamespacesForType(toyType)
     .map(name => globalThis[name])
     .find(ns => ns && typeof ns.editableFields === 'function')
-  return ns ? ns.editableFields(svgEl) : { values: {}, types: {} }
+  if (!ns) return { values: {}, types: {} }
+  const params = Object.entries(toyTypeDef(toyType)?.params.properties ?? {})
+  const defaults = Object.fromEntries(params.filter(([, param]) => showsInEdit(param)).map(([key, param]) => [key, { ...param }]))
+  return ns.editableFields(svgEl, defaults)
 }
 
 function showsInEdit(param) {
