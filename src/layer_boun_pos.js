@@ -344,6 +344,10 @@ function buildGroup(bounPosType, { id, matches, x, y, w, h }) {
 //   create(layerEl, params) — build the element and append it to the layer
 //                             (call inside a gesture)
 //
+// Default spacings are the toy/square_tile.svg and toy/hex_tile.svg sizes, so
+// tiles snapped to neighbouring positions meet edge to edge. The point-top grid
+// fits a hex tile turned 30° or 90°.
+//
 // app.js builds the tool registry from Object.entries(BOUN_POS_TYPES).
 export const BOUN_POS_TYPES = {
   boundary: {
@@ -375,14 +379,14 @@ export const BOUN_POS_TYPES = {
     genType:     'square',
     schema: {
       label:  'Square Grid',
-      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, spacing: 80, xSpacing: 80, ySpacing: 80 },
+      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, spacing: 300, xSpacing: 300, ySpacing: 300 },
       types: {
         type:       { type: 'string', 'x-show': [] },
         'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
         snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
-        spacing:    { type: 'integer', minimum: 20, maximum: 200, multipleOf: 4, 'x-show': ['readyMenu:add'] },
-        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
-        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        spacing:    { type: 'integer', minimum: 20, maximum: 400, multipleOf: 4, 'x-show': ['readyMenu:add'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {
@@ -398,13 +402,13 @@ export const BOUN_POS_TYPES = {
     genType:     'hex',
     schema: {
       label:  'Point Top Hex Grid',
-      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 70, ySpacing: 60 },
+      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 260, ySpacing: 225 },
       types: {
         type:       { type: 'string', 'x-show': [] },
         'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
         snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
-        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
-        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {
@@ -420,13 +424,13 @@ export const BOUN_POS_TYPES = {
     genType:     'flat-hex',
     schema: {
       label:  'Flat Top Hex Grid',
-      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 60, ySpacing: 70 },
+      values: { type: 'pos-set', 'data-tt-matches': '', snapRadius: 2, xSpacing: 225, ySpacing: 260 },
       types: {
         type:       { type: 'string', 'x-show': [] },
         'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] },
         snapRadius: { type: 'integer', minimum: 1, maximum: 4, 'x-show': ['edit'] },
-        xSpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
-        ySpacing:   { type: 'integer', minimum: 30, maximum: 200, 'x-show': ['edit'] },
+        xSpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
+        ySpacing:   { type: 'integer', minimum: 30, maximum: 400, 'x-show': ['edit'] },
       },
     },
     create(layerEl, params) {

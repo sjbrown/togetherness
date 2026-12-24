@@ -232,8 +232,9 @@ test.describe('boundary-constrained toy dragging', () => {
     const canvasBox = await page.locator('#canvas').boundingBox();
     const sc = (svgX, svgY) => ({ x: canvasBox.x + svgX, y: canvasBox.y + svgY });
 
-    // Position set at (100,100), 200x200, default 80px spacing: circles at 100/180/260.
+    // Position set at (100,100), 200x200, 80px spacing: circles at 100/180/260.
     await page.evaluate(() => window.App.setLayer('boun_pos'));
+    await page.evaluate(() => window.App.setToolParam('pos-grid-sq', 'spacing', 80));
     await page.evaluate(() => window.App.commitPositionSet({ toolName: 'pos-grid-sq', x: 100, y: 100, w: 200, h: 200 }));
     await page.waitForTimeout(100);
     const psId = await page.evaluate(() => window.App.getSelectedIds()[0]);
