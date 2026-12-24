@@ -8,6 +8,8 @@
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as Y from 'yjs';
 import {
   // ID helpers
@@ -289,6 +291,45 @@ describe('computeGridPositions', () => {
 });
 
 // ── DOM operations ────────────────────────────────────────────────────────────
+
+describe('default spacing fits the tile toys', () => {
+  const tile = (file) => {
+    const svg = fs.readFileSync(path.join(process.cwd(), 'src/toy', file), 'utf8');
+    const num = (attr) => Number(svg.match(new RegExp(`\\s${attr}="([\\d.]+)"`))[1]);
+    return { w: num('width'), h: num('height') };
+  };
+  const defaultsOf = (toolName) => BOUN_POS_TYPES[toolName].schema.values;
+  const { w: hexW, h: hexH } = tile('hex_tile.svg');
+
+  test('square grid: one square tile apart', () => {
+    const { w, h } = tile('square_tile.svg');
+    expect(defaultsOf('pos-grid-sq')).toMatchObject({ spacing: w, xSpacing: w, ySpacing: h });
+  });
+
+  test('flat-top hex grid: one hex tile apart', () => {
+    const { xSpacing, ySpacing } = defaultsOf('pos-grid-flat-hex');
+    expect(xSpacing).toBe(Math.round(hexW * 3 / 4));
+    expect(ySpacing).toBe(Math.round(hexH));
+  });
+
+  test('point-top hex grid: one turned hex tile apart', () => {
+    const { xSpacing, ySpacing } = defaultsOf('pos-grid-hex');
+    expect(xSpacing).toBe(Math.round(hexH));
+    expect(ySpacing).toBe(Math.round(hexW * 3 / 4));
+  });
+
+  test('every spacing default is a stop on its own slider', () => {
+    for (const { schema } of Object.values(BOUN_POS_TYPES)) {
+      for (const key of ['spacing', 'xSpacing', 'ySpacing']) {
+        if (!(key in schema.values)) continue;
+        const { minimum, maximum, multipleOf = 1 } = schema.types[key];
+        expect(schema.values[key]).toBeGreaterThanOrEqual(minimum);
+        expect(schema.values[key]).toBeLessThanOrEqual(maximum);
+        expect((schema.values[key] - minimum) % multipleOf).toBe(0);
+      }
+    }
+  });
+});
 
 describe('boundary create / findEl', () => {
   test('boundary is found by id and is a <g>', () => {
