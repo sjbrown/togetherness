@@ -412,8 +412,8 @@ function buildToolRegistry() {
   }));
   drawTools.forEach(def => {
     _toolById[def.name] = def;
-    const schema = Drawing.getTtStateSchema(def.name);
-    _toolParams[def.name] = { ...schema };
+    const { id, type, ...defaults } = Drawing.SHAPE_TYPES[def.name].schema.values;
+    _toolParams[def.name] = defaults;
   });
   _toolsByLayer['drawing'] = [SELECT_TOOL, ...drawTools];
 }
@@ -910,13 +910,11 @@ const App = {
     const def = _toolById[name];
     return def ? UI.getToolPreviewMarkup(def) : null;
   },
-  // Returns the full ttStateSchema for a tool — for drawing tools this comes from
-  // SHAPE_TYPES[name].schema; for other tools it falls back to a minimal schema
-  // built from the tool def's params.
-  getToolSchema:   (name)  => {
-    const drawSchema = Drawing.getTtStateSchema(name);
-    if (drawSchema?.types) return drawSchema;
-    if (BounPos.BOUN_POS_TYPES[name]) return BounPos.BOUN_POS_TYPES[name].schema;
+  // A tool's fields, { label, values, types }, with its default values: its
+  // SHAPE_TYPES or BOUN_POS_TYPES schema, or built from the tool def's params.
+  getToolFields:   (name)  => {
+    const typeDef = Drawing.SHAPE_TYPES[name] ?? BounPos.BOUN_POS_TYPES[name];
+    if (typeDef) return typeDef.schema;
     const def = _toolById[name];
     if (!def) return { types: {}, values: {} };
     return { label: def.label, types: def.params?.properties ?? {}, values: paramDefaults(def.params) };
@@ -1161,13 +1159,13 @@ const App = {
   },
 
   /**
-   * Return the ttStateSchema for the currently selected element, decorated
-   * with `ltype` and `id`.  Returns null when nothing is selected.
+   * The selected element's Edit-panel fields, { label, values, types }, plus
+   * its `ltype` and `id`. Null unless exactly one element is selected.
    *
-   * Delegates to the layer-scoped LayerAPI's getTtStateSchema(svgEl) so that
+   * Delegates to the layer-scoped LayerAPI's getEditFields(svgEl) so that
    * app.js stays ignorant of per-type field definitions.
    */
-  getElementTtStateSchema: () => {
+  getEditFields: () => {
     const id = _singleSelectedId();
     if (!id) return null;
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
@@ -1175,8 +1173,7 @@ const App = {
     const mtype = moduleForElement(svgEl);
     const L = _Layers[mtype];
     if (!L) return null;
-    const schema = L.getTtStateSchema(svgEl);
-    return { ltype: mtype, ...schema, id };
+    return { ...L.getEditFields(svgEl), ltype: mtype, id };
   },
 
   /**

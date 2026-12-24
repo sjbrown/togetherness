@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
-  getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
+  getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getEditFields, editEl, resizeLimits,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef } from '../../src/toy_registry.js'
@@ -217,9 +217,9 @@ describe('note_card toy', () => {
 
   test('the Edit panel edits both texts', async () => {
     const { card } = await table()
-    const schema = getTtStateSchema(card())
-    expect(schema.front_text).toBe('Ask the innkeeper about the missing caravan')
-    expect(schema.types.back_text.type).toBe('string')
+    const fields = getEditFields(card())
+    expect(fields.values.front_text).toBe('Ask the innkeeper about the missing caravan')
+    expect(fields.types.back_text.type).toBe('string')
     editEl(card(), { front_text: 'New   front' })
     expect(card().getAttribute('data-front-text')).toBe('New front')
     expect(lineText(card(), 'front')).toEqual(['New front'])

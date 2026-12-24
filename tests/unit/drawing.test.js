@@ -224,6 +224,16 @@ describe('basic operations', () => {
     expect(ops.size).toBe(1)
   })
 
+  test('getEditFields reads values off the shape, under their schema keys', () => {
+    const doc = makeDoc()
+    add(doc, { id: 'a', fill: '#123456', 'corner-r': 6, rotate: 30 })
+    const { label, values, types } = doc.L.getEditFields(doc.L.find('a'))
+    expect(label).toBe('Rectangle')
+    expect(values).toMatchObject({ x: '10', width: '100', fill: '#123456', 'corner-r': '6', rotate: '30' })
+    expect(types).toBe(SHAPE_TYPES.rect.schema.types)
+    expect(SHAPE_TYPES.rect.schema.values.fill).toBe('#c8941e')
+  })
+
   test('listData lists shapes in z-order as layer-object descriptors', () => {
     const doc = makeDoc()
     add(doc, { id: 'r', type: 'rect' })

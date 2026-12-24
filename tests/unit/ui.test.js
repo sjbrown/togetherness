@@ -5,8 +5,9 @@
 
 // @vitest-environment jsdom
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { layerObjectListHTML, refreshLayerList, UIData, init, toast, showBranchDialog, branchDialogJoin, branchDialogKeepWorking, peersBody, openSheet, closePanel, restorePanelState, restoreLayerState, saveLayerState, histBody, agoLabel, onToolChanged, editBody, showDragBox, hideDragBox } from '../../src/ui.js'
+import { layerObjectListHTML, refreshLayerList, UIData, init, toast, showBranchDialog, branchDialogJoin, branchDialogKeepWorking, peersBody, openSheet, closePanel, restorePanelState, restoreLayerState, saveLayerState, histBody, agoLabel, onToolChanged, editBody, toolsBody, showDragBox, hideDragBox } from '../../src/ui.js'
 import { SHAPE_TYPES } from '../../src/layer_drawing.js'
+import { BOUN_POS_TYPES } from '../../src/layer_boun_pos.js'
 
 const mockObjects = [
   { id: 'a', label: 'rect',   fill: '#c8941e', kind: 'rect'   },
@@ -234,7 +235,7 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
 
   test('a readonly string field shows its value in the Edit panel and never commits', () => {
     const element = {
-      ltype: 'toys', id: 'card1', label: 'Card', deck: 'tt-t-v1-abcde',
+      ltype: 'toys', id: 'card1', label: 'Card', values: { deck: 'tt-t-v1-abcde' },
       types: { deck: { type: 'string', readOnly: true, 'x-show': ['edit'] } },
     }
     const div = document.createElement('div')
@@ -255,10 +256,8 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
     // same commitEdit(id, editData) every other Edit-panel field already
     // uses — no separate "commit the preview" entry point.
     const element = {
-      ...SHAPE_TYPES.rect.schema.values,
-      ltype: 'drawing', id: 'shape1', label: SHAPE_TYPES.rect.schema.label,
-      types: SHAPE_TYPES.rect.schema.types,
-      'stroke-width': 2,
+      ...SHAPE_TYPES.rect.schema, ltype: 'drawing', id: 'shape1',
+      values: { ...SHAPE_TYPES.rect.schema.values, 'stroke-width': 2 },
     }
     const html = editBody({ element })
     const div = document.createElement('div')
@@ -285,10 +284,8 @@ describe('SELECT_TOOL multi option — show surfaces', () => {
   test('editBody renders drawing stroke-width (rect/circle) as a <range-ticked min=0.5 max=10 step=0.5> — 0 is excluded since stroke is toggled off via the stroke color control, not width', () => {
     for (const type of ['rect', 'circle']) {
       const element = {
-        ...SHAPE_TYPES[type].schema.values,
-        ltype: 'drawing', id: 'shape1', label: SHAPE_TYPES[type].schema.label,
-        types: SHAPE_TYPES[type].schema.types,
-        'stroke-width': 2,
+        ...SHAPE_TYPES[type].schema, ltype: 'drawing', id: 'shape1',
+        values: { ...SHAPE_TYPES[type].schema.values, 'stroke-width': 2 },
       }
       const html = editBody({ element })
       const div = document.createElement('div')
@@ -344,10 +341,27 @@ describe('readyMenuHTML — multi-selection (N > 1)', () => {
     expect(btns.length).toBe(3)
   })
 
+  test("a field may be keyed like the panel's own data", () => {
+    const element = {
+      ltype: 'toys', id: 't1', label: 'Toy',
+      values: { label: 'mine', id: 'my id' },
+      types: { label: { type: 'string' }, id: { type: 'string' } },
+    }
+    const div = document.createElement('div')
+    div.innerHTML = editBody({ element })
+    expect([...div.querySelectorAll('input')].map(i => i.value)).toEqual(['mine', 'my id'])
+  })
+
+  test('the Tools panel explains boundaries for boundary and position tools only', () => {
+    const body = (fields) => toolsBody({ layer: 'x', activeTool: 't', tools: [], activeToolFields: fields })
+    for (const { schema } of Object.values(BOUN_POS_TYPES)) expect(body(schema)).toContain('How boundaries work')
+    expect(body(SHAPE_TYPES.rect.schema)).not.toContain('How boundaries work')
+  })
+
   test('a schema field with an explicit label shows it, and commits under that attribute key', () => {
     const element = {
-      ltype: 'boun_pos', id: 'b1', label: 'Boundary', type: 'boundary',
-      'data-tt-matches': '.card',
+      ltype: 'boun_pos', id: 'b1', label: 'Boundary',
+      values: { type: 'boundary', 'data-tt-matches': '.card' },
       types: { type: { type: 'string', 'x-show': [] }, 'data-tt-matches': { type: 'string', title: 'Matches', 'x-show': ['add', 'edit'] } },
     }
     const html = editBody({ element })
@@ -619,7 +633,7 @@ describe('onToolChanged — re-rendered Tools panel keeps its color picker wired
       getActiveLayer:        () => 'toys',
       getTools:               () => [{ name: 'd6', label: 'D6' }],
       getTool:                () => ({ label: 'D6' }),
-      getToolSchema:          () => ({ types: { color: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'readyMenu:add'] } }, values: {} }),
+      getToolFields:          () => ({ types: { color: { type: 'string', format: 'color', 'x-show': ['add', 'edit', 'readyMenu:add'] } }, values: {} }),
       getToolParams:          () => ({}),
       getBackground:          () => ({}),
       getDefaultBackgrounds:  () => [],

@@ -6,7 +6,7 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   svgTextToDom,  addToyEl, deleteEl,
-  getGeom, getTtStateSchema, editEl, previewEdit, reparentEl, findEl,
+  getGeom, getEditFields, editEl, previewEdit, reparentEl, findEl,
   hslToRgb, colorMatrixValues, selectModes, nextSelectMode,
   _clearSvgTextCache, _resetToyScriptState, activateLayerToyScripts,
   newToyId, _getScriptsFragment, initializeToy,
@@ -723,14 +723,14 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     }))
   })
 
-  test('getTtStateSchema includes color for a placed tray_sum — data-driven on its own feColorMatrix, not its toyType', async () => {
+  test('getEditFields includes color for a placed tray_sum — data-driven on its own feColorMatrix, not its toyType', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const trayEl = await addToy(ydoc, layerEl, { id: 'tray1', toyType: 'tray_sum', x: 0, y: 0, color: '#5e7ea8' })
 
-    const traySchema = getTtStateSchema(trayEl)
-    expect(traySchema.types.color).toMatchObject({ type: 'string', format: 'color' })
-    expect(traySchema.color).toBe('#5e7ea8')
+    const fields = getEditFields(trayEl)
+    expect(fields.types.color).toMatchObject({ type: 'string', format: 'color' })
+    expect(fields.values.color).toBe('#5e7ea8')
   })
 
   test('editEl() writes a new name into a tray_sum\'s own .tspan_name', async () => {
@@ -740,7 +740,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
 
     editEl(trayEl, { name: 'loot' })
 
-    expect(getTtStateSchema(trayEl).name).toBe('loot')
+    expect(getEditFields(trayEl).values.name).toBe('loot')
   })
 
   test('editEl() hands name, already written, to the toy\'s own applyEdit; a color-only edit does not call it', async () => {
@@ -751,7 +751,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     await new Promise(r => setTimeout(r, 0))
     const ns = globalThis[getNamespacesForType('tray_sum')[0]]
     const seen = []
-    ns.applyEdit = (el, data) => seen.push([getTtStateSchema(el).name, data])
+    ns.applyEdit = (el, data) => seen.push([getEditFields(el).values.name, data])
     try {
       editEl(trayEl, { color: 'hsl(0, 100%, 50%)' })
       editEl(trayEl, { color: 'hsl(0, 100%, 50%)', name: 'loot' })
@@ -773,16 +773,16 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     editEl(layerEl.querySelector('[data-id="inner"]'), { name: 'inner-loot' })
     reparentEl(layerEl, 'inner', 'outer')
 
-    const innerBefore = getTtStateSchema(layerEl.querySelector('[data-id="inner"]'))
-    expect(innerBefore.name).toBe('inner-loot')
+    const innerBefore = getEditFields(layerEl.querySelector('[data-id="inner"]'))
+    expect(innerBefore.values.name).toBe('inner-loot')
 
     editEl(layerEl.querySelector('[data-id="outer"]'), { color: 'hsl(0, 100%, 50%)', name: 'outer-loot' })
 
-    const outerAfter = getTtStateSchema(layerEl.querySelector('[data-id="outer"]'))
-    const innerAfter = getTtStateSchema(layerEl.querySelector('[data-id="inner"]'))
-    expect(outerAfter.name).toBe('outer-loot')       // outer got its own edit
-    expect(innerAfter.name).toBe('inner-loot')       // inner's own name untouched
-    expect(innerAfter.color).toBe(innerBefore.color) // inner's own color untouched
+    const outerAfter = getEditFields(layerEl.querySelector('[data-id="outer"]'))
+    const innerAfter = getEditFields(layerEl.querySelector('[data-id="inner"]'))
+    expect(outerAfter.values.name).toBe('outer-loot')       // outer got its own edit
+    expect(innerAfter.values.name).toBe('inner-loot')       // inner's own name untouched
+    expect(innerAfter.values.color).toBe(innerBefore.values.color) // inner's own color untouched
   })
 })
 
@@ -919,7 +919,7 @@ describe('token_glass: value from the Tools panel range slider (real assets)', (
 // reads two keys (suit, rank) off it instead of one. This block covers
 // single_poker_card's own side of that contract, plus its
 // editableFields/applyEdit hooks — layer_toys.js's generic
-// getTtStateSchema/editEl/previewEdit delegate any non-color/name field
+// getEditFields/editEl/previewEdit delegate any non-color/name field
 // to whichever namespace declares them.
 describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (real assets)', () => {
   beforeEach(() => {
@@ -1041,18 +1041,18 @@ describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (r
     expect(cardEl.getAttribute('data-above')).toBe('')                    // links are not carried over
   })
 
-  test('getTtStateSchema offers no suit/rank fields: a card\'s identity is fixed after initialization', async () => {
+  test('getEditFields offers no suit/rank fields: a card\'s identity is fixed after initialization', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const cardEl = await placedCard(ydoc, layerEl)
     initializeToy(ydoc, layerEl, cardEl, 'single_poker_card', 'tester', 'test-table', { color: '#fff', suit: 2, rank: 7 })
 
-    const schema = getTtStateSchema(cardEl)
+    const fields = getEditFields(cardEl)
 
-    expect(schema).not.toHaveProperty('suit')
-    expect(schema).not.toHaveProperty('rank')
-    expect(schema.types).not.toHaveProperty('suit')
-    expect(schema.types).not.toHaveProperty('rank')
+    expect(fields.values).not.toHaveProperty('suit')
+    expect(fields.values).not.toHaveProperty('rank')
+    expect(fields.types).not.toHaveProperty('suit')
+    expect(fields.types).not.toHaveProperty('rank')
   })
 
   test('editEl({ suit, rank }) does not repaint a placed card', async () => {

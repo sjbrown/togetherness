@@ -10,7 +10,7 @@ import { ensureLayerId } from '../../src/op_layers.js'
 import * as Toys from '../../src/layer_toys.js'
 import {
   TOYS_LAYER, toolInitArgs, findEl, activateLayerToyScripts, makeLayerAPI, getSnapPoints,
-  initializeToy, runInitializers, invokeMenuAction, getMenuActions, getTtStateSchema, editEl,
+  initializeToy, runInitializers, invokeMenuAction, getMenuActions, getEditFields, editEl,
   selectorMatchesToy, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { toyTypeDef, paletteTools } from '../../src/toy_registry.js'
@@ -305,11 +305,11 @@ describe('square_tile — edit', () => {
     const ydoc = new Y.Doc()
     const layerEl = freshLayer()
     const el = await placeTile(ydoc, layerEl, 't1', { color: '#336699', back_fill: '#993322', positions: 2 })
-    const schema = getTtStateSchema(el)
-    expect(schema).toMatchObject({ fill: '#336699', back_fill: '#993322' })
-    expect(schema.types.fill).toMatchObject({ type: 'string', format: 'color' })
-    expect(schema.types.back_fill).toMatchObject({ type: 'string', format: 'color' })
-    expect(schema.types.positions).toBeUndefined()
+    const fields = getEditFields(el)
+    expect(fields.values).toMatchObject({ fill: '#336699', back_fill: '#993322' })
+    expect(fields.types.fill).toMatchObject({ type: 'string', format: 'color' })
+    expect(fields.types.back_fill).toMatchObject({ type: 'string', format: 'color' })
+    expect(fields.types.positions).toBeUndefined()
 
     editEl(el, { back_fill: '#00ff00' })
     expect(fills(el)).toEqual({ front: '#336699', back: '#00ff00' })

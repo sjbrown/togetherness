@@ -26,8 +26,8 @@ function circleGetBBox(a) { return { x: +a.cx - +a.r, y: +a.cy - +a.r, width: 2 
 //   tag     — SVG element name
 //   label   — fn(attrs) → short text for the shape-list row
 //   getBBox — fn(attrs) → {x,y,width,height}
-//   schema  — full ttStateSchema for this type; values are defaults, types
-//             entries are JSON Schema properties (see tools-schema.js).
+//   schema  — the type's fields: { label, values, types }; values are
+//             defaults, types entries are JSON Schema properties (see tools-schema.js).
 //             'x-show': [] keeps geometry and internal ids out of the UI.
 //
 // Adding a shape type = adding one entry here (plus a button).
@@ -606,58 +606,35 @@ export function layerData(layerEl) {
   return [...layerEl.children].map(shapeData);
 }
 
-// ── ttStateSchema ─────────────────────────────────────────────────────────────
+// ── Edit fields ───────────────────────────────────────────────────────────────
 
-/**
- * Return the ttStateSchema for a drawing element (or defaults if no element given).
- * When called with an svgEl, values are read from live DOM attributes.
- * When called without an argument (or with a type string), returns schema defaults.
- */
-export function getTtStateSchema(svgElOrType) {
-  const type = typeof svgElOrType === 'string'
-    ? svgElOrType
-    : (svgElOrType?.tagName ?? 'rect');
-  const def = SHAPE_TYPES[type];
-  if (!def) {
-    // Unknown type (e.g. 'select', a toy/bounPos tool name) — not a drawing
-    // type, so this module has no schema to offer. Let the caller fall
-    // back to its own tool registry.
-    if (typeof svgElOrType === 'string' || !svgElOrType) return null;
-  }
-  const shapeDef = def ?? SHAPE_TYPES.rect;
-  const { schema } = shapeDef;
-  const reverseMap = Object.fromEntries(Object.entries(shapeDef.attrMap ?? {}).map(([k, v]) => [v, k]));
-  if (!svgElOrType || typeof svgElOrType === 'string') {
-    const { id: _id, type: _type, ...rest } = schema.values;
-    return { label: schema.label, ...rest, types: schema.types };
-  }
-  // Element present — read current values from DOM, mapping SVG attr names back to schema keys.
+/** The schema keys domEl has, mapping SVG attr names back. */
+function readValues(domEl, { schema, attrMap = {} }) {
   const values = {};
   for (const k of Object.keys(schema.types)) {
-    if (k === 'id' || k === 'type') continue;  // internal
-    const svgAttr = (shapeDef.attrMap ?? {})[k] ?? k;
-    values[k] = svgElOrType.getAttribute(svgAttr) ?? schema.values[k];
+    const v = domEl.getAttribute(attrMap[k] ?? k) ?? domEl.getAttribute(k);
+    if (v != null) values[k] = v;
   }
-  return { label: schema.label, ...values, types: schema.types };
+  return values;
 }
 
 /**
- * A drawing element's state, as addEl attrs, for duplicating it. Reads every
- * schema key off the element, mapping SVG attr names back. Null for an
- * element that isn't one of our shapes.
+ * A drawing element's Edit-panel fields: { label, values, types }, as in
+ * SHAPE_TYPES' schema, with values read off the element.
+ */
+export function getEditFields(domEl) {
+  const def = SHAPE_TYPES[domEl.tagName] ?? SHAPE_TYPES.rect;
+  const { label, values, types } = def.schema;
+  return { label, values: { ...values, ...readValues(domEl, def) }, types };
+}
+
+/**
+ * A drawing element's state, as addEl attrs, for duplicating it. Null for
+ * an element that isn't one of our shapes.
  */
 function shapeState(domEl) {
-  if (!domEl) return null;
-  const type = domEl.tagName;
-  const def  = SHAPE_TYPES[type];
-  if (!def) return null;
-  const state = { type };
-  for (const k of Object.keys(def.schema.types)) {
-    const svgAttr = (def.attrMap ?? {})[k] ?? k;
-    const v = domEl.getAttribute(svgAttr) ?? domEl.getAttribute(k);
-    if (v != null) state[k] = v;
-  }
-  return state;
+  const def = SHAPE_TYPES[domEl?.tagName];
+  return def ? { type: domEl.tagName, ...readValues(domEl, def) } : null;
 }
 
 /**
@@ -766,7 +743,7 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
   }, ({ gesture, layerEl }) => ({
     getGeom,
     getAnchor,
-    getTtStateSchema,
+    getEditFields,
     selectModes,
     nextSelectMode,
     computeResize,

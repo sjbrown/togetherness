@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, addToyEl, activateLayerToyScripts, reparentEl, deleteEl,
-  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getTtStateSchema, editEl, toolInitArgs,
+  findEl, getMenuActions, getRadialItems, invokeMenuAction, applyRotate, acceptsToy, runInitializers, getEditFields, editEl, toolInitArgs,
   findDropTarget, runGesture, getLandingPosition, cloneToyAt,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
@@ -414,14 +414,14 @@ describe('poker_deck: deck_summary count', () => {
   test('the Edit panel can toggle it on a placed deck', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    const schema = getTtStateSchema(deck)
-    expect(schema.show_count).toBe(true)
-    expect(schema.types.show_count).toMatchObject({ type: 'boolean', title: 'Show card count' })
+    const fields = getEditFields(deck)
+    expect(fields.values.show_count).toBe(true)
+    expect(fields.types.show_count).toMatchObject({ type: 'boolean', title: 'Show card count' })
 
     editEl(deck, { show_count: false })
-    expect(getTtStateSchema(deck).show_count).toBe(false)
+    expect(getEditFields(deck).values.show_count).toBe(false)
     editEl(deck, { show_count: true })
-    expect(getTtStateSchema(deck).show_count).toBe(true)
+    expect(getEditFields(deck).values.show_count).toBe(true)
   })
 })
 
@@ -531,11 +531,11 @@ describe('poker_deck: deck name', () => {
   test('the Edit panel shows and changes it; blank renames it after the colour', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    const schema = getTtStateSchema(deck)
-    expect(schema.name).toBe('deck1')
-    expect(schema.types.name).toMatchObject({ type: 'string', title: 'Name' })
-    expect(schema.types.name.readonly).toBeFalsy()
-    expect(schema.types.deck_name).toBeUndefined()
+    const fields = getEditFields(deck)
+    expect(fields.values.name).toBe('deck1')
+    expect(fields.types.name).toMatchObject({ type: 'string', title: 'Name' })
+    expect(fields.types.name.readonly).toBeFalsy()
+    expect(fields.types.deck_name).toBeUndefined()
 
     editEl(deck, { name: 'green backs' })
     expect(labelOf(deck)).toBe('green backs')
@@ -590,11 +590,11 @@ describe('poker_deck: deck name', () => {
   test('the Edit panel toggles the label independently of the count', async () => {
     const { layerEl } = await table()
     const deck = findEl(layerEl, 'deck1')
-    expect(getTtStateSchema(deck).types.show_deck_name).toMatchObject({ type: 'boolean', title: 'Show deck name' })
+    expect(getEditFields(deck).types.show_deck_name).toMatchObject({ type: 'boolean', title: 'Show deck name' })
     editEl(deck, { show_deck_name: false })
-    expect(getTtStateSchema(deck)).toMatchObject({ show_deck_name: false, show_count: true })
+    expect(getEditFields(deck).values).toMatchObject({ show_deck_name: false, show_count: true })
     editEl(deck, { show_deck_name: true })
-    expect(getTtStateSchema(deck).show_deck_name).toBe(true)
+    expect(getEditFields(deck).values.show_deck_name).toBe(true)
   })
 })
 
@@ -602,16 +602,16 @@ describe('single_poker_card: deck name in the Edit panel', () => {
   test("a dealt card shows its home deck's id, read-only", async () => {
     const t = await table()
     draw(t, 'deck1')
-    const schema = getTtStateSchema(onTable(t.layerEl)[0])
-    expect(schema.deck).toBe('deck1')
-    expect(schema.types.deck).toMatchObject({ type: 'string', readOnly: true, 'x-show': ['edit'] })
+    const fields = getEditFields(onTable(t.layerEl)[0])
+    expect(fields.values.deck).toBe('deck1')
+    expect(fields.types.deck).toMatchObject({ type: 'string', readOnly: true, 'x-show': ['edit'] })
   })
 
   test('a card from no deck has no deck field', async () => {
     const t = await table()
-    const schema = getTtStateSchema(loose(t.place, 'c1', 2, 5))
-    expect(schema).not.toHaveProperty('deck')
-    expect(schema.types).not.toHaveProperty('deck')
+    const fields = getEditFields(loose(t.place, 'c1', 2, 5))
+    expect(fields.values).not.toHaveProperty('deck')
+    expect(fields.types).not.toHaveProperty('deck')
   })
 })
 
@@ -820,10 +820,10 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
   test('a pile has no color picker, and its name label is white and off by default', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
-    const schema = getTtStateSchema(pile)
-    expect(schema.types.color).toBeUndefined()
-    expect(schema.types.name.type).toBe('string')
-    expect(schema.show_pile_name).toBe(false)
+    const fields = getEditFields(pile)
+    expect(fields.types.color).toBeUndefined()
+    expect(fields.types.name.type).toBe('string')
+    expect(fields.values.show_pile_name).toBe(false)
     expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
   })
 
@@ -852,12 +852,12 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
   test('the Edit panel offers the name and its toggle, and applies them, trimmed', async () => {
     const t = await stackedCards()
     const pile = findEl(t.layerEl, 'pile1')
-    const { name, show_pile_name, types } = getTtStateSchema(pile)
+    const { values: { name, show_pile_name }, types } = getEditFields(pile)
     expect({ name, show_pile_name }).toEqual({ name: '', show_pile_name: false })
     expect(types.name.type).toBe('string')
     expect(types.show_pile_name.type).toBe('boolean')
     editEl(pile, { name: '  Draw ', show_pile_name: false })
-    expect(getTtStateSchema(pile)).toMatchObject({ name: 'Draw', show_pile_name: false })
+    expect(getEditFields(pile).values).toMatchObject({ name: 'Draw', show_pile_name: false })
     expect(pile.hasAttribute('data-pile-name')).toBe(false)
   })
 
