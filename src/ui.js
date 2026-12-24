@@ -842,7 +842,7 @@ export function restoreLayerState() {
   if (!state) return;
   for (const l of App.getLayers()) {
     // No stored entry means this layer is new since the last save — leave it
-    // at whatever default app.js seeded, which is not `true` for every layer.
+    // at whatever default app.js seeded.
     const visible = state.layers?.[l.id]?.visible;
     if (typeof visible === 'boolean' && visible !== l.visible) App.setLayerVisible(l.id, visible);
   }

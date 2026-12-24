@@ -25,8 +25,10 @@ test.describe('layer state survives a reload', () => {
 
     await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
 
-    // Defaults: toys is active and visible.
+    // Defaults: toys is active, and every layer is visible.
     expect(await page.evaluate(() => window.App.getActiveLayer())).toBe('toys');
+    expect(await page.evaluate(() => window.App.getLayers().filter(l => !l.visible).map(l => l.id))).toEqual([]);
+    expect(await page.evaluate(() => document.querySelector('#boun_pos-layer').getAttribute('visibility'))).toBe('visible');
 
     await page.evaluate(() => window.App.setLayerVisible('toys', false));
     await page.evaluate(() => window.UI.selectLayer('drawing'));

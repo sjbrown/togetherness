@@ -71,7 +71,7 @@ let _Layers = {};
 // Per-layer visibility (local state, not synced).
 const _layerVisibility = {
   'background': true,
-  'boun_pos':   false,
+  'boun_pos':   true,
   'toys':       true,
   'drawing':    true,
 };
