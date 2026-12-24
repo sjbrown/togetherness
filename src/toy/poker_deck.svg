@@ -81,7 +81,7 @@ var poker_deck = {
     if (options.show_count !== undefined) deck.set_show_count(elem, !!options.show_count)
     if (options.show_deck_name !== undefined) deck.set_show_deck_name(elem, !!options.show_deck_name)
     // A clone arrives with no options and keeps the deck name it was copied with.
-    const deckName = String(options.deck_name ?? '').trim()
+    const deckName = String(options.name ?? '').trim()
     if (deckName || !deck.deck_name(elem)) {
       deck.set_deck_name(elem, deckName || poker_deck.color_deck_name(options.color ?? elem.getAttribute('data-color')))
     }
@@ -808,7 +808,7 @@ var poker_deck = {
          style="font-style:normal;font-variant:normal;font-weight:normal;
          font-size:8px;line-height:1.25;font-family:monospace;
          text-anchor:start;fill:#000000;fill-opacity:1"
-         ><tspan class="tspan_deck_name tt_name"></tspan></text>
+         ><tspan class="tt_name"></tspan></text>
     </g>
   </g>
   <g class="deck_summary">

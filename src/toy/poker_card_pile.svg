@@ -224,7 +224,7 @@ var poker_card_pile = {
       y: y + h / 2,
       color: bottom?.getAttribute('data-color') || undefined,
       initArgs: {
-        deck_name: poker_card_pile.pile_name(elem),
+        name: poker_card_pile.pile_name(elem),
         from_pile: elem.getAttribute('data-id'),
       },
     })

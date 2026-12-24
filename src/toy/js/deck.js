@@ -4,7 +4,7 @@
  *
  * A deck is a literal collection of cards, ordered, so the last is the top
  * card. Its markup provides .tt_contents, .deck_name_label (with
- * .text_deck_name_label > .tspan_deck_name) and .deck_summary (with
+ * .text_deck_name_label > .tt_name) and .deck_summary (with
  * .tspan_count). None of the platform's hook names are defined here, so
  * the platform never calls this namespace on its own; each deck toy calls
  * it from its own hooks.
@@ -49,16 +49,21 @@ var deck = {
     else      label.setAttribute('display', 'none')
   },
 
-  // The label's tspan is the deck name; cards dealt from or taken into the
+  // The label's tt_name is the deck name; cards dealt from or taken into the
   // deck carry it in data-home-deck.
   deck_name: function(elem) {
-    return elem.querySelector('.tspan_deck_name')?.textContent ?? ''
+    return deck._name_el(elem)?.textContent ?? ''
   },
 
   set_deck_name: function(elem, deckName) {
-    const tspan = elem.querySelector('.tspan_deck_name')
+    const tspan = deck._name_el(elem)
     if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
     deck.fit_label(elem)
+  },
+
+  // The deck's own tt_name, never that of a toy in its contents.
+  _name_el: function(elem) {
+    return elem.querySelector(':scope > svg > .deck_name_label .tt_name')
   },
 
   // Squeezes the label's text into the readyMenu only when it would overflow.
