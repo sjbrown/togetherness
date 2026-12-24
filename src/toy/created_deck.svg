@@ -64,7 +64,7 @@ var created_deck = {
   // moves in the from_pile pile's cards, bottom first, and deletes the
   // emptied pile. A clone arrives with no options and changes nothing.
   initialize: function(elem, options = {}) {
-    const deckName = String(options.deck_name ?? '').trim()
+    const deckName = String(options.name ?? '').trim()
     if (deckName) deck.set_deck_name(elem, deckName)
     if (!options.from_pile) return
     const pile = elem.closest('#toys-layer')?.querySelector(`[data-id="${options.from_pile}"]`)
@@ -116,7 +116,7 @@ var created_deck = {
          style="font-style:normal;font-variant:normal;font-weight:normal;
          font-size:8px;line-height:1.25;font-family:monospace;
          text-anchor:start;fill:#000000;fill-opacity:1"
-         ><tspan class="tspan_deck_name tt_name"></tspan></text>
+         ><tspan class="tt_name"></tspan></text>
     </g>
   </g>
   <g class="deck_summary">

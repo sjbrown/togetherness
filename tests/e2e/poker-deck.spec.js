@@ -78,7 +78,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   // dealt face down: the back is painted after (on top of) the front
   await expect(onTable.locator(':scope > svg > .tt_rotor > .card_front + .card_back')).toHaveCount(3);
   // Placed with the default fill and no deck name, the deck is named after its colour.
-  await expect(deck.locator('.deck_name_label .tspan_deck_name')).toHaveText('red deck');
+  await expect(deck.locator('.deck_name_label .tt_name')).toHaveText('red deck');
   for (const el of await onTable.all()) {
     await expect(el).toHaveAttribute('data-home-deck', 'red deck');
   }
@@ -248,7 +248,7 @@ test('Create New Deck turns a named pile into a deck of its cards, and they retu
   const inMade = made.locator(':scope > svg > .tt_contents > .toy');
   await expect(inMade).toHaveCount(3);
   expect(await inMade.evaluateAll(els => els.map(el => el.dataset.id))).toEqual(cardIds);
-  await expect(made.locator('.tspan_deck_name')).toHaveText('Tavern');
+  await expect(made.locator('.deck_name_label .tt_name')).toHaveText('Tavern');
   await expect(made.locator('.tspan_count')).toHaveText('3');
   for (const el of await inMade.all()) await expect(el).toHaveAttribute('data-home-deck', 'Tavern');
 

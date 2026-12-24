@@ -68,10 +68,15 @@ describe('toy Edit-panel fields', () => {
     expect(await editTypes('supply')).not.toHaveProperty('color')
   })
 
-  test('color and name are offered by a colorable, named toy whose registry entry declares neither', async () => {
-    const { color, name } = await editTypes('created_deck')
+  test('color and name are offered by a colorable or named toy whose registry entry declares neither', async () => {
+    const { color } = await editTypes('created_deck')
     expect(color).toMatchObject({ format: 'color', title: 'Color' })
+    const { name } = await editTypes('poker_card_pile')
     expect(name).toMatchObject({ type: 'string', title: 'Name' })
+  })
+
+  test.each(['poker_deck', 'created_deck'])("%s's name is titled Deck name", async (toyType) => {
+    expect((await editTypes(toyType)).name).toMatchObject({ type: 'string', title: 'Deck name' })
   })
 
   test('a toy without a color filter gets no built-in color', async () => {
@@ -94,21 +99,16 @@ test("editableFields gets the registry params that show in the Edit panel, as co
   await editTypes('poker_deck')
   const defaults = editableFields.mock.calls[0][1]
   editableFields.mockRestore()
-  expect(defaults).toEqual({ color: properties.color, show_count: properties.show_count, show_deck_name: properties.show_deck_name })
+  expect(defaults).toEqual({ color: properties.color, name: properties.name, show_count: properties.show_count, show_deck_name: properties.show_deck_name })
   expect(defaults.show_count).not.toBe(properties.show_count)
 })
-
-// Registry params the Edit panel offers under another key.
-const EDITED_AS = { poker_deck: { deck_name: 'name' } }
 
 describe("a registry param's x-show says whether the Edit panel offers it", () => {
   test.each(registeredToyTypes())('%s', async (toyType) => {
     const params = Object.entries(toyTypeDef(toyType).params.properties)
-      .filter(([key]) => !EDITED_AS[toyType]?.[key])
     const declared = params.filter(([, p]) => !p['x-show'] || p['x-show'].includes('edit')).map(([key]) => key)
     const types = await editTypes(toyType)
     expect(params.map(([key]) => key).filter(key => key in types)).toEqual(declared)
-    for (const renamed of Object.values(EDITED_AS[toyType] ?? {})) expect(types).toHaveProperty(renamed)
   })
 })
 

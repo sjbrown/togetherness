@@ -107,7 +107,7 @@
         "type": "object",
         "properties": {
           "color":          { "title": "Back color", "type": "string", "format": "color", "default": "#fa2020", "x-show": ["add", "edit", "readyMenu:add"] },
-          "deck_name":      { "title": "Deck name", "type": "string", "default": "", "x-show": ["add"] },
+          "name":           { "title": "Deck name", "type": "string", "default": "", "x-show": ["add", "edit"] },
           "show_count":     { "title": "Show card count", "type": "boolean", "default": true, "x-show": ["add", "edit"] },
           "show_deck_name": { "title": "Show deck name", "type": "boolean", "default": true, "x-show": ["add", "edit"] },
           "start_shuffled": { "title": "Start shuffled", "type": "boolean", "default": true, "x-show": ["add"] }
@@ -180,6 +180,7 @@
       "params": {
         "type": "object",
         "properties": {
+          "name":           { "title": "Deck name", "type": "string", "x-show": ["edit"] },
           "show_count":     { "title": "Show card count", "type": "boolean", "x-show": ["edit"] },
           "show_deck_name": { "title": "Show deck name", "type": "boolean", "x-show": ["edit"] }
         }
