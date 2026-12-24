@@ -39,8 +39,9 @@ import * as Plop from './delight_plop.js';
 import * as Skid from './delight_skid.js';
 import * as Cloudburst from './delight_cloudburst.js';
 import * as Clack from './delight_clack.js';
+import * as Tumble from './delight_tumble.js';
 
-const DELIGHT_EFFECTS = [Plop, Skid, Cloudburst, Clack];
+const DELIGHT_EFFECTS = [Plop, Skid, Cloudburst, Clack, Tumble];
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 

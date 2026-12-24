@@ -1220,6 +1220,7 @@ const App = {
     if (!layerEl) return;
     try {
       Toys.invokeMenuAction(_ydoc, layerEl, svgEl, namespace, key, undefined, App.user.id, _tableId, params);
+      _emit('toy:action', { ids: [id], namespace, key });
     } catch (err) {
       UI.toast(`Action failed: ${err.message}`, 'warn');
       App.addLog(`toy action failed: ${err.message}`, 'del');
@@ -1233,6 +1234,7 @@ const App = {
     if (!layerEl || svgEls.some(svgEl => !svgEl)) return;
     try {
       Toys.invokeMenuActionOn(_ydoc, layerEl, svgEls, namespace, key, undefined, App.user.id, _tableId);
+      _emit('toy:action', { ids, namespace, key });
     } catch (err) {
       UI.toast(`Action failed: ${err.message}`, 'warn');
       App.addLog(`toy action failed: ${err.message}`, 'del');
@@ -1294,9 +1296,12 @@ const App = {
    *                    { from: { x, y }, x, y }: where the pointer pressed
    *                    and where it is now; null for a tap, or a failed
    *                    drop
-   * Deleting isn't a pointer gesture, so it has one signal, no phases:
+   * Deleting and menu actions aren't pointer gestures, so each has one
+   * signal, no phases:
    *   toy:gone         { toys: [{ id, x, y, w, h }] } — the player deleted
    *                    these toys; each was centred on (x, y), w×h
+   *   toy:action       { ids, namespace, key } — the player ran this menu
+   *                    action on these toys, and it has taken effect
    */
   on: (type, handler) => {
     const listener = (e) => handler(e.detail);
