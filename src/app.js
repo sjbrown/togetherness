@@ -621,16 +621,23 @@ function filterSnapPoints(domEl, snapPoints) {
   const matchesToy = function(snapPoint) {
     return isToy && Toys.selectorMatchesToy(snapPoint.matches, domEl)
   }
-  const anchorPoints = []
-  for (const topToyEl of _svgEl.querySelectorAll('#toys-layer > [data-id]')) {
-    anchorPoints.push(Toys.getAnchor(topToyEl))
-  }
-  const occupantExists = function(snapPoint) {
-    return anchorPoints.some(a => a.x === snapPoint.cx && a.y === snapPoint.cy)
+  // Later in the document paints higher, so the last toy at a point is the
+  // topmost one there. Only a toy above the one offering the position can
+  // be its occupier: not that toy itself, nor anything it rests on.
+  const zById       = new Map()
+  const topZByPoint = new Map()
+  _svgEl.querySelectorAll('#toys-layer > [data-id]').forEach((topToyEl, z) => {
+    const { x, y } = Toys.getAnchor(topToyEl)
+    zById.set(topToyEl.getAttribute('data-id'), z)
+    topZByPoint.set(`${x},${y}`, z)
+  })
+  const occupierExists = function(snapPoint) {
+    const topZ = topZByPoint.get(`${snapPoint.cx},${snapPoint.cy}`) ?? -1
+    return topZ > (zById.get(snapPoint.ownerId) ?? -1)
   }
 
   return snapPoints
-    .filter(p => !occupantExists(p))
+    .filter(p => !occupierExists(p))
     .filter(p => !matchesSelf(p))
     .filter(p => matchesToy(p))
 }
