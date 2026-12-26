@@ -1,10 +1,11 @@
 """Films a page frame by frame: calls its draw(t) for each frame and pipes the
 screenshots to ffmpeg. Usage: render.py PAGE.html OUT.mp4 [FIRST LAST]
-or, for stills to look at: render.py PAGE.html OUT.png SECONDS..."""
+FIRST and LAST are frames; LAST may be 'end'.
+Or, for stills to look at: render.py PAGE.html OUT.png SECONDS..."""
 import io, os, pathlib, subprocess, sys
 from playwright.sync_api import sync_playwright
 
-FPS, SECONDS, SIZE = 30, 30, dict(width=1080, height=1920)
+FPS, SIZE = 30, dict(width=1080, height=1920)
 page_path, out, *rest = sys.argv[1:]
 
 with sync_playwright() as p:
@@ -27,7 +28,8 @@ with sync_playwright() as p:
         sheet.save(out)
         sys.exit()
 
-    first, last = map(int, rest) if rest else (0, FPS * SECONDS)
+    first, last = rest or (0, 'end')
+    first, last = int(first), page.evaluate('SECONDS') * FPS if last == 'end' else int(last)
     ffmpeg = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17',

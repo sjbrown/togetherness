@@ -1,7 +1,7 @@
 """Synthesizes the soundtrack for film.html. Usage: audio.py OUT.wav"""
 import sys
 import numpy as np, wave
-SR=44100;N=SR*30;rng=np.random.default_rng(4)
+SR=44100;N=SR*32;rng=np.random.default_rng(4)
 L=np.zeros(N+SR*3);Rr=L.copy()
 def put(x,t,g=1,p=0):
     i=int(t*SR)
@@ -32,9 +32,6 @@ def boing(a=180,d=.55):
 pop=lambda a=420:sweep(a,a*2.6,.09,18)
 def thud(): return np.concatenate([sweep(170,55,.25,12,.5)])+np.pad(noise(.06,60,6)*.5,(0,int(.25*SR)-int(.06*SR)))
 B=.5
-# lullaby
-for i,m in enumerate([76,72,67,72,74]): put(bell(m),.05+i*.5,.17,(-1)**i*.3)
-for i in range(4): put(pluck(48+[0,7,12,7][i],.4),.75+i*.333,.2,-.6)
 # groove
 CH=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];RT=[36,33,29,31]
 def groove(t0,bars,drums=1,st=0,g=1):
@@ -49,47 +46,48 @@ def groove(t0,bars,drums=1,st=0,g=1):
             for o in range(8): put(noise(.05,70),t+o*B/2,(.035,.065)[o%2]*g,-.3)
 def tune(t0,ns,g=.1):
     for o,d,m in ns: put(whis(m,d*B*.95),t0+o*B,g,.05)
-for i,(o,m) in enumerate([(0,67),(.5,72),(1,76)]): put(pluck(m,.5),3+o*B,.2)
-groove(4,2,0,0);groove(8,2,1,0)
-tune(8,[(0,.5,79),(.5,.5,76),(1,1,72),(2,.5,74),(2.5,.5,76),(3,1,79),(4,.5,81),(4.5,.5,79),(5,1,76),(6,1.4,72)])
-# bag
-for t in(12.5,13,13.5):
-    put(bass(41),t,.36);[put(pluck(m,.25,.5),t+.25,.09) for m in(65,69,72)]
-groove(14.5,.0 and 1 or 0);put(kick(),14.5,.7)
-for i in range(3): put(kick(),14.5+i*.5,.4);put(clap(),14.75+i*.5,.2);[put(pluck(m,.4,.8),14.5+i*.5+j*.01,.09) for j,m in enumerate((65,69,72,77))]
-# goblin: sneaky A minor pizz
-for i,m in enumerate([45,52,51,52,45,52,50,47,45,52,51,52,45,44,45,None]):
-    t=16+i*.25
-    if m and not 17.9<=t<18.3: put(pluck(m,.22,.55),t,.27,-.1);put(noise(.03,90),t+.125,.05,.4)
-# breathless
-for i in range(7):
-    t=20.95+i*.42
-    if t<23.5: put(sweep(75,42,.16,12),t,.75);put(sweep(68,40,.16,14),t+.14,.5)
-t=T(2.6);tr=sum(np.sin(2*np.pi*f(m)*(1+.003*np.sin(2*np.pi*(5+j)*t))*t) for j,m in enumerate((64,67,70,73)))*(.55+.45*np.sin(2*np.pi*13*t))*(t/2.6)**2;tr[-400:]*=np.linspace(1,0,400);put(tr,21,.075)
-# finale (cut at 23.8)
-[put(pluck(m,1.4,2),23.8+j*.01,.12) for j,m in enumerate((48,60,64,67,72,76))];put(kick(),23.8,.7);put(noise(1.2,4.5),23.8,.12)
-groove(24,2,1,0,1);groove(28,1,1,3,1)
-tune(24,[(0,.5,79),(.5,.5,76),(1,1,72),(2,.5,74),(2.5,.5,76),(3,1,79),(4,.5,81),(4.5,.5,84),(5,1,79),(6,.5,76),(6.5,.5,74),(7,.8,72),(8,.5,74),(8.5,.5,76),(9,.5,77),(9.5,.5,79),(10,1.3,83)])
-[put(pluck(m,1.2,2),29.5+j*.02,.13) for j,m in enumerate((48,60,64,67,72,84))]
-# sfx
-for i in range(4): put(sweep(500,700,.05,30),.92+i*.333,.12,-.5)
-put(boing(),2.55,.5);put(pop(600),2.6,.2)
+# 1 together
+groove(0,3);tune(0,[(0,.5,79),(.5,.5,76),(1,1,72),(2,.5,74),(2.5,.5,76),(3,1,79),(4,.5,81),(4.5,.5,79),(5,.7,76),(6,.5,79),(6.5,.5,76),(7,1,72),(8,.5,74),(8.5,.5,76),(9,.5,77),(9.5,.5,79),(10,1.5,83)])
+for i in range(6): put(pop(500+60*(i%3)),i*.5,.1,(-.3,.3)[i%2])
+for i in range(8): put(noise(.05,60,4),3.4+i/3*.95,.12,np.sin(i))
+# 2 the draw: tense plucks, a card at a time, then everyone hops off
+put(thud(),6.4,.5)
+for i in range(7): put(pluck((45,52)[i%2],.3,.6),6+i*.5,.26);put(noise(.03,90),6.25+i*.5,.05,.4)
 for i in range(4):
-    put(pop(380+i*70),4.1+i*.42,.35,(-.4,.4)[i%2]);put(sweep(300+i*50,1300+i*150,.32,4),6.75+i*.16,.17,(-.4,.4)[i%2])
-    put(thud(),8.75+i*.5,.5);put(boing(230+i*45,.35),8.75+i*.5,.22,-.45+i*.3)
-put(sweep(900,200,.4,3),7.6,.12);put(noise(.35,7,20),7.65,.07)
-put(thud(),12.12,.8)
-for h,a in((13.5,330),(14,430)): put(sweep(a*.6,a*2.4,.13,8),h,.5);put(pop(a),h+.02,.2)
-put(sweep(120,420,.3,.5),14.2,.2);put(boing(140,.7),14.5,.45);put(noise(.3,14,3),14.5,.18)
-for i in range(16): put(pluck(84+int(rng.integers(0,14)),.15,.4),14.6+i*.055,.08,rng.uniform(-.8,.8))
-put(sweep(260,900,.18,4),15.32,.3);put(boing(260,.3),15.45,.15)
-for i in range(18): put(thud(),14.98+i*.022,.13,rng.uniform(-.8,.8));put(noise(.03,120,2),14.98+i*.022,.16,rng.uniform(-.8,.8))
-for t0 in(13.92,14.42): put(thud(),t0,.45);put(noise(.03,120,2),t0,.25)
-put(noise(.3,6,14),16.45,.12,-.5);put(noise(.3,7,10),16.05,.1,.5)
-put(thud(),17.45,.6);put(sweep(350,1500,.25,3),17.95,.28);put(bell(84,.7),18.27,.2,-.4);put(boing(300,.3),18.27,.22,-.4)
-put(noise(.6,4,10),18.95,.12,-.5);put(sweep(400,1400,.45,2),18.95,.12,-.6);put(noise(.35,6,16),19.1,.13,.4);put(thud(),19.48,.3,.4)
-for t0,g in((20.35,1),(20.95,.6)): put(thud(),t0,.8*g);[put(noise(.03,120,2),t0+k*.05,.2*g/(k+1)) for k in range(4)]
-put(thud(),25.1,.35,-.6);put(pop(350),26.92,.3);put(sweep(1100,350,.2,5),28.6,.16);put(pop(800),28.78,.2)
+    p=-.6+i*.4;put(noise(.16,18,5),6.95+i*.2,.3,p);put(noise(.12,22,3),8+i*.35,.3,p);put(pluck((76,79,72,83)[i],.5),8.2+i*.35,.24,p);put(pop(420),8.05+i*.35,.12,p)
+for i,n in enumerate((9,10,8,13)):
+    for j in range(n): put(pluck((72,76,67,79)[i]-j%5*2+(j//5),.22,.6),9.6+(j+1)*.18,.13*(1-j*.045),(-.8,.8)[i%2]*min(1,j/5))
+put(sweep(900,300,1.6,1.4),9.6,.06)
+for i,m in enumerate((76,72,69,64)): put(bell(m),12.0+i*.36,.16*(1-i*.12),(-.7,.7,-.5,.5)[i])
+# 3 the supply
+put(thud(),13.72,.8);groove(14,1,0,2,.8);
+for i,m in enumerate((53,57,60,57,53,57)): put(pluck(m,.3,.6),16+i*.125,.12)
+for k in range(13):
+    for s0,f0 in((14.35,520),(15.4,340)):
+        t=s0+k*.08;put(pop(f0+(k*97)%240),t,.2,rng.uniform(-.4,.4));put(noise(.04,80,2),t+.5,.2,rng.uniform(-.8,.8));put(pluck(84+k%5*2,.12,.4),t+.5,.04)
+for s0 in(14.15,15.25,16.55): put(sweep(300,800,.14,6),s0,.2)
+for i in range(4): put(pop(600+i*80),16.6+i*.25,.12,-.6)
+t=T(.75);put(np.sin(2*np.pi*np.cumsum(110+260*(t/.75)**2)/SR)*(.6+.4*np.sin(2*np.pi*22*t))*(t/.75)*np.minimum(1,(.75-t)/.02),16.75,.32)
+put(noise(.7,6,14),17.5,.55);put(noise(.5,5,30),17.5,.4);put(sweep(190,70,.4,6),17.5,.4)
+for i,m in enumerate((58,57,56)): put(whis(m,.27),17.95+i*.27,.13)
+put(pop(500),18.3,.25);put(pluck(88,.3),18.79,.12,-.3);put(noise(.04,80,2),18.79,.25,-.3)
+# 4 roll
+groove(19,2,1,0);
+for i in range(18): put(noise(.24,9,40),19+i*.25,.16,(-.2,.2)[i%2]);put(sweep(75,50,.16,12),19+i*.25,.3)
+for i in range(4): t=20.1+i*.55;put(sweep(350+i*70,1300+i*200,.3,4),t,.18);put(boing(230+i*50,.35),t+.42,.24,-.5+i*.33);put(thud(),t+.42,.4)
+tune(19,[(0,.5,72),(.5,.5,74),(1,.5,76),(1.5,1,79),(3,.5,76),(3.5,.5,79),(4,.5,81),(4.5,.5,79),(5,.5,76),(5.5,1,81),(7,.9,83)])
+for i in range(4): put(clap(),23+i*.2,.15+.05*i);put(kick(),23+i*.2,.4)
+put(sweep(300,1900,.5,1),23.4,.2);put(noise(.6,-3,8),23.35,.03)
+# 5 one table
+[put(pluck(m,1.4,2),23.97+j*.01,.12) for j,m in enumerate((48,60,64,67,72,76))];put(noise(1.2,4.5),23.97,.1)
+groove(24,4)
+tune(24,[(0,.5,79),(.5,.5,76),(1,1,72),(2,.5,74),(2.5,.5,76),(3,1,79),(4,.5,81),(4.5,.5,84),(5,1,79),(6,.5,76),(6.5,.5,74),(7,.8,72),(8,.5,79),(8.5,.5,81),(9,1,84),(10,.5,83),(10.5,.5,81),(11,1,79),(12,.5,77),(12.5,.5,79),(13,.5,81),(13.5,.5,83),(14,1.3,84)])
+for i in range(4): put(pop(380+i*70),24.35+i*.22,.32,(-.4,.4)[i%2])
+for k in range(3): put(boing(260+k*50,.3),26.05+k*.45,.2);put(thud(),26.05+k*.45,.35)
+put(sweep(900,300,.3,3),27.9,.14);put(thud(),28.2,.7);put(boing(170,.5),28.2,.3);put(pop(600),28.5,.2);put(pop(300),29.1,.2,-.6)
+for i,g in enumerate((.5,.35,.25)): put(noise(.04,90,2),29.1+i*.3,g,.8-i*.1);put(thud(),29.1+i*.3,g*.7,.7)
+put(bell(84),30,.24,.4);put(bell(88),30.1,.16,.4)
+[put(pluck(m,1.2,2),31.5+j*.02,.13) for j,m in enumerate((48,60,64,67,72,84))]
 x=np.stack([L,Rr],1)[:N]
 # small room
 for d,g in((.031,.16),(.047,.12),(.073,.08)):

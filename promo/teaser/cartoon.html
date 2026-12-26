@@ -192,6 +192,7 @@ function s7(t){let o=bg('#ffc845');for(let i=0;i<14;i++)o+=G(`translate(540 1250
  o+=cap(t,25.4,31,['Pull up a chair.'],'#7c3a12',640,92);
  const k=spr(t-26.2,7,14);if(k)o+=G(`translate(540 760) scale(${k})`,R(-435,-52,870,96,48,K)+`<text text-anchor="middle" y="14" font-family="Atk" font-size="52" fill="#fff">apps.1kfa.com/table/home.html</text>`);
  return o}
+const SECONDS=30;
 function draw(t){document.getElementById('S').innerHTML=t<4?s1(t):t<8?s2(t):t<12?s3(t):t<16?s4(t):t<20?s5(t):t<23.8?s6(t):s7(t+.0)}
 window.ready=Promise.all([document.fonts.load('50px Luck'),document.fonts.load('50px Atk')]).then(()=>{draw(0);return 1});
 </script>

@@ -23,7 +23,7 @@ fi
 
 python3 "$audio" build/audio.wav
 python3 render.py "$film.html" build/a.mp4 0 450 & a=$!
-python3 render.py "$film.html" build/b.mp4 450 900 & b=$!
+python3 render.py "$film.html" build/b.mp4 450 end & b=$!
 wait $a; wait $b
 printf "file a.mp4\nfile b.mp4\n" > build/parts.txt
 ffmpeg -v error -y -f concat -i build/parts.txt -i build/audio.wav -map 0:v -map 1:a -c:v copy \
