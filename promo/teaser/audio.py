@@ -62,10 +62,10 @@ for i,m in enumerate((76,72,69,64)): put(bell(m),12.0+i*.36,.16*(1-i*.12),(-.7,.
 # 3 the supply
 put(thud(),13.72,.8);groove(14,1,0,2,.8);
 for i,m in enumerate((53,57,60,57,53,57)): put(pluck(m,.3,.6),16+i*.125,.12)
-for k in range(13):
-    for s0,f0 in((14.35,520),(15.4,340)):
-        t=s0+k*.08;put(pop(f0+(k*97)%240),t,.2,rng.uniform(-.4,.4));put(noise(.04,80,2),t+.5,.2,rng.uniform(-.8,.8));put(pluck(84+k%5*2,.12,.4),t+.5,.04)
-for s0 in(14.15,15.25,16.55): put(sweep(300,800,.14,6),s0,.2)
+for w in range(5):
+    for k in range(5):
+        f0=560-w*60;t=14.35+w*.42+k*.08;put(pop(f0+(k*97)%240),t,.2,rng.uniform(-.4,.4));put(noise(.04,80,2),t+.5,.2,rng.uniform(-.8,.8));put(pluck(84+k%5*2,.12,.4),t+.5,.04)
+for i,s0 in enumerate((14.2,14.62,15.04,15.46,15.88,16.55)): put(sweep(300+i*40,800+i*90,.14,6),s0,.18)
 for i in range(4): put(pop(600+i*80),16.6+i*.25,.12,-.6)
 t=T(.75);put(np.sin(2*np.pi*np.cumsum(110+260*(t/.75)**2)/SR)*(.6+.4*np.sin(2*np.pi*22*t))*(t/.75)*np.minimum(1,(.75-t)/.02),16.75,.32)
 put(noise(.7,6,14),17.5,.55);put(noise(.5,5,30),17.5,.4);put(sweep(190,70,.4,6),17.5,.4)

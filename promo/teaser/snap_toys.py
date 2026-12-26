@@ -6,9 +6,9 @@ C=[]
 def a(n,t,**o): C.append([n,t,o])
 for c,n in(('#ff6b57','a'),('#3f9dff','b'),('#ffd21f','c'),('#a868ff','d')):
     a('mU'+n,'meeple',color=c,size=2,orientation=2); a('mL'+n,'meeple',color=c,size=2,orientation=1)
-a('d20','polyhedron',color='#9a55ea',numFaces=20,showNumFaces=False)
-for n,c in(('Chip','#2f6bff'),('Die','#9a55ea'),('Friend','#ff6b57'),('Plain','#ff8a3d')): a('supply'+n,'supply',color=c)
-a('chip10','chip',color='#2f6bff',value=10)
+for f,c in((6,'#a4e25a'),(8,'#f0a830'),(10,'#2fc4dd'),(12,'#ea54b8'),(20,'#9a55ea')):
+    a(f'd{f}','polyhedron',color=c,numFaces=f,showNumFaces=False);a(f'supply{f}','supply',color=c)
+a('supplyFriend','supply',color='#ff6b57');a('supplyPlain','supply',color='#ff8a3d')
 a('back','single_poker_card',color='#3b56d9',suit=1,rank=13,topSide='.card_back')
 for n,s,r in(('9s',4,9),('10h',1,10),('8d',3,8),('kc',2,13)): a(n,'single_poker_card',color='#3b56d9',suit=s,rank=r)
 a('deck','poker_deck',color='#3b56d9',show_count=False,show_deck_name=False)
