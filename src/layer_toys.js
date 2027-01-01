@@ -1238,7 +1238,7 @@ export function moveToyAndStack(layerEl, el, x, y) {
 
 // ── Rotation ─────────────────────────────────────────────────────────────────
 // The model is geometry.js's. Offered when a toy's embedded <svg> declares
-// class="tt_able_rotate", always about the toy's centre. data-rotate
+// class="tt_mode_rotate", always about the toy's centre. data-rotate
 // lives on the outer <g>; the transform is drawn on the <svg>'s .tt_rotor,
 // in viewBox units, so it depends only on the toy's size.
 
@@ -1280,7 +1280,7 @@ export function syncRotation(domEl) {
   else           rotor.removeAttribute('transform')
 }
 
-// No tt_able_rotate guard: selectModes already gates the whole rotate
+// No tt_mode_rotate guard: selectModes already gates the whole rotate
 // gesture behind offering 'sel-rotate' in the first place.
 export function applyRotate(domEl, deg) {
   if (!domEl) return
@@ -1291,13 +1291,13 @@ export function applyRotate(domEl, deg) {
 export function selectModes(domEl) {
   const ownSvg = domEl?.querySelector?.(':scope > svg')
   let modes = ['sel-action']
-  if (!!ownSvg?.classList.contains('tt-mode-resize')) {
+  if (!!ownSvg?.classList.contains('tt_mode_resize')) {
     modes.push('sel-resize')
   }
-  if (!!ownSvg?.classList.contains('tt_able_rotate')) {
+  if (!!ownSvg?.classList.contains('tt_mode_rotate')) {
     modes.push('sel-rotate')
   }
-  if (!!ownSvg?.classList.contains('tt-mode-rummage')) {
+  if (!!ownSvg?.classList.contains('tt_mode_rummage')) {
     modes.push('sel-rummage')
   }
   return modes

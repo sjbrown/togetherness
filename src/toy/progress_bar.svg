@@ -8,7 +8,7 @@
    overflow="visible"
    version="1.1"
    id="progress_bar"
-   class="progress_bar tt_able_rotate tt-mode-resize"
+   class="progress_bar tt_mode_rotate tt_mode_resize"
    data-tt-resize-min="50 36"
    data-tt-resize-max="200 150"
    >

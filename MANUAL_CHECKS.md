@@ -82,7 +82,7 @@ Run these checks before merging large changesets. Automated tests catch logic er
 6. Second browser window: the rotation appears there too
 7. Place a single_poker_card and repeat — same 45° grain, same behaviour
 8. Any OTHER toy (dice, tray, bag, ...) never offers rotate mode — only
-   chip and single_poker_card declare `tt_able_rotate`
+   chip and single_poker_card declare `tt_mode_rotate`
 9. A resizable toy (bag, tray_sum) still resizes normally — rotation and
    resize are independent capabilities, and today no toy has both
 10. Rotate a chip 90°, then click once to cycle back to plain selection

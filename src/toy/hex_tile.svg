@@ -6,7 +6,7 @@
    viewBox="0 0 100 86.6"
    version="1.1"
    id="hex_tile"
-   class="hex_tile tt_able_rotate"
+   class="hex_tile tt_mode_rotate"
    overflow="visible">
   <script
      type="text/javascript"

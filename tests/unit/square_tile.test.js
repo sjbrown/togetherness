@@ -106,7 +106,7 @@ describe('square_tile — file layout', () => {
     expect(root.getAttribute('width')).toBe('300')
     expect(root.getAttribute('height')).toBe('300')
     expect(root.getAttribute('viewBox')).toBe('0 0 100 100')
-    expect(root.classList.contains('tt_able_rotate')).toBe(true)
+    expect(root.classList.contains('tt_mode_rotate')).toBe(true)
   })
 
   test('back, front, then positions on top of both, front drawn last so it starts face up', () => {
