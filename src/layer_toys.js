@@ -1117,6 +1117,54 @@ export function arrivingPositionEvents(layerEl, el, x, y) {
 }
 
 /**
+ * Every seat el takes part in, as { ownerId, positionId, movingId }: el
+ * sitting on another toy's position, and other toys sitting on el's own.
+ * Seated means exactly on the circle's centre, as ownersAtPoint and
+ * directOccupantIds have it.
+ */
+export function seatsOf(layerEl, el) {
+  if (!layerEl || !el) return []
+  const selfId = el.getAttribute('data-id')
+  const seats = []
+  // Only a top-level toy's anchor is in canvas space.
+  if (el.parentNode === layerEl && getGeom(el)) {
+    const a = getAnchor(el)
+    for (const { ownerId, positionId } of ownersAtPoint(layerEl, a.x, a.y, selfId)) {
+      seats.push({ ownerId, positionId, movingId: selfId })
+    }
+  }
+  const layerInv = layerEl.getScreenCTM?.()?.inverse?.() ?? null
+  const { g, canvasCircles } = getPositionsMeta(el, layerInv)
+  if (!g) return seats
+  for (const other of layerEl.querySelectorAll(':scope > [data-id]')) {
+    const id = other.getAttribute('data-id')
+    if (id === selfId || !getGeom(other)) continue
+    const a = getAnchor(other)
+    for (const c of canvasCircles) {
+      if (a.x === c.cx && a.y === c.cy) seats.push({ ownerId: selfId, positionId: c.id, movingId: id })
+    }
+  }
+  return seats
+}
+
+/**
+ * The on_position_vacated / on_depart_position pairs for each of
+ * seatsBefore (from seatsOf) that no longer holds, say after a resize
+ * moved el's circles or its own centre.
+ */
+export function vacatedPositionEvents(layerEl, el, seatsBefore) {
+  const key = s => `${s.ownerId}|${s.positionId}|${s.movingId}`
+  const still = new Set(seatsOf(layerEl, el).map(key))
+  const events = []
+  for (const s of seatsBefore) {
+    if (still.has(key(s))) continue
+    events.push({ fnName: 'on_position_vacated', elemId: s.ownerId,  ...s })
+    events.push({ fnName: 'on_depart_position',  elemId: s.movingId, ...s })
+  }
+  return events
+}
+
+/**
  * Bring el to the topmost z-order among top-level toys, then recursively
  * do the same for whatever's currently stacked on el's OWN tt_positions —
  * and for whatever's stacked on THEIR positions, and so on down the whole
@@ -2193,9 +2241,17 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
         moveToyAndStack(root, el, x, y)  // el + its whole stack, to the new spot
       }, { positionEvents }).op          // runGesture's own cascade
     },
-    applyResize: (el, x, y, w, h) =>
-      gesture('resize', () => applyResize(el, x, y, w, h),
-              { resizedIds: [el?.getAttribute('data-id')].filter(Boolean) }).op,
+    // A resize can move el's circles or its own centre off a seat; the
+    // vacated events are only known once it has, so they're filled in
+    // inside the gesture, before its positions cascade runs.
+    applyResize: (el, x, y, w, h) => {
+      const positionEvents = []
+      return gesture('resize', () => {
+        const seats = seatsOf(layerEl(), el)
+        applyResize(el, x, y, w, h)
+        positionEvents.push(...vacatedPositionEvents(layerEl(), el, seats))
+      }, { resizedIds: [el?.getAttribute('data-id')].filter(Boolean), positionEvents }).op
+    },
     importMany: (els) => {
       const op = base.importMany(els)
       activateLayerToyScripts(ydoc, layerEl())

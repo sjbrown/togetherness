@@ -446,6 +446,22 @@ describe('supply — borrows a landed toy\u2019s color, then gives it back', () 
     expect(supplyEl.getAttribute('data-orig-color')).toBeFalsy()
   })
 
+  test('resizing supply out from under the chip lets it go, as picking the chip up does', async () => {
+    const { layerEl, api, unbind, supplyPoint } = await setUp()
+    const supplyEl = findEl(layerEl, 'supply1')
+    api.applyMoveCommit(api.find('chipA'), supplyPoint.cx, supplyPoint.cy)
+    expect(supplyEl.getAttribute('data-below')).toBe('chipA') // sanity: seated
+
+    const svg = supplyEl.querySelector(':scope > svg')
+    api.applyResize(supplyEl, Number(svg.getAttribute('x')), Number(svg.getAttribute('y')), 300, 450)
+    unbind()
+
+    expect(getAnchor(findEl(layerEl, 'chipA'))).toEqual({ x: supplyPoint.cx, y: supplyPoint.cy }) // left behind
+    expect(supplyEl.getAttribute('data-below')).toBe('')
+    expect(supplyEl.getAttribute('data-color')).toBe('#123456')
+    expect(supplyEl.getAttribute('data-orig-color')).toBeFalsy()
+  })
+
   test('a second, different-colored chip landing after the first departs stashes the TRUE original, not the borrowed one', async () => {
     const { ydoc, layerEl, api, unbind, supplyPoint } = await setUp()
     addToyEl(ydoc, layerEl, { id: 'chipB', toyType: 'chip', x: 700, y: 700, color: '#22aa22' }, CHIP_SVG)

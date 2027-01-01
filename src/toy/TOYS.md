@@ -426,6 +426,10 @@ Only toys placed directly on the table offer positions to others.
   circle; `ownerId` and `movingId` are `data-id`s.
 - A toy that moves from one point to another gets a depart, then an
   arrive.
+- A resize leaves a toy sitting on a point where it is. If the resize
+  moves the point out from under it, or moves the resized toy's own
+  centre off a point it sat on, that counts as leaving: vacate and depart
+  run as for a move.
 - Each hook runs at most once per move for a given position and moving
   toy.
 - What a hook changes is undone with the move. Keep hooks synchronous,
