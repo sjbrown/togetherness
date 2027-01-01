@@ -181,7 +181,6 @@ const GROUPS = {
     ['caps', 'Name capitals', 'check', false],
     ['bold', 'Bold value (faked)', 'check', false],
     ['tnum', 'Even-width digits', 'check', true],
-    ['faces', 'Font on dice, chips', 'check', true],
   ],
   'Colour': [
     ['nameColor', 'Name', 'select', 'toy', { toy: "Toy's colour", white: 'White', grey: 'Soft grey', black: 'Black' }],
@@ -229,9 +228,9 @@ const PRESETS = {
 
 // ── Toys ─────────────────────────────────────────────────────────────────
 // drop: the markup the new label replaces. newH: the height once the space
-// kept for the old label is gone. resize: has tt_mode_resize. own: lays out its own name and value, so
-// the label settings leave it alone. home: where the shipped file centres its
-// name and value, which is where "own position" starts. face: its number is part of the art.
+// kept for the old label is gone. resize: has tt_mode_resize. home: where the
+// shipped file centres its name and value, which is where "own position" starts.
+// kids: what it holds.
 const TOYS = {
   tray_sum: { file: 'tray_sum', w: 220, h: 130, resize: true, drop: '.name_container, .result_container', home: { name: [110, 113], value: [111, 17] },
     name: '.tt_name', value: '.tspan_result', kids: [['dice_d6', 26, 28, .62, '#f8f8e5', 4], ['dice_d6', 86, 36, .62, '#fa2020', 6], ['dice_d6', 146, 28, .62, '#8fd0ff', 4]] },
@@ -241,15 +240,10 @@ const TOYS = {
   stack: { file: 'stack', w: 80, h: 110, newH: 85, drop: 'g.stack_summary, .bg_highlight', home: { name: [40, 10], value: [40, 75] }, value: '.tspan_sum',
     kids: [['chip', 0, 5, 1, '#0808e5', 5], ['chip', 0, -3, 1, '#0a7d32', 5], ['chip', 0, -11, 1, '#fa2020', 5]] },
   bag: { file: 'bag', w: 140, h: 140, resize: true, home: { name: [70, 97], value: [70, 75] }, drop: '.name_container', name: '.tt_name' },
-  progress_bar: { file: 'progress_bar', w: 200, h: 56, own: true, name: '.tt_name', value: '.tspan_value' },
-  chip: { file: 'chip', w: 80, h: 80, face: true },
-  polyhedron: { file: 'polyhedron', w: 100, h: 100, face: true },
-  dice_d6: { file: 'dice_d6', w: 80, h: 100, face: true },
 };
 const TYPICAL = {
   tray_sum: ['Attack roll', '14', '#fefed8'], poker_deck: ['Encounters', '52', '#fa2020'],
   card_pile: ['Discard', '3', ''], stack: ['', '15', ''], bag: ['Loot', '', '#331111'],
-  progress_bar: ['Goblin king', '7', '#3b7dd8'],
 };
 const TYPES = Object.keys(TOYS);
 const narrow = matchMedia('(max-width: 760px)');
@@ -270,7 +264,7 @@ function checkSettings(o) {
   for (const [k, v] of Object.entries(o ?? {})) {
     if (k === 'toys') {
       for (const [t, m] of Object.entries(v ?? {})) {
-        if (!TOYS[t]?.home || !m) { bad.push(`toys.${t}`); continue; }
+        if (!TOYS[t] || !m) { bad.push(`toys.${t}`); continue; }
         const c = {};
         for (const b of ['two', 'fixed', 'own', 'rotor']) if (typeof m[b] === 'boolean') c[b] = m[b];
         for (const q of PARTS) {
@@ -292,7 +286,7 @@ function checkSettings(o) {
 let sample = clone(TYPICAL), ui = { view: 'new', bg: 'bg_greenfelt.png', zoom: 1.25, split: 64 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
-  if (s) { ({ next: P, toys: mock } = checkSettings({ ...s.P, toys: s.mock })); pose = s.pose ?? {}; preset = s.preset; sample = { ...sample, ...s.sample }; ui = { ...ui, ...s.ui }; }
+  if (s) { ({ next: P, toys: mock } = checkSettings({ ...s.P, toys: s.mock })); pose = s.pose ?? {}; preset = s.preset; for (const t of TYPES) sample[t] = s.sample?.[t] ?? sample[t]; ui = { ...ui, ...s.ui }; }
 } catch { /* storage unavailable: start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ P, mock, pose, preset, sample, ui })); } catch { /* same */ } };
 
@@ -355,11 +349,10 @@ function art(file, color) {
 }
 function setAttrs(el, attrs) { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; }
 const mk = (tag, attrs = {}) => setAttrs(document.createElementNS(NS, tag), attrs);
-function faceFont(svg) { svg.querySelectorAll('text, tspan').forEach(t => { t.style.fontFamily = stack(P.font); }); }
 
 function buildToy(type, old, p) {
-  const t = TOYS[type], [name, value, color] = sample[type] ?? ['', '', { chip: '#0808e5' }[type] ?? '#f8f8e5'];
-  const at = t.home && p === P ? pose[type] ?? {} : {};
+  const t = TOYS[type], [name, value, color] = sample[type];
+  const at = p === P ? pose[type] ?? {} : {};
   let w = at.w ?? t.w, h = at.h ?? t.h;
   const svg = setAttrs(art(t.file, color), { x: 0, y: 0, width: w, height: h });
   // As applyResize and followResize do in src/layer_toys.js.
@@ -373,17 +366,9 @@ function buildToy(type, old, p) {
     setAttrs(kid, { x, y, width: w * s, height: h * s });
     const span = v !== undefined && kid.querySelector('tspan');
     if (span) span.textContent = v;
-    if (!old && p.faces && file !== 'single_poker_card') faceFont(kid);
     well.append(kid);
   }
-  if (type === 'progress_bar') {
-    svg.querySelector('.fill').setAttribute('x2', Math.min(10, parseFloat(value) || 0));
-    svg.querySelector('.fill').setAttribute('stroke', color || '#3b7dd8');
-    svg.querySelector('.value_ink').setAttribute('fill', color || '#3b7dd8');
-    setAttrs(svg.querySelector('.value_text'), { x: 8 + 18.4 * Math.min(10, parseFloat(value) || 0) - 6 });
-  }
-  if (t.face) { if (!old && p.faces) faceFont(svg); }
-  else if (old || t.own) {
+  if (old) {
     svg.querySelector('.pile_name_label')?.removeAttribute('display');
     const n = t.name && svg.querySelector(t.name), v = t.value && svg.querySelector(t.value);
     if (n) n.textContent = name;
@@ -398,7 +383,7 @@ function buildToy(type, old, p) {
       setAttrs(svg, { viewBox: `0 0 ${w} ${h}`, height: h, overflow: 'visible' });
     }
   }
-  return { svg, w, h, name, value, color, face: t.face, own: t.own, deg: at.deg ?? 0 };
+  return { svg, w, h, name, value, color, deg: at.deg ?? 0 };
 }
 
 // ── Labels ───────────────────────────────────────────────────────────────
@@ -547,18 +532,16 @@ function figure(type, old, p, into, zoom, onlyLabel) {
   fig.append(svg); into.append(fig);
   const cap = Object.assign(document.createElement('figcaption'), { className: 'cap' });
   let note = type.replace(/_/g, ' ');
-  if (!toy.face && !toy.own && !old) {
+  if (!old) {
     const g = mk('g', { class: 'labels' }); (mockFor(p, type).rotor ? rotor : svg).append(g);
     drawLabels(g, p, toy);
     if (toy.color && (p.nameColor === 'toy' || p.valueColor === 'toy')) {
       const a = worst(rgb(toy.color), p), b = worst(rgb(ink('toy', toy.color, p)), p);
       note += b - a > .05 ? `, ${a.toFixed(1)}:1 lifted to ${b.toFixed(1)}:1` : `, ${a.toFixed(1)}:1${a < 4.5 ? ' (low)' : ''}`;
     }
-  } else if (toy.face) note += ', font only';
-  else if (toy.own && !old) note += ', keeps its own label';
-  if (old) note += ', current';
+  } else note += ', current';
   // Room for whatever a label or a turn puts outside the toy's box.
-  if ((narrow.matches || toy.deg) && !onlyLabel && !toy.face && !toy.own) {
+  if ((narrow.matches || toy.deg) && !onlyLabel) {
     const at = svg.getBoundingClientRect(), a = toy.deg * Math.PI / 180, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a));
     const dx = (toy.w * c + toy.h * n - toy.w) / 2 * zoom, dy = (toy.w * n + toy.h * c - toy.h) / 2 * zoom;
     const m = [dy, dx, dy, dx];
@@ -684,8 +667,8 @@ function markupPanel() {
   const deg = pose[type]?.deg ?? 0, turned = document.querySelector('.slide .sel .labels')?.ownerSVGElement.querySelector('.tt_rotor')?.getAttribute('transform');
   const brief = labels ? snippet(labels, true) : '', open = `<g class="tt_rotor"${turned ? ` transform="${turned}"` : ''}>`;
   $('svgOut').textContent = !labels ? '' : m.rotor ? `${open}\n  … art …\n${brief.replace(/^/gm, '  ')}\n</g>` : deg ? `${open}\n  … art …\n</g>\n${brief}` : brief;
-  const [name, value] = sample[type] ?? ['', ''];
-  const groups = t.home ? labelGroups(P, type, name, value) : [];
+  const [name, value] = sample[type];
+  const groups = labelGroups(P, type, name, value);
   // Rebuilt only when its controls change, so a slider survives its own drag.
   const key = JSON.stringify([type, { ...m, xy: 0 }, groups.map(g => [g.key, g.place])]);
   if (key === panelKey) {
@@ -697,11 +680,6 @@ function markupPanel() {
   const focus = document.activeElement?.id;
   const add = (into, tag, props) => into.appendChild(Object.assign(document.createElement(tag), props));
   host.replaceChildren();
-  if (!t.home) {
-    add(host, 'p', { className: 'note', textContent: t.own ? 'No tt_label in its markup, so no label rule reaches it. This is the full opt-out.'
-      : 'Its number is part of the art, so it has no tt_label.' });
-    return;
-  }
   const row = add(host, 'div', { className: 'row' });
   const two = m.two ?? !/^join/.test(P.layout);
   for (const [id, label, on, change] of [
