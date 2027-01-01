@@ -1996,9 +1996,10 @@ function runContentsChangeCascadeInto(allRecords, layerEl) {
       const records = runInEnvelope(containerEl, () => {
         runContentsChangeHandlersFor(containerEl)
       })
-      stepRecords.push(...records)
+      allRecords.push(...records)
+      // A container arranging its own contents has already reacted to that.
+      stepRecords.push(...records.filter(r => immediateContainingId(r.target) !== containerId))
     }
-    allRecords.push(...stepRecords)
     toCheck = stepRecords
   }
 }
