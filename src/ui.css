@@ -187,6 +187,20 @@ html, body {
    shapes under the text take them instead. */
 .toy text { pointer-events: none; }
 
+/* Keeps a toy's labels legible as the view zooms: 12-unit text is drawn no
+   smaller than 10px on screen and no larger than 28px. The position classes say
+   which point of the label stays put as it grows. */
+#canvas .tt_label {
+  transform-box: fill-box;
+  transform-origin: var(--tt-ox, 50%) var(--tt-oy, 50%);
+  transform: scale(clamp(calc(10 / (12 * var(--tt-zoom, 1))), 1, calc(28 / (12 * var(--tt-zoom, 1)))));
+}
+.tt_label_v_top    { --tt-oy: 0%; }
+.tt_label_v_bottom { --tt-oy: 100%; }
+.tt_label_h_left   { --tt-ox: 0%; }
+.tt_label_h_right  { --tt-ox: 100%; }
+#canvas .tt_label_no_zoom { transform: none; }
+
 /* .tt_hit_plate (in every tray_*.svg) is a full-coverage, invisible rect
  * providing an exact hit-testing floor for the whole tray, decoupled from
  * whatever the tray's background art happens to visibly paint

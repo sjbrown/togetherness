@@ -37,6 +37,7 @@ import * as Geometry from './geometry.js';
 import { ROTATE_ATTR, CENTER_PIVOT, getRotation, rotationCenter } from './geometry.js';
 import { defaultParams } from './ui_radial.js';
 import { toyTypeDef, registeredToyTypes } from './toy_registry.js';
+import { affectsLabels, layoutLabels } from './toy_labels.js';
 
 // ── ID helpers ────────────────────────────────────────────────────────────────
 
@@ -469,6 +470,7 @@ let _previewSeq = 0
 export function buildToyPreview(toyType, svgText, initArgs, { x = 0, y = 0 } = {}) {
   const { toyEl } = buildToyEl({ id: `preview-${++_previewSeq}`, toyType, x, y, color: initArgs.color }, svgText)
   try { runInitializers(toyEl, toyType, initArgs) } catch (err) { console.warn('[toys] preview initialize failed', err) }
+  layoutLabels(toyEl)
   for (const attr of ['id', 'data-id', 'data-module', 'data-toy-type', 'class']) toyEl.removeAttribute(attr)
   return toyEl
 }
@@ -481,6 +483,7 @@ export function addToyEl(ydoc, layerEl, attrs, svgText) {
   const { toyEl, scripts } = buildToyEl(attrs, svgText)
   hoistInlineScripts(ydoc, attrs.toyType, scripts)
   layerEl.appendChild(toyEl)
+  layoutLabels(toyEl)
   return toyEl
 }
 
@@ -1635,6 +1638,7 @@ export function previewEdit(ghostEl, editData) {
     .map(nsName => globalThis[nsName])
     .find(ns => ns && typeof ns.applyEdit === 'function')
   ns?.applyEdit(ghostEl, editData)
+  layoutLabels(ghostEl)
 }
 
 // ── Toy behaviour contract ──────────────────────────────────────────────────
@@ -2063,17 +2067,32 @@ function runResizedCascadeInto(allRecords, layerEl, resizedIds) {
   runContentsChangeCascadeInto(allRecords, layerEl)
 }
 
+/**
+ * Lay out the labels of every toy this gesture changed in a way that could
+ * move or refit them. Runs last, once the cascades have settled the toys'
+ * text and sizes, and lands in the gesture's own op.
+ */
+function runLabelLayoutInto(allRecords, layerEl) {
+  const toyEls = new Set(allRecords.filter(affectsLabels)
+    .map(({ target }) => (target.nodeType === 1 ? target : target.parentElement).closest('.toy')))
+  for (const toyEl of toyEls) {
+    if (!toyEl || !layerEl.contains(toyEl)) continue
+    allRecords.push(...runInEnvelope(toyEl, () => layoutLabels(toyEl)))
+  }
+}
+
 export const TOYS_LAYER = defineOpLayer({
   name:     'toys',
   selector: '#toys-layer',
   hooks: {
-    // The contents_change / positions_change / on_resized cascades run inside the
-    // gesture's own op.
+    // The contents_change / positions_change / on_resized cascades, and the
+    // label layout that follows them, run inside the gesture's own op.
     afterCapture: (records, layerEl, opts) => {
       const all = [...records]
       runContentsChangeCascadeInto(all, layerEl)
       runPositionsChangeCascadeInto(all, layerEl, opts.positionEvents)
       runResizedCascadeInto(all, layerEl, opts.resizedIds)
+      runLabelLayoutInto(all, layerEl)
       return all.slice(records.length)
     },
     afterProject: (ydoc, layerEl) => activateLayerToyScripts(ydoc, layerEl),
