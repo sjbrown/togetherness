@@ -1,7 +1,6 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <svg
    xmlns="http://www.w3.org/2000/svg"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
    width="140"
    height="140"
    viewBox="0 0 140 140"
@@ -10,139 +9,49 @@
    version="1.1"
    >
   <defs id="defs_bag">
-    <filter class="tt_color_filter" id="app-filter-colorize" color-interpolation-filters="sRGB" >
+    <filter class="tt_color_filter" id="app-filter-colorize" color-interpolation-filters="sRGB">
       <feColorMatrix id="recolorize-filter-matrix" type="matrix"
-         values="1.0 0.0 0.0 0.0  0.0
-                 1.0 0.0 0.0 0.0  0.0
-                 1.0 0.0 0.0 0.0  0.0
-                 0.0 0.0 0.0 1.0  0.0" />
+        values="1 0 0 0 0
+                1 0 0 0 0
+                1 0 0 0 0
+                0 0 0 1 0" />
     </filter>
-
     <linearGradient
-       id="linearGradient_black_to_trans">
-      <stop
-         style="stop-color:#000000;stop-opacity:0;"
-         offset="0"
-         id="stop101646" />
-      <stop
-         style="stop-color:#000000;stop-opacity:1;"
-         offset="1"
-         id="stop101648" />
+       id="bag_body" gradientUnits="userSpaceOnUse" x1="0" y1="53" x2="0" y2="85">
+      <stop offset="0" stop-color="#ababab"/>
+      <stop offset="1" stop-color="#575757"/>
     </linearGradient>
     <linearGradient
-       id="linearGradient_white_to_trans">
-      <stop
-         style="stop-color:#ffffff;stop-opacity:1;"
-         offset="0"
-         id="stop87242" />
-      <stop
-         style="stop-color:#ffffff;stop-opacity:0;"
-         offset="1"
-         id="stop87244" />
+       id="bag_lip" gradientUnits="userSpaceOnUse" x1="0" y1="26" x2="0" y2="47">
+      <stop offset="0" stop-color="#ababab"/>
+      <stop offset="1" stop-color="#6c6c6c"/>
     </linearGradient>
     <linearGradient
-       id="linearGradient60894">
-      <stop
-         style="stop-color:#787878;stop-opacity:1;"
-         offset="0"
-         id="stop60890" />
-      <stop
-         style="stop-color:#3e3e3e;stop-opacity:1;"
-         offset="1"
-         id="stop60892" />
+       id="bag_edge" gradientUnits="userSpaceOnUse" x1="0" y1="88" x2="0" y2="5">
+      <stop offset="0" stop-color="#4b4b4b"/>
+      <stop offset="1" stop-color="#a3a3a3"/>
     </linearGradient>
     <linearGradient
-       id="linearGradient49498">
-      <stop
-         style="stop-color:#626262;stop-opacity:1;"
-         offset="0"
-         id="stop49494" />
-      <stop
-         style="stop-color:#cccccc;stop-opacity:0.09561406;"
-         offset="1"
-         id="stop49496" />
+       id="bag_lip_edge" gradientUnits="userSpaceOnUse" x1="0" y1="88" x2="0" y2="5">
+      <stop offset="0" stop-color="#000"/>
+      <stop offset="1" stop-color="#c8c8c8"/>
     </linearGradient>
     <linearGradient
-       id="linearGradient_bag_bottom">
-      <stop
-         style="stop-color:#000000;stop-opacity:1;"
-         offset="0"
-         id="stop21170" />
-      <stop
-         style="stop-color:#181818;stop-opacity:1;"
-         offset="0.82457083"
-         id="stop41926" />
-      <stop
-         style="stop-color:#2b2b2b;stop-opacity:1;"
-         offset="1"
-         id="stop21172" />
+       id="bag_inside" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a3a"/>
+      <stop offset="0.4" stop-color="#181818"/>
+      <stop offset="1" stop-color="#000"/>
     </linearGradient>
     <linearGradient
-       id="linearGradient11728">
-      <stop
-         style="stop-color:#000000;stop-opacity:1;"
-         offset="0"
-         id="stop11724" />
-      <stop
-         style="stop-color:#8b8b8b;stop-opacity:1;"
-         offset="1"
-         id="stop11726" />
+       id="bag_inner_edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#757575"/>
+      <stop offset="1" stop-color="#ccc"/>
     </linearGradient>
     <linearGradient
-       xlink:href="#linearGradient11728"
-       id="linearGradient11730"
-       x1="126.26675"
-       y1="116.38761"
-       x2="126.26675"
-       y2="93.988335"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="translate(-112.21034,-90.522263)" />
-    <radialGradient
-       xlink:href="#linearGradient_bag_bottom"
-       id="radialGradient21176"
-       cx="126.61951"
-       cy="103.49127"
-       fx="126.61951"
-       fy="103.49127"
-       r="9.4266262"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="matrix(0.87066376,0,0,1,-95.833849,-90.522263)" />
-    <linearGradient
-       xlink:href="#linearGradient49498"
-       id="linearGradient49500"
-       x1="126.25869"
-       y1="93.833717"
-       x2="126.25869"
-       y2="112.78059"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="translate(-112.21034,-90.522263)" />
-    <linearGradient
-       xlink:href="#linearGradient60894"
-       id="linearGradient60896"
-       x1="124.58331"
-       y1="105.76905"
-       x2="124.58331"
-       y2="117.31888"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="translate(-112.21034,-90.522263)" />
-    <linearGradient
-       xlink:href="#linearGradient_white_to_trans"
-       id="linearGradient87248"
-       x1="127.17322"
-       y1="91.851143"
-       x2="127.17322"
-       y2="96.78344"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="matrix(0.8766596,0,0,1.0013461,-96.59304,-90.848179)" />
-    <linearGradient
-       xlink:href="#linearGradient_black_to_trans"
-       id="linearGradient101566"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="matrix(1.0488533,0,0,1.082466,-147.21445,-103.19929)"
-       x1="154.03436"
-       y1="115.18021"
-       x2="154.03436"
-       y2="123.02574" />
+       id="bag_shine" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="24">
+      <stop offset="0" stop-color="#d2d2d2"/>
+      <stop offset="1" stop-color="#d2d2d2" stop-opacity="0"/>
+    </linearGradient>
   </defs>
 
   <script
@@ -223,88 +132,44 @@ var bag = {
 
     ]]></script>
 
-  <rect class="tt_hit_plate" x="0" y="0" width="100%" height="100%" fill="transparent" />
+  <rect class="tt_hit_plate" x="0" y="0" width="100%" height="100%" fill="transparent"/>
 
-
-  <g class="colorable tt_colored"
-     transform="scale(0.66) translate(28 28)"
-     filter="url(#app-filter-colorize)">
-    <rect
-     class="tt_wh_follow_resize"
-     fill="#d7d7d7"
-     style="stroke:#3b3b3b;stroke-width:2;opacity:0.5"
-     x="0" y="0" width="140" height="140"
-     rx="4" ry="4" />
+  <g class="colorable tt_colored" transform="scale(0.5)" filter="url(#app-filter-colorize)">
+    <rect class="tt_wh_follow_resize" x="50%" y="50%" width="140" height="140" rx="4" ry="4"
+      fill="#d7d7d7" stroke="#3b3b3b" stroke-width="2" opacity="0.5"/>
   </g>
 
   <g class="tt_contents"></g>
 
   <svg class="cover_illustration"
-       viewBox="0 0 32 32"
-       preserveAspectRatio="xMaxYMax meet"
+       viewBox="0 0 100 100"
+       preserveAspectRatio="xMidYMid meet"
        >
+    <ellipse class="shadow" cx="50" cy="76" rx="43" ry="15" fill="#000" fill-opacity="0.4"/>
     <g
       class="colorable tt_colored"
       filter="url(#app-filter-colorize)">
-        <ellipse
-           style="fill:#000000;fill-opacity:0.427726;stroke:none;stroke-width:0.590925;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke fill markers"
-           id="path101342"
-           cx="14.409167"
-           cy="21.181854"
-           rx="12.322562"
-           ry="8.8221397" />
-        <circle
-           style="fill:url(#linearGradient60896);fill-opacity:1;stroke:url(#linearGradient11730);stroke-width:1.1;stroke-dasharray:none;paint-order:stroke fill markers"
-           id="path11645"
-           cx="14.409167"
-           cy="14.409164"
-           r="13.859164" />
-        <circle
-           style="fill:url(#radialGradient21176);fill-opacity:1;stroke:url(#linearGradient49500);stroke-width:1;stroke-dasharray:none;paint-order:stroke fill markers"
-           id="circle11699"
-           cx="14.409167"
-           cy="14.409164"
-           r="9.4266262" />
-        <ellipse
-           style="fill:none;fill-opacity:1;stroke:url(#linearGradient87248);stroke-width:0.468465;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke fill markers"
-           id="path87240"
-           cx="14.409167"
-           cy="15.89019"
-           rx="10.268847"
-           ry="11.729376" />
-        <circle
-           style="fill:none;fill-opacity:1;stroke:url(#linearGradient101566);stroke-width:0.532763;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke fill markers"
-           id="ellipse101564"
-           cx="14.5"
-           cy="13.240055"
-           r="12" />
+      <path fill="url(#bag_body)" stroke="url(#bag_edge)" stroke-width="1"
+        d="M50 11 C78 11 93 31 93 54 C93 76 75 88 50 88 C25 88 7 76 7 54 C7 31 22 11 50 11 Z"/>
+      <path fill="url(#bag_lip)" stroke="url(#bag_lip_edge)" stroke-width="1"
+        d="M50 9 C71 9 83 15 83 25 C83 39 69 47 50 47 C31 47 17 39 17 25 C17 15 29 9 50 9 Z"/>
+      <path fill="url(#bag_inside)" stroke="url(#bag_inner_edge)" stroke-width="1" stroke-opacity="0.85"
+        d="M50 12 C67 12 77 14 77 22 C77 33 65 40 50 40 C35 40 23 33 23 22 C23 14 33 12 50 12 Z"/>
+      <ellipse cx="50" cy="27" rx="31" ry="17" fill="none" stroke="url(#bag_shine)" stroke-opacity="0.9"/>
+      <path fill="none" stroke="#fff" stroke-opacity="0.3" stroke-linecap="round"
+        d="M29 35 Q50 47 71 35"/>
     </g>
   </svg>
 
   <svg class="name_container"
      x="0" y="0"
      viewBox="0 0 140 140"
-     preserveAspectRatio="xMaxYMax meet"
+     preserveAspectRatio="xMidYMid meet"
     >
     <g>
-      <text
-       class="text_name"
-       x="64"
-       y="18"
-       style="font-style:normal;font-weight:normal;
-       font-size:12px;line-height:1.25;font-family:sans-serif;
-       text-align:center;text-anchor:middle;
-       letter-spacing:0px;word-spacing:0px;
-       fill:#000;fill-opacity:1"
-       xml:space="preserve"><tspan
-         style="font-style:normal;font-variant:normal;font-weight:normal;
-         font-size:12px;
-         text-align:center;text-anchor:middle;
-         font-family:sans-serif;
-         fill:#000"
-         class="tt_name"
-         >bag</tspan></text>
-     </g>
-    </svg>
+      <text class="text_name" x="70" y="101" font-family="sans-serif" font-size="12"
+        text-anchor="middle" fill="#000"><tspan class="tt_name">bag</tspan></text>
+    </g>
+  </svg>
 
 </svg>
