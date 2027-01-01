@@ -238,11 +238,12 @@ var single_poker_card = {
        style="font-style:normal;font-variant:normal;
        font-weight:bold;font-stretch:normal;
        font-size:50px;line-height:125%;
-       font-family:serif;
+       font-family:'Literata', serif;
        letter-spacing:0px;word-spacing:0px;
        fill:#F00000;fill-opacity:1;"
-       x="33"
+       x="50"
        y="100"
+       text-anchor="middle"
        id="text_rank"><tspan
          id="tspan_rank_center"
          class="tspan_rank"
@@ -252,7 +253,7 @@ var single_poker_card = {
        style="font-style:normal;font-variant:normal;
        font-weight:bold;font-stretch:normal;
        font-size:50px;line-height:125%;
-       font-family:serif;
+       font-family:'Literata', serif;
        letter-spacing:0px;word-spacing:0px;
        fill:#F00000;fill-opacity:1;"
        x="55"
@@ -266,7 +267,7 @@ var single_poker_card = {
        style="font-style:normal;font-variant:normal;
        font-weight:normal;font-stretch:normal;
        font-size:20px;line-height:125%;
-       font-family:serif;
+       font-family:'Literata', serif;
        letter-spacing:0px;word-spacing:0px;
        fill:#F00000;fill-opacity:1;"
        x="5"

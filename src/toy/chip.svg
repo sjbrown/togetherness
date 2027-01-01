@@ -180,7 +180,7 @@ var chip = {
     />
     <text x="40" y="60"
       style="font-style:normal;font-variant:normal;font-weight:normal;
-       font-size:55px;line-height:1.25;font-family:sans-serif;
+       font-size:55px;line-height:1.25;font-family:'Literata', serif;
        text-align:center; text-anchor:middle;
        letter-spacing:0px;word-spacing:0px;
        fill:#000;fill-opacity:1"
