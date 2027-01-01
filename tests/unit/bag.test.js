@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, addToyEl, activateLayerToyScripts, reparentEl, findEl,
-  getRadialItems, invokeMenuAction, computeResize, applyResize, _clearSvgTextCache, _resetToyScriptState,
+  getRadialItems, invokeMenuAction, computeResize, applyResize, runGesture, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { buildSpokes } from '../../src/ui_radial.js'
 import { getOps } from '../../src/op_dag.js'
@@ -129,5 +129,27 @@ describe('bag resize', () => {
     expect(bagEl.querySelector('svg').getAttribute('viewBox')).toBe('0 0 244 232')
     const cover = bagEl.querySelector('.cover_illustration')
     expect([cover.hasAttribute('width'), cover.hasAttribute('height')]).toEqual([false, false])
+  })
+})
+
+describe('bag contents', () => {
+  const rect = (el) => ['x', 'y', 'width', 'height'].map(a => Number(el.querySelector('svg').getAttribute(a)))
+
+  test('are brought in to its contents_bounds rect, behind the artwork', async () => {
+    const { ydoc, layerEl, bagEl } = await bagOf(1)
+    const chip = bagEl.querySelector('[data-id="chip0"]')
+    const svg = chip.querySelector('svg')
+    const move = (w, x, y) => runGesture(ydoc, layerEl, () => {
+      svg.setAttribute('width', w); svg.setAttribute('height', w)
+      svg.setAttribute('x', x); svg.setAttribute('y', y)
+    }, { gesture: 'test', authorId: AUTHOR, tableId: TABLE })
+
+    // The middle half of a 122 x 116 bag: 30.5..91.5 by 29..87.
+    move(20, 0, 0)
+    expect(rect(chip)).toEqual([30.5, 29, 20, 20])
+    move(20, 110, 110)
+    expect(rect(chip)).toEqual([71.5, 67, 20, 20])
+    move(80, 0, 0)
+    expect(rect(chip)).toEqual([21, 18, 80, 80])
   })
 })

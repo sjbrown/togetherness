@@ -109,13 +109,13 @@ describe('placeToy with a containerId', () => {
     const trayEl = layerEl.querySelector('[data-id="tray1"]')
     const trayGeom = getGeom(trayEl)
 
-    const toyEl = await placeToy(ydoc, layerEl, { id: 'die1', toyType: 'dice_d6', x: 350, y: 340, color: '#fff' },
+    const toyEl = await placeToy(ydoc, layerEl, { id: 'die1', toyType: 'dice_d6', x: 370, y: 370, color: '#fff' },
                                  { authorId: 'user-a', tableId: TABLE, containerId: 'tray1' })
 
     expect(toyEl.parentNode).toBe(getContentsGroup(trayEl))
     const g = getGeom(toyEl)
-    expect(g.x + g.width / 2).toBe(350 - trayGeom.x)
-    expect(g.y + g.height / 2).toBe(340 - trayGeom.y)
+    expect(g.x + g.width / 2).toBe(370 - trayGeom.x)
+    expect(g.y + g.height / 2).toBe(370 - trayGeom.y)
   })
 
   test('placement and reparent are one place operation, and project onto a peer', async () => {

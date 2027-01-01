@@ -35,7 +35,7 @@ beforeEach(() => {
   const svg = tray.querySelector('svg')
   svg.setAttribute('viewBox', '0 0 220 130')
   svg.innerHTML = `<script>var x = 1</script><rect class="tt_hit_plate" width="220" height="130"/>
-    <g class="tt_contents" clip-path="url(#contents_clip)"></g>`
+    <g class="tt_contents"></g>`
   const contents = svg.querySelector('.tt_contents')
   contents.append(toy('a', 10, 10), toy('b', 40, 10), toy('c', 70, 10))
   layer.appendChild(tray)
@@ -58,7 +58,6 @@ describe('begin', () => {
     expect(clone.hasAttribute('data-id')).toBe(false)
     expect(clone.querySelectorAll('script')).toHaveLength(0)
     expect(clone.querySelector(':scope > svg').getAttribute('overflow')).toBe('visible')
-    expect(state.contents.hasAttribute('clip-path')).toBe(false)
     expect([...state.contents.children].map(g => g.getAttribute('data-rummage-toy'))).toEqual(['a', 'b', 'c'])
   })
 

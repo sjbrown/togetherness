@@ -86,5 +86,50 @@ var tray = {
     })
   },
 
+  /**
+   * Nudge every contained toy that reaches past the edge back inside: of
+   * elem's own .contents_bounds <rect> if it has one, else of its viewBox.
+   * A toy too big to fit is centred. A rotated toy counts as the upright
+   * box around it.
+   */
+  keep_inside: function(elem) {
+    const svg = elem.querySelector(':scope > svg')
+    const bounds = tray._contentsBounds(elem)
+    if (!svg || !bounds) return
+    const inside = (v, size, lo, span) =>
+      size > span ? lo + (span - size) / 2 : Math.min(Math.max(v, lo), lo + span - size)
+
+    tray.visit_contents(elem, (child) => {
+      const childSvg = child.querySelector(':scope > svg')
+      if (!childSvg) return
+      const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(a => parseFloat(childSvg.getAttribute(a)) || 0)
+      const turn = (parseFloat(child.getAttribute('data-rotate')) || 0) * Math.PI / 180
+      const cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn))
+      const boxW = w * cos + h * sin, boxH = w * sin + h * cos
+      const padX = (boxW - w) / 2, padY = (boxH - h) / 2
+
+      const move = (attr, from, to) => {
+        if (Math.abs(to - from) > 0.01) childSvg.setAttribute(attr, String(Math.round(to * 100) / 100))
+      }
+      move('x', x, inside(x - padX, boxW, bounds.x, bounds.width) + padX)
+      move('y', y, inside(y - padY, boxH, bounds.y, bounds.height) + padY)
+    })
+  },
+
+  // { x, y, width, height } in the units of elem's viewBox. The rect may be
+  // sized in percentages, so that it follows a resize.
+  _contentsBounds: function(elem) {
+    const svg = elem.querySelector(':scope > svg')
+    const [x, y, width, height] = (svg?.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
+    if (!(width > 0) || !(height > 0)) return null
+    const rect = tray._findOwn(elem, '.contents_bounds')
+    if (!rect) return { x, y, width, height }
+    const read = (attr, full) => {
+      const v = rect.getAttribute(attr) ?? ''
+      return (parseFloat(v) || 0) * (v.trim().endsWith('%') ? full / 100 : 1)
+    }
+    return { x: read('x', width), y: read('y', height), width: read('width', width), height: read('height', height) }
+  },
+
 
 }

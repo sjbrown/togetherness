@@ -11,9 +11,6 @@
    version="1.1"
    >
   <defs id="defs_tray_sum">
-    <clipPath id="contents_clip">
-      <rect class="tt_wh_follow_resize" x="0" y="0" width="220" height="130"/>
-    </clipPath>
     <filter class="tt_color_filter" id="app-filter-colorize" color-interpolation-filters="sRGB" >
       <feColorMatrix id="recolorize-filter-matrix" type="matrix"
          values="1.0 0.0 0.0 0.0  0.0
@@ -36,6 +33,7 @@
 var tray_sum = {
 
   on_contents_changed: function(elem) {
+    tray.keep_inside(elem)
     let sum = 0
     tray.visit_contents(elem, (child) => {
       sum += tray.get_numeric_value(child)
@@ -45,6 +43,10 @@ var tray_sum = {
     const container = tray._findOwn(elem, '.result_container')
     const tspan = container && container.querySelector('.tspan_result')
     if (tspan) tspan.textContent = String(sum)
+  },
+
+  on_resized: function(elem) {
+    tray.keep_inside(elem)
   },
 
   eject_all: function(elem) {
@@ -127,7 +129,7 @@ var tray_sum = {
   </svg>
 
 
-  <g id="tt_contents" class="tt_contents" clip-path="url(#contents_clip)">
+  <g id="tt_contents" class="tt_contents">
   </g>
 
 

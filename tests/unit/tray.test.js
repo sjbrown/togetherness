@@ -345,6 +345,52 @@ describe('tray_sum — on_contents_changed', () => {
 // handler that reaches a tray that ISN'T an ancestor of the original change.
 // ─────────────────────────────────────────────────────────────────────────────
 
+describe('tray_sum — contents stay inside', () => {
+  // A 220 x 130 tray at (0, 0) and a die (80 x 100), dropped centred on (x, y).
+  async function dropAt(x, y, prepare = () => {}) {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    await placeAndActivate(ydoc, layerEl, 'tray_sum', 't1')
+    await placeAndActivate(ydoc, layerEl, 'dice_d6', 'd1')
+    const trayEl = layerEl.querySelector('[data-id="t1"]'), die = layerEl.querySelector('[data-id="d1"]')
+    Toys.applyMove(trayEl, 110, 65)
+    prepare(die)
+    const run = (gesture, fn, opts) => Toys.runGesture(ydoc, layerEl, fn, { gesture, authorId: AUTHOR, tableId: TABLE, ...opts })
+    run('drop', () => Toys.moveIntoContainer(layerEl, 'd1', 't1', x, y))
+    const xy = () => ['x', 'y'].map(a => Number(layerEl.querySelector('[data-id="d1"] > svg').getAttribute(a)))
+    return { ydoc, layerEl, trayEl, run, xy }
+  }
+
+  test.each([
+    ['past the top left',     5,   5,   [0, 0]],
+    ['past the bottom right', 215, 125, [140, 30]],
+    ['past one edge only',    110, 125, [70, 30]],
+    ['already inside',        110, 65,  [70, 15]],
+  ])('a die dropped %s', async (_where, x, y, expected) => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { xy, ydoc } = await dropAt(x, y)
+    expect(xy()).toEqual(expected)
+    expect(errorSpy).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
+    expect(getOps(ydoc, TOYS_LAYER).size).toBe(1)   // the nudge is part of the drop
+  })
+
+  test('a turned toy is measured as it is drawn', async () => {
+    // On its side the die is 100 x 80 about the same centre.
+    const { xy } = await dropAt(0, 0, die => die.setAttribute('data-rotate', '90'))
+    expect(xy()).toEqual([10, -10])
+  })
+
+  test('shrinking the tray brings its contents in, and undo puts them back', async () => {
+    const { ydoc, layerEl, trayEl, run, xy } = await dropAt(215, 65)
+    expect(xy()).toEqual([140, 15])
+    run('resize', () => Toys.applyResize(trayEl, 0, 0, 150, 110), { resizedIds: ['t1'] })
+    expect(xy()).toEqual([70, 10])
+    undoToyGesture(ydoc, layerEl, TABLE, AUTHOR)
+    expect(xy()).toEqual([140, 15])
+  })
+})
+
 describe('invokeMenuAction — the DOM-based cascade itself', () => {
   test('a doubly-nested tray: rolling the innermost die updates both sums, inner then outer, in ONE transaction', async () => {
     const ydoc = new Y.Doc()

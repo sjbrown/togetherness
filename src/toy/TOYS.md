@@ -413,6 +413,10 @@ into — the contract is:
   anything inside that group changes (a contained die was rolled, a toy
   was dropped in or dragged out). Recompute whatever you display from
   the contents at that point.
+- Contents are not clipped to the container. To keep them within its edge,
+  load `tray.js` and call `tray.keep_inside(elem)` from `on_contents_changed`
+  and `on_resized`. It nudges toys back inside the container's `viewBox`, or
+  inside its `<rect class="contents_bounds">` if it has one.
 - `getValue(elem)` lets *your* container report a value to *a higher-level
   container*.
 
