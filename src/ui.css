@@ -182,6 +182,10 @@ html, body {
  * selector + inheritance means this holds at any nesting depth (a tray
  * inside a tray inside a tray) with no extra rule needed. */
 .tt_contents .toy { pointer-events: none; }
+/* A text's box can reach past the edge of its toy, further where a browser
+   ignores a font's metric overrides (Safari), and catch clicks there. The
+   shapes under the text take them instead. */
+.toy text { pointer-events: none; }
 
 /* .tt_hit_plate (in every tray_*.svg) is a full-coverage, invisible rect
  * providing an exact hit-testing floor for the whole tray, decoupled from
