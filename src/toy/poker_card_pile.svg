@@ -7,7 +7,7 @@
    overflow="visible"
    version="1.1"
    id="poker_card_pile"
-   class="poker_card_pile tt-mode-rummage"
+   class="poker_card_pile tt_mode_rummage"
    >
   <script
      type="text/javascript"

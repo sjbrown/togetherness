@@ -2,7 +2,7 @@
  * tests/unit/toy-rotate-mode.integration.test.js
  *
  * Toy rotation: a toy whose own embedded <svg> declares class
- * "tt_able_rotate" (chip, single_poker_card in the real templates) offers
+ * "tt_mode_rotate" (chip, single_poker_card in the real templates) offers
  * a 'sel-rotate' select mode, cycling in alongside 'sel-action' (and
  * 'sel-resize', for a toy that also has that). Unlike a rect's
  * 'sel-rotate-pivot', a toy always turns about its own fixed centre — no
@@ -52,12 +52,12 @@ vi.mock('../../src/canvas.js', () => ({
 
 // A stand-in for chip.svg — real toyType 'chip' (so the registry's 'chip'
 // exists and addToy's fetch resolves), pared down to the one thing this
-// test cares about: tt_able_rotate on the root <svg>, and the .tt_rotor
+// test cares about: tt_mode_rotate on the root <svg>, and the .tt_rotor
 // the rotation is drawn on. 100x100 so the
 // centre and corner math below stays readable. The fetch mock below serves
 // this content for whatever toyType is requested.
 const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" overflow="visible" class="chip tt_able_rotate" id="chip">
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" overflow="visible" class="chip tt_mode_rotate" id="chip">
   <g class="tt_rotor">
     <g id="layer1" class="colorable">
       <circle id="chip_face" r="48" cx="50" cy="50"/>
@@ -65,7 +65,7 @@ const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
   </g>
 </svg>`
 
-// A second stand-in with NEITHER tt-mode-resize NOR tt_able_rotate — most
+// A second stand-in with NEITHER tt_mode_resize NOR tt_mode_rotate — most
 // toys (dice, meeples, ...) — to prove the class gate actually
 // withholds 'sel-rotate' rather than it always being on.
 const PLAIN_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
@@ -143,7 +143,7 @@ async function inRotateMode() {
 const toyG = (svgEl, id) => svgEl.querySelector(`[data-id="${id}"]`)
 const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
-describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', () => {
+describe('sel-rotate is offered for a tt_mode_rotate toy, gated by the class', () => {
   test('a fresh selection is in neither resize nor rotate mode', async () => {
     const { App } = await bootApp()
     App.select('chip-1')
@@ -163,7 +163,7 @@ describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', (
     expect(App.getRotateModeId()).toBeNull()
   })
 
-  test('a toy with neither tt-mode-resize nor tt_able_rotate never reaches rotate mode', async () => {
+  test('a toy with neither tt_mode_resize nor tt_mode_rotate never reaches rotate mode', async () => {
     _servedSvg = PLAIN_TOY_SVG
     const { App } = await bootApp()
     App.select('chip-1')   // id is just a label here; content is the plain fixture

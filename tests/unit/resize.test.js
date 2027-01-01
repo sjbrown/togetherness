@@ -29,7 +29,7 @@ const LIMITED_SVG = TRAY_SVG
 // A toy that draws by scaling: no tt_wh_follow_resize parts, and a viewBox
 // smaller than its size (see src/toy/supply.svg).
 const SCALING_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="150" height="225" viewBox="0 0 100 150" id="scaling_fixture" class="scaling_fixture tt-mode-resize">
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="225" viewBox="0 0 100 150" id="scaling_fixture" class="scaling_fixture tt_mode_resize">
   <circle cx="50" cy="75" r="40" />
 </svg>`
 
@@ -37,7 +37,7 @@ const SCALING_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 // a rect that should keep their relative spots, a percentage the platform
 // must leave alone, and an unclassed label that should not move.
 const XY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100" id="xy_fixture" class="xy_fixture tt-mode-resize">
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100" id="xy_fixture" class="xy_fixture tt_mode_resize">
   <circle id="dot" class="tt_xy_follow_resize" cx="100" cy="40" r="10" />
   <rect id="slot" class="tt_xy_follow_resize" x="90" y="70" width="20" height="10" />
   <ellipse id="pct" class="tt_xy_follow_resize" cx="50%" cy="50%" rx="5" ry="5" />

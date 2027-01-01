@@ -107,7 +107,7 @@ describe('hex_tile — file layout', () => {
     expect(w).toBe(100)
     expect(h).toBeCloseTo(2 * INRADIUS, 1)
     expect(Number(root.getAttribute('height'))).toBeCloseTo(3 * h, 1)
-    expect(root.classList.contains('tt_able_rotate')).toBe(true)
+    expect(root.classList.contains('tt_mode_rotate')).toBe(true)
     const corners = rotor.querySelector('.card_front > .face').getAttribute('points').split(' ')
       .map(p => p.split(',').map(Number))
     expect(corners).toHaveLength(6)

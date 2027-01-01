@@ -423,23 +423,23 @@ describe('selectModes / nextSelectMode', () => {
 
   test('selectModes always includes sel-action, plus sel-resize/sel-rotate/sel-rummage per class', () => {
     expect(selectModes(makeToyDom())).toEqual(['sel-action'])
-    expect(selectModes(makeToyDom(['tt-mode-resize']))).toEqual(['sel-action', 'sel-resize'])
-    expect(selectModes(makeToyDom(['tt_able_rotate']))).toEqual(['sel-action', 'sel-rotate'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt_able_rotate']))).toEqual(['sel-action', 'sel-resize', 'sel-rotate'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt-mode-rummage']))).toEqual(['sel-action', 'sel-resize', 'sel-rummage'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt_able_rotate', 'tt-mode-rummage'])))
+    expect(selectModes(makeToyDom(['tt_mode_resize']))).toEqual(['sel-action', 'sel-resize'])
+    expect(selectModes(makeToyDom(['tt_mode_rotate']))).toEqual(['sel-action', 'sel-rotate'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rotate']))).toEqual(['sel-action', 'sel-resize', 'sel-rotate'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rummage']))).toEqual(['sel-action', 'sel-resize', 'sel-rummage'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rotate', 'tt_mode_rummage'])))
       .toEqual(['sel-action', 'sel-resize', 'sel-rotate', 'sel-rummage'])
   })
 
   test('nextSelectMode cycles sel-action <-> sel-rotate for a rotatable toy (chip, single_poker_card)', () => {
-    const domEl = makeToyDom(['tt_able_rotate'])
+    const domEl = makeToyDom(['tt_mode_rotate'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-rotate')
     expect(nextSelectMode(domEl, 'sel-rotate')).toBe('sel-action')
   })
 
   test('nextSelectMode cycles through resize then rotate for a toy declaring both', () => {
-    const domEl = makeToyDom(['tt-mode-resize', 'tt_able_rotate'])
+    const domEl = makeToyDom(['tt_mode_resize', 'tt_mode_rotate'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-rotate')
@@ -447,7 +447,7 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('nextSelectMode cycles sel-action <-> sel-resize for a resizable toy', () => {
-    const domEl = makeToyDom(['tt-mode-resize'])
+    const domEl = makeToyDom(['tt_mode_resize'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-action')
@@ -460,7 +460,7 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('nextSelectMode cycles through rummage for a toy that declares it', () => {
-    const domEl = makeToyDom(['tt-mode-resize', 'tt-mode-rummage'])
+    const domEl = makeToyDom(['tt_mode_resize', 'tt_mode_rummage'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-rummage')
@@ -468,14 +468,14 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('a toy with only the rummage capability cycles sel-action <-> sel-rummage', () => {
-    const domEl = makeToyDom(['tt-mode-rummage'])
+    const domEl = makeToyDom(['tt_mode_rummage'])
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-rummage')
     expect(nextSelectMode(domEl, 'sel-rummage')).toBe('sel-action')
   })
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Rotation. Only tt_able_rotate toys rotate, always
+// Rotation. Only tt_mode_rotate toys rotate, always
 // about their own fixed centre -- no placeable pivot the way a rect's
 // sel-rotate-pivot has, so this is deliberately the simple half of
 // layer_drawing.js's rotation design: a degree count and nothing else.
@@ -492,7 +492,7 @@ describe('rotation (toys)', () => {
     const g = document.createElementNS(NS, 'g')
     g.setAttribute('data-id', 't1')
     const svg = document.createElementNS(NS, 'svg')
-    svg.setAttribute('class', 'chip tt_able_rotate')
+    svg.setAttribute('class', 'chip tt_mode_rotate')
     svg.setAttribute('x', String(x))
     svg.setAttribute('y', String(y))
     svg.setAttribute('width', String(width))
@@ -1087,12 +1087,12 @@ describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (r
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// tt_able_rotate on the real template files. Everything above tests the
+// tt_mode_rotate on the real template files. Everything above tests the
 // GENERIC mechanism against a synthetic fixture; this closes the loop
 // against the two actual files the class was added to.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('chip and single_poker_card carry tt_able_rotate on their real template files', () => {
+describe('chip and single_poker_card carry tt_mode_rotate on their real template files', () => {
   beforeEach(() => {
     _resetToyScriptState()
     vi.stubGlobal('fetch', vi.fn(async (url) => {
@@ -1102,17 +1102,17 @@ describe('chip and single_poker_card carry tt_able_rotate on their real template
     }))
   })
 
-  test('chip.svg’s own root <svg> declares tt_able_rotate', () => {
+  test('chip.svg’s own root <svg> declares tt_mode_rotate', () => {
     const svgEl = importRoot(CHIP_SVG, 'P__')
-    expect(svgEl.classList.contains('tt_able_rotate')).toBe(true)
+    expect(svgEl.classList.contains('tt_mode_rotate')).toBe(true)
     // Still a chip, still stackable — the addition, not a replacement.
     expect(svgEl.classList.contains('chip')).toBe(true)
     expect(svgEl.classList.contains('stackable')).toBe(true)
   })
 
-  test('single_poker_card.svg’s own root <svg> declares tt_able_rotate', () => {
+  test('single_poker_card.svg’s own root <svg> declares tt_mode_rotate', () => {
     const svgEl = importRoot(SINGLE_POKER_CARD_SVG, 'P__')
-    expect(svgEl.classList.contains('tt_able_rotate')).toBe(true)
+    expect(svgEl.classList.contains('tt_mode_rotate')).toBe(true)
     expect(svgEl.classList.contains('card')).toBe(true)
   })
 
@@ -1130,7 +1130,7 @@ describe('chip and single_poker_card carry tt_able_rotate on their real template
     expect(selectModes(cardEl)).toContain('sel-rotate')
   })
 
-  test('neither template declares tt-mode-resize — rotation does not imply resizability', async () => {
+  test('neither template declares tt_mode_resize — rotation does not imply resizability', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const chipEl = await addToy(ydoc, layerEl, { id: 'chip1', toyType: 'chip', x: 0, y: 0, color: '#fff' })

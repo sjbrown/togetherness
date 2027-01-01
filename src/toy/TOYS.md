@@ -507,9 +507,9 @@ _event: function (evName, args) {
 },
 ```
 
-## Resizing: the `tt-mode-resize` class
+## Resizing: the `tt_mode_resize` class
 
-Toys with class `tt-mode-resize` toys support interactive resizing via
+Toys with class `tt_mode_resize` toys support interactive resizing via
 corner-drag.
 When a toy is resized, the platform updates the toy's root `<svg>`
 width/height.
@@ -565,7 +565,7 @@ circle at the middle of the toy stays at the middle. It suits a
 `tt_target`, a `tt_positions` circle, or a badge.
 
 ```xml
-<svg width="150" height="100" viewBox="0 0 150 100" class="card tt-mode-resize">
+<svg width="150" height="100" viewBox="0 0 150 100" class="card tt_mode_resize">
   <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" />
   <ellipse class="tt_target tt_xy_follow_resize" cx="75" cy="80" rx="12" ry="4" />
   <g class="tt_positions">
@@ -585,7 +585,7 @@ kind. Put the class on the element itself, not on a `<g>` around it.
 A resizable toy may declare size limits on its root `<svg>`.
 
 ```xml
-<svg class="note_card tt-mode-resize"
+<svg class="note_card tt_mode_resize"
      data-tt-resize-min="50 50" data-tt-resize-max="300 300" ...>
 ```
 
@@ -599,14 +599,14 @@ The function runs once, when the resize lands.
 If the resize is undone, the effects of the handler are undone as well
 
 
-## Rotating: `tt_able_rotate` and the `tt_rotor` group
+## Rotating: `tt_mode_rotate` and the `tt_rotor` group
 
 To let players turn your toy, give its root `<svg>` the class
-`tt_able_rotate` and `overflow="visible"`, and put all its artwork in one
+`tt_mode_rotate` and `overflow="visible"`, and put all its artwork in one
 `<g class="tt_rotor">`:
 
 ```xml
-<svg ... class="card tt_able_rotate" viewBox="0 0 100 150" overflow="visible">
+<svg ... class="card tt_mode_rotate" viewBox="0 0 100 150" overflow="visible">
   <script ...>...</script>
   <g class="tt_rotor">...artwork, tt_positions...</g>
 </svg>

@@ -55,11 +55,11 @@ vi.mock('../../src/canvas.js', () => ({
 
 // A stand-in for tray_sum.svg — real toyType (so the registry has toyType
 // and addToy's fetch resolves), but pared down to the one thing this test
-// cares about: the tt-mode-resize class that makes layer_toys.js's selectModes()
+// cares about: the tt_mode_resize class that makes layer_toys.js's selectModes()
 // report 'sel-resize' alongside 'sel-action'. The fetch mock below serves
 // this content for whatever toyType is requested.
 const RESIZABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" class="tt-mode-resize" id="tray_sum">
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" class="tt_mode_resize" id="tray_sum">
   <g id="layer1" class="colorable">
     <rect id="tray_bg" x="0" y="0" width="120" height="120"/>
   </g>

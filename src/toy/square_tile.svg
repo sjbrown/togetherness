@@ -6,7 +6,7 @@
    viewBox="0 0 100 100"
    version="1.1"
    id="square_tile"
-   class="square_tile tt_able_rotate"
+   class="square_tile tt_mode_rotate"
    overflow="visible">
   <script
      type="text/javascript"
