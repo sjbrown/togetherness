@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toy label tuner</title>
+<meta name="claude:search" content="A design tuner for the name and value labels drawn on tabletop toys such as trays, decks, piles and stacks. Pick a direction, adjust font, plate, colour and zoom behaviour on real toy art, and give each toy its own label markup and position classes. Copy the settings, the SVG or the page CSS. A control panel beside a table surface.">
+<style>
+  :root {
+    --bg: #f4f5f3; --panel: #ffffff; --text: #2c302d; --muted: #626863;
+    --border: #d0d5cf; --accent: #2f7d5b; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #181a19; --panel: #222524; --text: #e2e5e2; --muted: #a3aba5;
+      --border: #434946; --accent: #5fbf8f; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #181a19; --panel: #222524; --text: #e2e5e2; --muted: #a3aba5;
+    --border: #434946; --accent: #5fbf8f; color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  html, body { height: 100%; }
+  body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); display: flex; overflow: hidden; }
+  #panel { width: 370px; flex: none; overflow-y: auto; background: var(--panel);
+           border-right: 1px solid var(--border); padding: 16px; }
+  h1 { font-size: 18px; margin-bottom: 8px; }
+  summary { font-weight: 600; padding: 10px 0 6px; cursor: pointer; }
+  details { border-top: 1px solid var(--border); padding-bottom: 6px; }
+  p.note { color: var(--muted); margin: 6px 0; }
+  .ctl { display: grid; grid-template-columns: 116px 1fr 44px; gap: 8px; align-items: center; min-height: 30px; }
+  .ctl output { font-family: var(--mono); text-align: right; }
+  .ctl select, .ctl input[type=color], .ctl input[type=checkbox] { grid-column: 2 / 4; }
+  .ctl input[type=checkbox] { justify-self: start; width: 18px; height: 18px; }
+  input, select, textarea, button { font: inherit; color: var(--text); }
+  select, input[type=text], textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; width: 100%; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 100%; height: 26px; border: 1px solid var(--border); background: none; padding: 1px; }
+  button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  #sample { display: grid; grid-template-columns: 1fr 1fr 64px 36px; gap: 6px; align-items: center; }
+  textarea { font: 11px/1.45 var(--mono); height: 150px; resize: vertical; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 14px;
+         background: var(--panel); border-bottom: 1px solid var(--border); }
+  #bar label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  #bar select { width: auto; }
+  #bar input[type=range] { width: 130px; }
+  #stage { flex: 1; overflow: auto; padding: 32px 24px; background-color: #3b3b3b; }
+  .toys { display: flex; flex-wrap: wrap; gap: 44px 40px; align-items: center; justify-content: safe center; }
+  figure { text-align: center; }
+  figure svg { display: block; overflow: visible; margin: 0 auto; }
+  .toys figure > svg { cursor: pointer; }
+  .cap { display: inline-block; margin-top: 26px; font-size: 12px; background: var(--panel); color: var(--text);
+         padding: 2px 8px; border-radius: 4px; }
+  figure.sel .cap { outline: 2px solid var(--accent); }
+  .dir { margin: 0 auto 28px; max-width: 1100px; }
+  .dir header { background: var(--panel); color: var(--text); border-radius: 6px; padding: 8px 12px; margin-bottom: 26px;
+                display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .dir h2 { font-size: 14px; }
+  .dir .cap { display: none; }
+  .hovername .tt_label:not(:has(.tt_value)) { opacity: 0; transition: opacity .12s; }
+  .hovername:hover .tt_label, .sel .hovername .tt_label:not(:has(.tt_value)) { opacity: 1; }
+  #markup h3 { font-size: 13px; margin: 8px 0 4px; }
+  .place { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin: 6px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 3px; }
+  .grid button { height: 32px; padding: 0; display: grid; place-items: center; }
+  .grid button::before { content: ""; width: 14px; height: 5px; border-radius: 2px; background: var(--muted); }
+  .grid button[aria-pressed="true"]::before { background: var(--accent); }
+  pre { font: 11px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+        padding: 8px; overflow-x: auto; margin: 6px 0; }
+  .slide, .fit { display: contents; }
+  #nav, #noSample { display: none; }
+  @media (max-width: 760px) {
+    body { flex-direction: column-reverse; }
+    #panel { width: 100%; flex: 1; height: auto; border-right: 0; border-top: 1px solid var(--border); }
+    #main { height: var(--split, 64%); flex: none; }
+    #bar { padding: 6px 10px; flex-wrap: nowrap; gap: 8px; }
+    #bar span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    #bar select { width: 100%; }
+    #bar label:last-child { flex: 1; }
+    #bar input[type=range] { width: 100%; }
+    /* One toy per screen; the browser's own scrolling does the swipe. */
+    #stage.swipe { padding: 0; overflow: hidden; }
+    .swipe .toys { height: 100%; gap: 0; flex-wrap: nowrap; justify-content: flex-start;
+                   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .swipe .toys::-webkit-scrollbar { display: none; }
+    .swipe .slide { flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden;
+                    scroll-snap-align: center; scroll-snap-stop: always; }
+    .swipe .fit { display: flex; flex: none; gap: 16px; align-items: center; justify-content: center; }
+    .swipe .cap { margin-top: 6px; white-space: nowrap; }
+    .swipe figure.sel .cap { outline: none; }
+    .swipe ~ #nav { display: flex; align-items: center; justify-content: space-between; background: var(--panel); }
+    #grip { flex: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 5px; touch-action: none; cursor: row-resize; user-select: none; }
+    #grip::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); }
+    #nav button { width: 56px; height: 44px; font-size: 22px; line-height: 1; border: 0; background: none; }
+    #nav button:disabled { opacity: .3; }
+    #sample > [hidden] { display: none; }
+    #noSample:not([hidden]) { display: block; }
+    #panel input:not([type=range], [type=checkbox]), #panel select, textarea { font-size: 16px; }
+    #sample > :not(input) { grid-column: 1 / -1; }
+    #sample { grid-template-columns: 1fr 84px 48px; }
+  }
+  @media (min-width: 761px) {
+    #sample > [hidden] { display: block; }
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Toy label tuner</h1>
+  <div class="row" id="presets"></div>
+  <p class="note" id="presetNote"></p>
+  <details open><summary id="markupTitle">Markup</summary>
+    <div id="markup"></div>
+    <pre id="svgOut" tabindex="0" aria-label="Label SVG"></pre>
+    <div class="row"><button id="copySvg">Copy SVG</button><button id="oneEach">Show one of each</button><button id="allStandard">All standard</button></div>
+  </details>
+  <div id="groups"></div>
+  <details open><summary>Sample content</summary>
+    <div id="sample"></div>
+    <p class="note" id="noSample">This toy has no label, only a number in its art.</p>
+    <div class="row">
+      <button id="s-typical">Typical</button><button id="s-long">Long names</button>
+      <button id="s-big">Big numbers</button><button id="s-noname">No names</button>
+    </div>
+  </details>
+  <details open><summary>Settings</summary>
+    <textarea id="json" spellcheck="false" aria-label="Settings as JSON"></textarea>
+    <div class="row"><button id="apply">Apply edited JSON</button><button id="copyJson">Copy</button></div>
+    <p class="note" id="msg" role="status"></p>
+  </details>
+  <details open><summary>Page CSS for every toy</summary>
+    <p class="note">This stays on the page and is never saved in the table’s SVG.</p>
+    <pre id="cssOut" tabindex="0" aria-label="Page CSS"></pre>
+    <div class="row"><button id="copyCss">Copy CSS</button></div>
+  </details>
+</div>
+<div id="main">
+  <div id="bar">
+    <label><span>View</span> <select id="view"><option value="new">New labels</option><option value="old">Current labels</option>
+      <option value="both">Current and new</option><option value="dirs">All directions</option></select></label>
+    <label><span>Table</span> <select id="bg"></select></label>
+    <label><span>Zoom</span> <input type="range" id="zoom" min="0.25" max="3" step="0.05"><output id="zoom_o"></output></label>
+  </div>
+  <div id="stage"></div>
+  <div id="nav"><button id="prev" aria-label="Previous toy">‹</button><div id="grip" role="separator" aria-orientation="horizontal" aria-label="Resize the toy view" aria-valuemin="30" aria-valuemax="88" tabindex="0"><span id="navName" aria-live="polite"></span></div><button id="next" aria-label="Next toy">›</button></div>
+</div>
+
+<script>
+{
+// bin/dev.sh serves this at /dev/, beside the app's own files. A published
+// copy carries toy/, fonts/ and img/ next to the page.
+const ROOT = location.pathname.includes('/dev/') ? '/' : '';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: ROOT + 'fonts/fonts.css' }));
+
+const FONTS = ['Atkinson Hyperlegible', 'Fira Mono', 'Literata', 'Shantell Sans', 'Luckiest Guy'];
+const FALLBACK = { 'Fira Mono': 'monospace', 'Literata': 'serif' };
+const stack = f => `'${f}', ${FALLBACK[f] ?? 'sans-serif'}`;
+
+// ── Controls: [key, label, type, default, ...range or options] ───────────
+const GROUPS = {
+  'Placement': [
+    ['layout', 'Arrangement', 'select', 'split', { split: 'Name top, value bottom', swap: 'Value top, name bottom',
+      joinT: 'Together, top', joinB: 'Together, bottom', badge: 'Name bottom, value on corner' }],
+    ['attach', 'Against edge', 'select', 'in', { in: 'Inside', on: 'Straddling', out: 'Outside' }],
+    ['align', 'Horizontal', 'select', 'middle', { start: 'Left', middle: 'Centre', end: 'Right' }],
+    ['inset', 'Edge gap', 'num', 4, -10, 30, 0.5],
+    ['order', 'Together order', 'select', 'nv', { nv: 'Name, value', vn: 'Value, name' }],
+    ['sep', 'Separator', 'select', '•', { '•': 'Bullet •', '·': 'Middot ·', ':': 'Colon :', '×': 'Times ×', '|': 'Bar |', '': 'Space only' }],
+    ['sepGap', 'Separator gap', 'num', 3, 0, 12, 0.5],
+  ],
+  'Type': [
+    ['font', 'Font', 'select', 'Atkinson Hyperlegible', Object.fromEntries(FONTS.map(f => [f, f]))],
+    ['nameSize', 'Name size', 'num', 12, 6, 30, 0.5],
+    ['valueSize', 'Value size', 'num', 14, 6, 40, 0.5],
+    ['track', 'Letter spacing', 'num', 0, -0.05, 0.2, 0.01],
+    ['caps', 'Name capitals', 'check', false],
+    ['bold', 'Bold value (faked)', 'check', false],
+    ['tnum', 'Even-width digits', 'check', true],
+    ['faces', 'Font on dice, chips', 'check', true],
+  ],
+  'Colour': [
+    ['nameColor', 'Name', 'select', 'toy', { toy: "Toy's colour", white: 'White', grey: 'Soft grey', black: 'Black' }],
+    ['valueColor', 'Value', 'select', 'toy', { toy: "Toy's colour", white: 'White', grey: 'Soft grey', black: 'Black' }],
+    ['contrast', 'Min. contrast', 'num', 1, 1, 10, 0.1],
+  ],
+  'Plate': [
+    ['plate', 'Plate', 'select', 'hug', { hug: 'Fits the text', full: 'Full toy width', none: 'None, halo only' }],
+    ['plateColor', 'Colour', 'color', '#000000'],
+    ['plateOp', 'Opacity', 'num', 0.8, 0, 1, 0.05],
+    ['radius', 'Corner size', 'num', 0.8, 0, 1, 0.05],
+    ['squircle', 'Squircle (2 = round)', 'num', 3, 2, 6, 0.1],
+    ['padX', 'Padding, sides', 'num', 7, 0, 20, 0.5],
+    ['padY', 'Padding, height', 'num', 4, 0, 14, 0.5],
+    ['border', 'Border in toy colour', 'num', 0, 0, 4, 0.25],
+    ['halo', 'Halo width', 'num', 0, 0, 6, 0.25],
+  ],
+  'Long names and zoom': [
+    ['maxW', 'Max width, % of toy', 'num', 90, 40, 200, 5],
+    ['fit', 'When too long', 'select', 'squeeze', { squeeze: 'Squeeze the letters', shrink: 'Smaller, then squeeze', none: 'Let it run over' }],
+    ['tight', 'Tightest squeeze', 'num', 0.75, 0.3, 1, 0.05],
+    ['scale', 'Zooming', 'select', 'table', { table: 'Scales with the toy', screen: 'Same size on screen', clamp: 'Scales, within limits' }],
+    ['minPx', 'Smallest on screen', 'num', 10, 4, 20, 1],
+    ['maxPx', 'Largest on screen', 'num', 28, 12, 60, 1],
+    ['nameShow', 'Name shows', 'select', 'always', { always: 'Always', hover: 'On hover or select' }],
+  ],
+};
+const DEFAULTS = {};
+for (const rows of Object.values(GROUPS)) for (const [k, , , d] of rows) DEFAULTS[k] = d;
+
+// ── Directions ───────────────────────────────────────────────────────────
+const PRESETS = {
+  'Your sketch': ['Name at the top, value at the bottom, both in the toy’s colour on a black 0.8 squircle.', {}],
+  'Together': ['Your one-line variant: name • value, centred at the bottom.', { layout: 'joinB', nameSize: 12, valueSize: 12 }],
+  'Suggested': ['One plate on the bottom edge, so it covers less art. The name is white, the value is the toy’s colour lifted to 4.5:1, and text never drops under 10px on screen.',
+    { layout: 'joinB', attach: 'on', inset: 0, nameSize: 11, valueSize: 14, nameColor: 'white', contrast: 4.5, scale: 'clamp', maxW: 110 }],
+  'Corner count': ['Borrowed from UI count badges: the number keeps to the top right and the name reads as a caption.',
+    { layout: 'badge', attach: 'on', inset: 0, nameSize: 11, valueSize: 15, nameColor: 'white', contrast: 4.5, radius: 1, squircle: 2.4 }],
+  'Figma frame': ['Name outside the top-left corner with no plate, the same size on screen at any zoom.',
+    { layout: 'joinT', attach: 'out', align: 'start', inset: 2, plate: 'none', halo: 3, padX: 0, padY: 1, nameSize: 12, valueSize: 12,
+      nameColor: 'white', valueColor: 'white', scale: 'screen', maxW: 100 }],
+  'Quiet table': ['After Tabletop Simulator: names wait for hover, and here the value always stays. Touch screens would show the name on select.',
+    { layout: 'split', attach: 'on', inset: 0, nameColor: 'white', contrast: 4.5, nameShow: 'hover' }],
+};
+
+// ── Toys ─────────────────────────────────────────────────────────────────
+// drop: the markup the new label replaces. newH: the height once the space
+// kept for the old label is gone. resize: has tt_mode_resize. own: lays out its own name and value, so
+// the label settings leave it alone. home: where the shipped file centres its
+// name and value, which is where "own position" starts. face: its number is part of the art.
+const TOYS = {
+  tray_sum: { file: 'tray_sum', w: 220, h: 130, resize: true, drop: '.name_container, .result_container', home: { name: [110, 113], value: [111, 17] },
+    name: '.tt_name', value: '.tspan_result', kids: [['dice_d6', 26, 28, .62, '#f8f8e5', 4], ['dice_d6', 86, 36, .62, '#fa2020', 6], ['dice_d6', 146, 28, .62, '#8fd0ff', 4]] },
+  poker_deck: { file: 'poker_deck', w: 110.2, h: 175.5, drop: '.deck_name_label, .deck_summary', home: { name: [46, 164], value: [99, 164] }, name: '.deck_name_label .tt_name', value: '.tspan_count' },
+  card_pile: { file: 'poker_card_pile', w: 120, h: 170, drop: '.pile_name_label, .pile_summary', home: { name: [46, 156], value: [106, 156] }, name: '.tspan_pile_name', value: '.tspan_count',
+    kids: [['single_poker_card', 0, -10, 1, '#2060c0'], ['single_poker_card', 9, -5, 1, '#2060c0'], ['single_poker_card', 9, 5, 1, '#2060c0']] },
+  stack: { file: 'stack', w: 80, h: 110, newH: 85, drop: 'g.stack_summary, .bg_highlight', home: { name: [40, 10], value: [40, 75] }, value: '.tspan_sum',
+    kids: [['chip', 0, 5, 1, '#0808e5', 5], ['chip', 0, -3, 1, '#0a7d32', 5], ['chip', 0, -11, 1, '#fa2020', 5]] },
+  bag: { file: 'bag', w: 140, h: 140, resize: true, home: { name: [70, 97], value: [70, 75] }, drop: '.name_container', name: '.tt_name' },
+  progress_bar: { file: 'progress_bar', w: 200, h: 56, own: true, name: '.tt_name', value: '.tspan_value' },
+  chip: { file: 'chip', w: 80, h: 80, face: true },
+  polyhedron: { file: 'polyhedron', w: 100, h: 100, face: true },
+  dice_d6: { file: 'dice_d6', w: 80, h: 100, face: true },
+};
+const TYPICAL = {
+  tray_sum: ['Attack roll', '14', '#fefed8'], poker_deck: ['Encounters', '52', '#fa2020'],
+  card_pile: ['Discard', '3', ''], stack: ['', '15', ''], bag: ['Loot', '', '#331111'],
+  progress_bar: ['Goblin king', '7', '#3b7dd8'],
+};
+const TYPES = Object.keys(TOYS);
+const narrow = matchMedia('(max-width: 760px)');
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ── State ────────────────────────────────────────────────────────────────
+const KEY = 'tt-label-tuner';
+let P = { ...DEFAULTS }, preset = 'Your sketch', sel = 'tray_sum';
+// What each toy's markup says for itself. No entry: the standard label.
+// { two, fixed, own, rotor: booleans, place: { all|name|value: [v, h] }, xy: { all|name|value: [x, y] } }
+let mock = {};
+// How each toy is being handled: { w, h, deg }. Not markup, so not in the JSON.
+let pose = {};
+const V = ['top', 'mid', 'bottom'], H = ['left', 'mid', 'right'], PARTS = ['all', 'name', 'value'];
+// Takes only known keys, and only values their control could produce.
+function checkSettings(o) {
+  const next = { ...DEFAULTS }, bad = [], toys = {};
+  for (const [k, v] of Object.entries(o ?? {})) {
+    if (k === 'toys') {
+      for (const [t, m] of Object.entries(v ?? {})) {
+        if (!TOYS[t]?.home || !m) { bad.push(`toys.${t}`); continue; }
+        const c = {};
+        for (const b of ['two', 'fixed', 'own', 'rotor']) if (typeof m[b] === 'boolean') c[b] = m[b];
+        for (const q of PARTS) {
+          const at = m.place?.[q], xy = m.xy?.[q];
+          if (V.includes(at?.[0]) && H.includes(at?.[1])) (c.place ??= {})[q] = [at[0], at[1]];
+          if (Number.isFinite(xy?.[0]) && Number.isFinite(xy?.[1])) (c.xy ??= {})[q] = [xy[0], xy[1]];
+        }
+        if (Object.keys(c).length) toys[t] = c;
+      }
+      continue;
+    }
+    const spec = Object.values(GROUPS).flat().find(g => g[0] === k);
+    const ok = spec && (spec[2] === 'num' ? Number.isFinite(v) : spec[2] === 'check' ? typeof v === 'boolean'
+      : spec[2] === 'color' ? /^#[0-9a-f]{6}$/i.test(v) : Object.hasOwn(spec[4], v));
+    if (ok) next[k] = v; else bad.push(k);
+  }
+  return { next, toys, bad };
+}
+let sample = clone(TYPICAL), ui = { view: 'new', bg: 'bg_greenfelt.png', zoom: 1.25, split: 64 };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s) { ({ next: P, toys: mock } = checkSettings({ ...s.P, toys: s.mock })); pose = s.pose ?? {}; preset = s.preset; sample = { ...sample, ...s.sample }; ui = { ...ui, ...s.ui }; }
+} catch { /* storage unavailable: start fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ P, mock, pose, preset, sample, ui })); } catch { /* same */ } };
+
+// ── Colour ───────────────────────────────────────────────────────────────
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+function rgbToHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+}
+function hslToRgb([h, s, l]) {
+  const f = n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4)];
+}
+// The lower contrast of text on the plate over a white table and a black one.
+function worst(c, p) {
+  const op = p.plate === 'none' ? (p.halo ? 1 : 0) : p.plateOp, k = rgb(p.plateColor);
+  return Math.min(...[0, 255].map(t => ratio(c, k.map(v => v * op + t * (1 - op)))));
+}
+// Same hue, moved in lightness away from the plate until it reads.
+function readable(hex, p) {
+  let c = rgb(hex);
+  const [h, s, l] = rgbToHsl(c), step = lum(rgb(p.plateColor)) < .18 ? .01 : -.01;
+  for (let x = l; worst(c, p) < p.contrast && x >= 0 && x <= 1; x += step) c = hslToRgb([h, s, x]);
+  return toHex(c);
+}
+const ink = (role, color, p) => readable({ white: '#ffffff', grey: '#bdbdbd', black: '#000000' }[role] ?? (color || '#ffffff'), p);
+
+// colorMatrixValues from src/layer_toys.js, for hex colours.
+function colorMatrix(hex) {
+  let c = rgb(hex).map(v => v / 255);
+  if (c[0] + c[1] + c[2] < .9) c = hslToRgb([rgbToHsl(rgb(hex))[0], .5, .5]).map(v => v / 255);
+  return c.map(v => `${v.toFixed(4)} 0 0 0 0`).join(' ') + ' 0 0 0 1 0';
+}
+
+// ── Toy art ──────────────────────────────────────────────────────────────
+const ART = {};
+async function loadArt() {
+  const files = new Set(Object.values(TOYS).flatMap(t => [t.file, ...(t.kids ?? []).map(k => k[0])]));
+  await Promise.all([...files].map(async f => {
+    const res = await fetch(`${ROOT}toy/${f}.svg`);
+    if (!res.ok) throw new Error(`toy/${f}.svg: ${res.status}`);
+    ART[f] = (await res.text()).replace(/<script[^>]*\/>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  }));
+}
+let seq = 0;
+// Ids are scoped by a prefix, as svgTextToDom does in the app.
+function art(file, color) {
+  const pre = `t${++seq}__`;
+  const text = ART[file].replace(/\bid="([^"]+)"/g, `id="${pre}$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${pre}$1)`).replace(/href="#([^"]+)"/g, `href="#${pre}$1"`);
+  const svg = document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
+  if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${parseFloat(svg.getAttribute('width'))} ${parseFloat(svg.getAttribute('height'))}`);
+  if (color) svg.querySelectorAll('.tt_color_filter feColorMatrix').forEach(m => m.setAttribute('values', colorMatrix(color)));
+  return svg;
+}
+function setAttrs(el, attrs) { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; }
+const mk = (tag, attrs = {}) => setAttrs(document.createElementNS(NS, tag), attrs);
+function faceFont(svg) { svg.querySelectorAll('text, tspan').forEach(t => { t.style.fontFamily = stack(P.font); }); }
+
+function buildToy(type, old, p) {
+  const t = TOYS[type], [name, value, color] = sample[type] ?? ['', '', { chip: '#0808e5' }[type] ?? '#f8f8e5'];
+  const at = t.home && p === P ? pose[type] ?? {} : {};
+  let w = at.w ?? t.w, h = at.h ?? t.h;
+  const svg = setAttrs(art(t.file, color), { x: 0, y: 0, width: w, height: h });
+  // As applyResize and followResize do in src/layer_toys.js.
+  if (w !== t.w || h !== t.h) {
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.querySelectorAll('.tt_wh_follow_resize').forEach(e => setAttrs(e, { width: w, height: h }));
+  }
+  const well = svg.querySelector('.tt_contents');
+  for (const [file, x, y, s, c, v] of t.kids ?? []) {
+    const kid = art(file, c), w = parseFloat(kid.getAttribute('width')), h = parseFloat(kid.getAttribute('height'));
+    setAttrs(kid, { x, y, width: w * s, height: h * s });
+    const span = v !== undefined && kid.querySelector('tspan');
+    if (span) span.textContent = v;
+    if (!old && p.faces && file !== 'single_poker_card') faceFont(kid);
+    well.append(kid);
+  }
+  if (type === 'progress_bar') {
+    svg.querySelector('.fill').setAttribute('x2', Math.min(10, parseFloat(value) || 0));
+    svg.querySelector('.fill').setAttribute('stroke', color || '#3b7dd8');
+    svg.querySelector('.value_ink').setAttribute('fill', color || '#3b7dd8');
+    setAttrs(svg.querySelector('.value_text'), { x: 8 + 18.4 * Math.min(10, parseFloat(value) || 0) - 6 });
+  }
+  if (t.face) { if (!old && p.faces) faceFont(svg); }
+  else if (old || t.own) {
+    svg.querySelector('.pile_name_label')?.removeAttribute('display');
+    const n = t.name && svg.querySelector(t.name), v = t.value && svg.querySelector(t.value);
+    if (n) n.textContent = name;
+    if (v) v.textContent = value;
+    // deck.js and the pile squeeze a long name the same way.
+    const box = n?.closest('.text_deck_name_label, .text_pile_name_label');
+    if (box && name.length * 5 > 60) setAttrs(box, { textLength: 60, lengthAdjust: 'spacingAndGlyphs' });
+  } else {
+    svg.querySelectorAll(t.drop).forEach(e => e.remove());
+    if (t.newH) {
+      h = t.newH;
+      setAttrs(svg, { viewBox: `0 0 ${w} ${h}`, height: h, overflow: 'visible' });
+    }
+  }
+  return { svg, w, h, name, value, color, face: t.face, own: t.own, deg: at.deg ?? 0 };
+}
+
+// ── Labels ───────────────────────────────────────────────────────────────
+const f2 = v => +v.toFixed(2);
+// Superellipse corners joined by straight sides; an exponent of 2 is a circle.
+function squirclePath(x, y, w, h, r, n) {
+  const pts = [], N = 10;
+  for (const [cx, cy, a] of [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]])
+    for (let i = 0; i <= N; i++) {
+      const t = (a + 90 * i / N) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+      pts.push(`${f2(cx + Math.sign(c) * r * Math.abs(c) ** (2 / n))} ${f2(cy + Math.sign(s) * r * Math.abs(s) ** (2 / n))}`);
+    }
+  return `M${pts.join('L')}Z`;
+}
+const ruler = document.createElement('canvas').getContext('2d');
+function capHeight(font, size) { ruler.font = `100px ${stack(font)}`; return ruler.measureText('H').actualBoundingBoxAscent / 100 * size; }
+
+// The labels a toy's markup asks for: { key, parts, place: [v, h] } for one the
+// classes position, { key, parts, xy } for one that positions itself.
+function labelGroups(p, type, name, value) {
+  const m = mockFor(p, type), h = { start: 'left', middle: 'mid', end: 'right' }[p.align];
+  const std = { split: { name: ['top', h], value: ['bottom', h] }, swap: { name: ['bottom', h], value: ['top', h] },
+    joinT: { all: ['top', h] }, joinB: { all: ['bottom', h] }, badge: { name: ['bottom', 'mid'], value: ['top', 'right'] } }[p.layout];
+  const two = m.two ?? !std.all;
+  const has = { name: name !== '', value: value !== '' };
+  const both = (p.order === 'nv' ? ['name', 'value'] : ['value', 'name']).filter(k => has[k]);
+  const list = two ? both.map(k => [k, [k]]) : both.length ? [['all', both]] : [];
+  const { home } = TOYS[type], spare = { all: ['bottom', h], name: ['top', h], value: ['bottom', h] };
+  return list.map(([key, parts]) => ({ key, parts, fixed: !!m.fixed,
+    ...(m.own ? { xy: m.xy?.[key] ?? home[parts[0]] } : { place: m.place?.[key] ?? std[key] ?? spare[key] }) }));
+}
+const mockFor = (p, type) => p === P ? mock[type] ?? {} : {};
+const labelClass = g => ['tt_label', ...(g.place ? [`tt_label_v_${g.place[0]}`, `tt_label_h_${g.place[1]}`] : []), ...(g.fixed ? ['tt_label_no_zoom'] : [])].join(' ');
+
+// The page's whole part in this: how labels answer the zoom. The v and h
+// classes say which point of the label stays put while it grows.
+function labelCss(p) {
+  if (p.scale === 'table') return '/* Labels scale with the toy, so no rule is needed. */';
+  const px = `${p.nameSize} * var(--tt-zoom, 1)`;
+  const k = p.scale === 'screen' ? 'calc(1 / var(--tt-zoom, 1))'
+    : `clamp(calc(${p.minPx} / (${px})), 1, calc(${Math.max(p.minPx, p.maxPx)} / (${px})))`;
+  const near = { in: '0%', on: '50%', out: '100%' }[p.attach], far = { in: '100%', on: '50%', out: '0%' }[p.attach];
+  return `.tt_label {
+  transform-box: fill-box;
+  transform-origin: var(--tt-ox, 50%) var(--tt-oy, 50%);
+  transform: scale(${k});
+}
+.tt_label_v_top    { --tt-oy: ${near}; }
+.tt_label_v_bottom { --tt-oy: ${far}; }
+.tt_label_h_left   { --tt-ox: 0%; }
+.tt_label_h_right  { --tt-ox: 100%; }
+.tt_label_v_mid.tt_label_h_left  { --tt-ox: ${near}; }
+.tt_label_v_mid.tt_label_h_right { --tt-ox: ${far}; }
+.tt_label_no_zoom  { transform: none; }`;
+}
+
+// Where a label with position classes attaches. The line from the toy's centre
+// towards that side of its bounds, as turned on screen, meets its outline
+// here. Unturned, that is the plain edge or corner.
+function anchorPoint({ w, h }, deg, [v, hz]) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+  const ax = (w * Math.abs(c) + h * Math.abs(n)) / 2, ay = (w * Math.abs(n) + h * Math.abs(c)) / 2;
+  const dx = (H.indexOf(hz) - 1) * ax, dy = (V.indexOf(v) - 1) * ay;
+  const reach = (half, d) => Math.abs(d) < 1e-6 ? Infinity : half / Math.abs(d);
+  const t = dx || dy ? Math.min(reach(w / 2, dx * c + dy * n), reach(h / 2, dy * c - dx * n)) : 0;
+  return { x: w / 2 + t * dx, y: h / 2 + t * dy, width: 2 * ax };
+}
+
+// Draws into host, which must be in the document: text is measured live.
+// Nothing here depends on the zoom.
+function drawLabels(host, p, toy) {
+  // Inside the rotor a label is placed on the unturned toy and turns with it.
+  const { type, deg } = toy, inside = !!mockFor(p, type).rotor, placeDeg = inside ? 0 : deg;
+  const name = p.caps ? toy.name.toUpperCase() : toy.name;
+  const colors = { name: ink(p.nameColor, toy.color, p), value: ink(p.valueColor, toy.color, p) };
+  for (const group of labelGroups(p, type, name, toy.value)) {
+    const g = mk('g', { class: labelClass(group) }), { parts } = group;
+    // Without geometricPrecision a browser fits glyphs to the screen's pixels,
+    // so the width measured here, and the plate, would vary with the zoom.
+    const text = mk('text', { 'font-family': stack(p.font), 'text-rendering': 'geometricPrecision' });
+    if (p.track) text.setAttribute('letter-spacing', `${p.track}em`);
+    if (p.tnum) text.setAttribute('style', 'font-variant-numeric:tabular-nums');
+    if (p.halo) setAttrs(text, { stroke: p.plateColor, 'stroke-width': p.halo, 'stroke-linejoin': 'round', 'paint-order': 'stroke' });
+    host.append(g); g.append(text);
+    const spans = {};
+    parts.forEach((part, i) => {
+      if (i && p.sep) text.append(Object.assign(mk('tspan', { class: 'tt_label_sep', dx: p.sepGap, 'font-size': p.nameSize, fill: colors.name, 'fill-opacity': 0.6 }), { textContent: p.sep }));
+      const hook = part === 'name' ? 'tt_name' : `tt_value ${TOYS[type].value?.split('.').pop() ?? ''}`.trim();
+      const t = mk('tspan', { class: hook, 'font-size': part === 'name' ? p.nameSize : p.valueSize, fill: colors[part] });
+      if (i) t.setAttribute('dx', p.sepGap * (p.sep ? 1 : 2));
+      if (part === 'value' && p.bold) t.setAttribute('font-weight', 'bold');
+      t.textContent = part === 'name' ? name : toy.value;
+      text.append(spans[part] = t);
+    });
+    const spot = anchorPoint(toy, placeDeg, group.place ?? ['mid', 'mid']);
+    const limit = spot.width * p.maxW / 100 - 2 * p.padX, len = () => text.getComputedTextLength();
+    if (spans.name && p.fit === 'shrink') {
+      for (let q = .95; len() > limit && q > .7; q -= .05) spans.name.setAttribute('font-size', f2(p.nameSize * q));
+    }
+    let tw = len();
+    // The full name stays in the document; only its drawing is narrowed, and
+    // never past reading: after that the label outgrows the toy.
+    if (spans.name && p.fit !== 'none' && tw > limit) {
+      tw = Math.max(limit, tw * p.tight);
+      setAttrs(text, { textLength: f2(tw), lengthAdjust: 'spacingAndGlyphs' });
+    }
+    const cap = capHeight(p.font, Math.max(spans.value ? p.valueSize : 0, spans.name ? p.nameSize : 0));
+    const full = p.plate === 'full' && group.place && group.place[0] !== 'mid' && parts.includes('name');
+    const h = cap + 2 * p.padY, w = full ? Math.max(spot.width, tw + 2 * p.padX) : p.plate === 'none' ? tw + 2 * p.padX : Math.max(h, tw + 2 * p.padX);
+    let cx, cy;
+    if (group.xy) [cx, cy] = group.xy;
+    else {
+      const [v, hz] = group.place;
+      const from = size => p.attach === 'in' ? size / 2 + p.inset : p.attach === 'on' ? p.inset : -size / 2 - p.inset;
+      // On the top or bottom edge a side label lines up with the corner; at
+      // mid height it sits against the side as others do against the top.
+      const side = v === 'mid' ? from(w) : w / 2 + (p.attach === 'in' ? p.inset : 0);
+      cx = spot.x + (hz === 'mid' || full ? 0 : hz === 'left' ? side : -side);
+      cy = spot.y + (v === 'mid' ? 0 : v === 'top' ? from(h) : -from(h));
+    }
+    const x = cx - w / 2, y = cy - h / 2, r = Math.min(w, h) / 2 * p.radius;
+    if (p.plate !== 'none') {
+      const paint = { class: 'tt_label_plate', fill: p.plateColor, 'fill-opacity': p.plateOp };
+      if (p.border) Object.assign(paint, { stroke: ink('toy', toy.color, p), 'stroke-width': p.border });
+      text.before(p.squircle > 2 && r > 0 ? mk('path', { ...paint, d: squirclePath(x, y, w, h, r, p.squircle) })
+        : mk('rect', { ...paint, x: f2(x), y: f2(y), width: f2(w), height: f2(h), rx: f2(r) }));
+    }
+    // Centred by start x, so the separator's dx cannot shift it.
+    setAttrs(text, { x: f2(cx - tw / 2), y: f2(cy + cap / 2) });
+    // Turned past upright inside the rotor, the text alone flips in its plate.
+    // It goes on the text because the zoom CSS owns the group's transform.
+    if (inside && group.place && deg > 90 && deg < 270) text.setAttribute('transform', `rotate(180 ${f2(cx)} ${f2(cy)})`);
+  }
+}
+
+// ── Stage ────────────────────────────────────────────────────────────────
+function figure(type, old, p, into, zoom, onlyLabel) {
+  const toy = { type, ...buildToy(type, old, p) };
+  const fig = document.createElement('figure');
+  if (type === sel && !onlyLabel) fig.className = 'sel';
+  const svg = mk('svg', { width: toy.w * zoom, height: toy.h * zoom, viewBox: `0 0 ${toy.w} ${toy.h}`, role: 'img', 'aria-label': type });
+  if (p.nameShow === 'hover' && !old) svg.classList.add('hovername');
+  const rotor = mk('g', { class: 'tt_rotor' });
+  if (toy.deg) rotor.setAttribute('transform', `rotate(${toy.deg} ${toy.w / 2} ${toy.h / 2})`);
+  rotor.append(toy.svg); svg.append(rotor);
+  fig.append(svg); into.append(fig);
+  const cap = Object.assign(document.createElement('figcaption'), { className: 'cap' });
+  let note = type.replace(/_/g, ' ');
+  if (!toy.face && !toy.own && !old) {
+    const g = mk('g', { class: 'labels' }); (mockFor(p, type).rotor ? rotor : svg).append(g);
+    drawLabels(g, p, toy);
+    if (toy.color && (p.nameColor === 'toy' || p.valueColor === 'toy')) {
+      const a = worst(rgb(toy.color), p), b = worst(rgb(ink('toy', toy.color, p)), p);
+      note += b - a > .05 ? `, ${a.toFixed(1)}:1 lifted to ${b.toFixed(1)}:1` : `, ${a.toFixed(1)}:1${a < 4.5 ? ' (low)' : ''}`;
+    }
+  } else if (toy.face) note += ', font only';
+  else if (toy.own && !old) note += ', keeps its own label';
+  if (old) note += ', current';
+  // Room for whatever a label or a turn puts outside the toy's box.
+  if ((narrow.matches || toy.deg) && !onlyLabel && !toy.face && !toy.own) {
+    const at = svg.getBoundingClientRect(), a = toy.deg * Math.PI / 180, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a));
+    const dx = (toy.w * c + toy.h * n - toy.w) / 2 * zoom, dy = (toy.w * n + toy.h * c - toy.h) / 2 * zoom;
+    const m = [dy, dx, dy, dx];
+    for (const l of svg.querySelectorAll('.tt_label')) {
+      const b = l.getBoundingClientRect();
+      [at.top - b.top, b.right - at.right, b.bottom - at.bottom, at.left - b.left].forEach((v, i) => { m[i] = Math.max(m[i], v); });
+    }
+    svg.style.margin = m.map(v => `${Math.max(0, v) + p.halo + p.border}px`).join(' ');
+  }
+  cap.textContent = note; fig.append(cap);
+  if (!onlyLabel) fig.onclick = () => { sel = type; draw(); };
+  return svg;
+}
+const labelStyle = document.head.appendChild(document.createElement('style'));
+const shelf = into => { const d = document.createElement('div'); d.className = 'toys'; into.append(d); return d; };
+
+function draw() {
+  save();
+  const stage = $('stage'), top = stage.scrollTop;
+  stage.replaceChildren();
+  const flat = ui.bg.startsWith('#');
+  stage.style.background = flat ? ui.bg : `#3b3b3b url(${ROOT}img/${ui.bg})`;
+  const z = ui.zoom, p = P;
+  // One rule for the page; "All directions" scopes each direction's own.
+  const scoped = (css, at) => `${at} { ${css} }`;
+  stage.style.setProperty('--tt-zoom', z);
+  labelStyle.textContent = ui.view === 'dirs'
+    ? Object.values(PRESETS).map(([, over], i) => scoped(labelCss({ ...DEFAULTS, ...over }), `.dir:nth-child(${i + 1})`)).join('\n')
+    : scoped(labelCss(p), '#stage');
+  $('cssOut').textContent = labelCss(p);
+  if (ui.view === 'dirs') {
+    for (const [name, [note, over]] of Object.entries(PRESETS)) {
+      const box = document.createElement('section'); box.className = 'dir';
+      const head = document.createElement('header'), h2 = document.createElement('h2'), b = document.createElement('button');
+      h2.textContent = name; b.textContent = 'Tune this one'; b.onclick = () => { ui.view = 'new'; $('view').value = 'new'; usePreset(name); };
+      head.append(h2, b); box.append(head); stage.append(box);
+      const row = shelf(box);
+      for (const t of ['tray_sum', 'poker_deck', 'stack', 'bag']) figure(t, false, { ...DEFAULTS, ...over, font: P.font }, row, z, true);
+    }
+  } else {
+    const row = shelf(stage);
+    for (const t of TYPES) {
+      const slide = document.createElement('div'); slide.className = 'slide'; slide.dataset.type = t;
+      const fit = document.createElement('div'); fit.className = 'fit';
+      slide.append(fit); row.append(slide);
+      if (ui.view !== 'new') figure(t, true, p, fit, z);
+      if (ui.view !== 'old') figure(t, false, p, fit, z);
+    }
+    row.onscroll = () => {
+      const t = TYPES[Math.round(row.scrollLeft / row.clientWidth)];
+      if (narrow.matches && t && t !== sel) { sel = t; showSelected(); }
+    };
+  }
+  stage.classList.toggle('swipe', ui.view !== 'dirs');
+  fitSlides(); goTo(sel);
+  stage.scrollTop = top;
+  $('json').value = JSON.stringify({ ...P, toys: mock }, null, 1);
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.textContent === preset));
+  $('presetNote').textContent = PRESETS[preset]?.[0] ?? '';
+  showSelected();
+}
+
+// Shrinks a phone's slide until all of it shows, with two toys side by side
+// or stacked, whichever stays larger.
+function fitSlides() {
+  for (const slide of document.querySelectorAll('.swipe .slide')) {
+    const fit = slide.firstChild;
+    fit.style.transform = ''; slide.dataset.fit = 1;
+    if (!narrow.matches) continue;
+    const scaleFor = dir => {
+      fit.style.flexDirection = dir;
+      return Math.min(1, (slide.clientWidth - 16) / fit.offsetWidth, (slide.clientHeight - 16) / fit.offsetHeight);
+    };
+    const column = scaleFor('column'), row = scaleFor('row');
+    if (column > row) fit.style.flexDirection = 'column';
+    const k = Math.max(row, column);
+    if (k < 1) { fit.style.transform = `scale(${k})`; slide.dataset.fit = k; }
+  }
+}
+function goTo(type, behavior = 'instant') {
+  const row = document.querySelector('.swipe .toys');
+  if (row && narrow.matches) row.scrollTo({ left: TYPES.indexOf(type) * row.clientWidth, behavior });
+}
+// Everything that follows the selected toy, without rebuilding the stage: a
+// rebuild would stop a swipe midway.
+function showSelected() {
+  const i = TYPES.indexOf(sel);
+  document.querySelectorAll('.slide').forEach(s => s.querySelectorAll('figure').forEach(f => f.classList.toggle('sel', s.dataset.type === sel)));
+  const k = +(document.querySelector(`.slide[data-type="${sel}"]`)?.dataset.fit ?? 1);
+  $('navName').textContent = `${sel.replace(/_/g, ' ')}, ${i + 1} of ${TYPES.length}` + (k < .995 ? `, shrunk to ${Math.round(k * 100)}% to fit` : '');
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === TYPES.length - 1;
+  document.querySelectorAll('#sample > *').forEach(e => { e.hidden = e.dataset.type !== sel; });
+  $('noSample').hidden = sel in sample;
+  markupPanel();
+}
+
+// ── The selected toy's markup ────────────────────────────────────────────
+let svgFull = '', panelKey = '';
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// Every attribute is ours and short, apart from the plate's outline.
+function snippet(labels, brief) {
+  return [...labels.children].map(g => {
+    const attrs = el => [...el.attributes].map(a => ` ${a.name}="${(brief && a.name === 'd' ? 'M … Z' : a.value).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
+    const [text] = g.getElementsByTagName('text'), plate = g.querySelector('.tt_label_plate');
+    const nl = brief ? '\n    ' : '';
+    return `<g${attrs(g)}>\n${plate ? `  <${plate.tagName}${attrs(plate)}/>\n` : ''}  <text${attrs(text)}>`
+      + [...text.children].map(t => `${nl}<tspan${attrs(t)}>${esc(t.textContent)}</tspan>`).join('') + `${brief ? '\n  ' : ''}</text>\n</g>`;
+  }).join('\n');
+}
+function edit(type, change) {
+  const m = clone(mock[type] ?? {});
+  change(m);
+  if (Object.values(m).some(v => v === true || v === false || Object.keys(v ?? {}).length)) mock[type] = m; else delete mock[type];
+  draw();
+}
+function markupPanel() {
+  const type = sel, t = TOYS[type], host = $('markup'), m = mock[type] ?? {};
+  const labels = document.querySelector('.slide .sel .labels');
+  $('markupTitle').textContent = `Markup for this ${type.replace(/_/g, ' ')}`;
+  svgFull = labels ? snippet(labels, false) : '';
+  $('svgOut').hidden = !labels;
+  const deg = pose[type]?.deg ?? 0, turned = document.querySelector('.slide .sel .labels')?.ownerSVGElement.querySelector('.tt_rotor')?.getAttribute('transform');
+  const brief = labels ? snippet(labels, true) : '', open = `<g class="tt_rotor"${turned ? ` transform="${turned}"` : ''}>`;
+  $('svgOut').textContent = !labels ? '' : m.rotor ? `${open}\n  … art …\n${brief.replace(/^/gm, '  ')}\n</g>` : deg ? `${open}\n  … art …\n</g>\n${brief}` : brief;
+  const [name, value] = sample[type] ?? ['', ''];
+  const groups = t.home ? labelGroups(P, type, name, value) : [];
+  // Rebuilt only when its controls change, so a slider survives its own drag.
+  const key = JSON.stringify([type, { ...m, xy: 0 }, groups.map(g => [g.key, g.place])]);
+  if (key === panelKey) {
+    for (const k of ['w', 'h', 'deg']) { const o = $(`m-pose-${k}_o`); if (o) o.textContent = pose[type]?.[k] ?? t[k] ?? 0; }
+    for (const g of groups) if (g.xy) g.xy.forEach((v, i) => { const o = $(`m-${g.key}-${i}_o`); if (o) o.textContent = v; });
+    return;
+  }
+  panelKey = key;
+  const focus = document.activeElement?.id;
+  const add = (into, tag, props) => into.appendChild(Object.assign(document.createElement(tag), props));
+  host.replaceChildren();
+  if (!t.home) {
+    add(host, 'p', { className: 'note', textContent: t.own ? 'No tt_label in its markup, so no label rule reaches it. This is the full opt-out.'
+      : 'Its number is part of the art, so it has no tt_label.' });
+    return;
+  }
+  const row = add(host, 'div', { className: 'row' });
+  const two = m.two ?? !/^join/.test(P.layout);
+  for (const [id, label, on, change] of [
+    ['std', 'Standard', !mock[type], x => { for (const k of Object.keys(x)) delete x[k]; }],
+    ['own', 'Own position', !!m.own, x => { if (x.own) delete x.own; else x.own = true; }],
+    ['fixed', 'Ignore zoom', !!m.fixed, x => { if (x.fixed) delete x.fixed; else x.fixed = true; }],
+    ['two', 'Two labels', two, x => { x.two = !two; }],
+    ['rotor', 'Inside tt_rotor', !!m.rotor, x => { if (x.rotor) delete x.rotor; else x.rotor = true; }],
+  ]) {
+    const b = add(row, 'button', { id: 'm-' + id, textContent: label, onclick: () => edit(type, change) });
+    b.setAttribute('aria-pressed', on);
+  }
+  for (const g of groups) {
+    const who = { all: 'Label', name: 'Name label', value: 'Value label' }[g.key];
+    add(host, 'h3', { textContent: who });
+    if (g.xy) {
+      ['x', 'y'].forEach((axis, i) => {
+        const c = add(host, 'div', { className: 'ctl' }), id = `m-${g.key}-${i}`;
+        add(c, 'label', { textContent: axis, htmlFor: id });
+        add(c, 'input', { id, type: 'range', min: -20, max: Math.ceil(i ? t.newH ?? t.h : t.w) + 20, step: 1, value: g.xy[i],
+          oninput: e => edit(type, x => { const at = [...(x.xy?.[g.key] ?? g.xy)]; at[i] = +e.target.value; (x.xy ??= {})[g.key] = at; }) });
+        add(c, 'output', { id: id + '_o', textContent: g.xy[i] });
+      });
+    } else {
+      const box = add(host, 'div', { className: 'place' }), grid = add(box, 'div', { className: 'grid' });
+      for (const v of V) for (const h of H) {
+        const b = add(grid, 'button', { id: `m-${g.key}-${v}-${h}`, onclick: () => edit(type, x => { (x.place ??= {})[g.key] = [v, h]; }) });
+        b.setAttribute('aria-label', `${who}: ${v} ${h}`);
+        b.setAttribute('aria-pressed', g.place[0] === v && g.place[1] === h);
+      }
+      add(box, 'code', { textContent: `tt_label_v_${g.place[0]} tt_label_h_${g.place[1]}` });
+    }
+  }
+  add(host, 'h3', { textContent: 'Handle the toy' });
+  for (const [k, label, min, max, step] of [...(t.resize ? [['w', 'Width', 50, 400, 5], ['h', 'Height', 50, 400, 5]] : []), ['deg', 'Turn', 0, 345, 15]]) {
+    const c = add(host, 'div', { className: 'ctl' }), id = `m-pose-${k}`, now = pose[type]?.[k] ?? t[k] ?? 0;
+    add(c, 'label', { textContent: label, htmlFor: id });
+    add(c, 'input', { id, type: 'range', min, max, step, value: now, oninput: e => { (pose[type] ??= {})[k] = +e.target.value; draw(); } });
+    add(c, 'output', { id: id + '_o', textContent: now });
+  }
+  add(add(host, 'div', { className: 'row' }), 'button', { id: 'm-reset', textContent: 'Reset size and turn', onclick: () => { delete pose[type]; panelKey = ''; draw(); } });
+  if (focus?.startsWith('m-')) $(focus)?.focus();
+}
+$('oneEach').onclick = () => {
+  mock = { tray_sum: { two: true, place: { name: ['top', 'left'], value: ['top', 'right'] } }, stack: { fixed: true },
+    poker_deck: { two: false, place: { all: ['mid', 'mid'] } }, card_pile: { own: true, two: true } };
+  draw();
+};
+$('allStandard').onclick = () => { mock = {}; draw(); };
+const step = d => goTo(TYPES[TYPES.indexOf(sel) + d], matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+const refit = () => { fitSlides(); goTo(sel); showSelected(); };
+addEventListener('resize', refit);
+narrow.addEventListener('change', draw);
+
+// ── The phone's divider ──────────────────────────────────────────────────
+function setSplit(pct) {
+  ui.split = Math.round(Math.min(88, Math.max(30, pct)));
+  $('main').style.setProperty('--split', ui.split + '%');
+  $('grip').setAttribute('aria-valuenow', ui.split);
+}
+{
+  const grip = $('grip');
+  let from = null;
+  grip.onpointerdown = e => { from = { y: e.clientY, h: $('main').offsetHeight }; grip.setPointerCapture(e.pointerId); };
+  grip.onpointermove = e => { if (from) { setSplit((from.h + e.clientY - from.y) / document.body.clientHeight * 100); refit(); } };
+  grip.onpointerup = grip.onpointercancel = () => { from = null; save(); };
+  grip.onkeydown = e => {
+    const d = { ArrowUp: -4, ArrowDown: 4 }[e.key];
+    if (d) { e.preventDefault(); setSplit(ui.split + d); refit(); save(); }
+  };
+}
+
+// ── Panel ────────────────────────────────────────────────────────────────
+function syncControls() {
+  for (const rows of Object.values(GROUPS)) for (const [k, , type] of rows) {
+    const i = $('c-' + k);
+    if (type === 'check') i.checked = P[k]; else i.value = P[k];
+    if (type === 'num') $('c-' + k + '_o').textContent = P[k];
+  }
+}
+for (const [title, rows] of Object.entries(GROUPS)) {
+  const d = document.createElement('details'); d.open = true;
+  d.append(Object.assign(document.createElement('summary'), { textContent: title }));
+  for (const [k, label, type, , a, b, c] of rows) {
+    const row = document.createElement('div'); row.className = 'ctl';
+    const id = 'c-' + k;
+    row.append(Object.assign(document.createElement('label'), { textContent: label, htmlFor: id }));
+    const i = document.createElement(type === 'select' ? 'select' : 'input');
+    i.id = id;
+    if (type === 'select') for (const [v, t] of Object.entries(a)) i.add(new Option(t, v));
+    if (type === 'num') Object.assign(i, { type: 'range', min: a, max: b, step: c });
+    if (type === 'check') i.type = 'checkbox';
+    if (type === 'color') i.type = 'color';
+    row.append(i);
+    if (type === 'num') row.append(Object.assign(document.createElement('output'), { id: id + '_o' }));
+    i.addEventListener('input', () => {
+      P[k] = type === 'num' ? +i.value : type === 'check' ? i.checked : i.value;
+      if (type === 'num') $(id + '_o').textContent = P[k];
+      draw();
+    });
+    d.append(row);
+  }
+  $('groups').append(d);
+}
+function usePreset(name) { preset = name; P = { ...DEFAULTS, ...PRESETS[name][1] }; syncControls(); draw(); }
+for (const name of Object.keys(PRESETS)) {
+  const b = Object.assign(document.createElement('button'), { textContent: name });
+  b.onclick = () => usePreset(name);
+  $('presets').append(b);
+}
+function sampleRows() {
+  $('sample').replaceChildren(...Object.entries(sample).flatMap(([type, vals]) => [
+    Object.assign(document.createElement('span'), { textContent: type.replace(/_/g, ' ') }),
+    ...vals.map((v, i) => {
+      const inp = Object.assign(document.createElement('input'), { type: i === 2 ? 'color' : 'text', value: v || (i === 2 ? '#ffffff' : '') });
+      inp.id = `s-${type}-${i}`;
+      inp.setAttribute('aria-label', `${type} ${['name', 'value', 'colour'][i]}`);
+      if (i < 2) inp.placeholder = ['no name', 'none'][i];
+      inp.oninput = () => { sample[type][i] = inp.value; draw(); };
+      return inp;
+    }),
+  ].map(e => { e.dataset.type = type; return e; })));
+}
+function useSample(fn) { sample = clone(TYPICAL); for (const [t, v] of Object.entries(sample)) fn(v, t); sampleRows(); draw(); }
+$('s-typical').onclick = () => useSample(() => {});
+$('s-long').onclick = () => useSample(v => { if (v[0]) v[0] = 'The Forgotten Treasures of ' + v[0]; });
+$('s-big').onclick = () => useSample(v => { if (v[1]) v[1] = '12840'; });
+$('s-noname').onclick = () => useSample(v => { v[0] = ''; });
+
+for (const [v, t] of [['bg_greenfelt.png', 'Green felt'], ['bg_beigehex.png', 'Beige hex'], ['bg_irongrid.png', 'Iron grid'], ['bg_default.png', 'Default'],
+  ['#ffffff', 'White'], ['#111111', 'Black']]) $('bg').add(new Option(t, v));
+const syncBar = () => { for (const k of ['view', 'bg', 'zoom']) $(k).value = ui[k]; $('zoom_o').textContent = Math.round(ui.zoom * 100) + '%'; };
+for (const k of ['view', 'bg', 'zoom']) $(k).addEventListener('input', e => { ui[k] = k === 'zoom' ? +e.target.value : e.target.value; syncBar(); draw(); });
+
+$('apply').onclick = () => {
+  let o;
+  try { o = JSON.parse($('json').value); } catch (err) { $('msg').textContent = `Not valid JSON: ${err.message}`; return; }
+  const { next, toys, bad } = checkSettings(o);
+  P = next; mock = toys; preset = ''; syncControls(); draw();
+  $('msg').textContent = bad.length ? `Applied. Ignored: ${bad.join(', ')}` : 'Applied.';
+};
+const copy = async (btn, text) => {
+  const was = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch { btn.textContent = 'Copy was blocked'; }
+  setTimeout(() => { btn.textContent = was; }, 1500);
+};
+$('copyJson').onclick = e => copy(e.target, $('json').value);
+$('copySvg').onclick = e => copy(e.target, svgFull);
+$('copyCss').onclick = e => copy(e.target, labelCss(P));
+
+syncControls(); sampleRows(); syncBar(); setSplit(Number(ui.split) || 64);
+loadArt()
+  .then(() => new Promise(r => { const l = document.querySelector('link[rel=stylesheet]'); if (l.sheet) r(); else l.onload = l.onerror = r; }))
+  .then(() => Promise.all(FONTS.map(f => document.fonts.load(`16px '${f}'`))))
+  .then(draw)
+  .catch(err => { $('stage').textContent = `Could not load the toy art. ${err.message}`; });
+}
+</script>
+</body>
+</html>
