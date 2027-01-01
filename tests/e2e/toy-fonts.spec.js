@@ -1,13 +1,14 @@
 /**
  * tests/e2e/toy-fonts.spec.js
  *
- * The page's stylesheet puts dice, chips and playing cards in the bundled
- * Literata, on the table and in the placement preview, and leaves other
- * toys' text alone.
+ * Dice, chips and playing cards are drawn in the bundled Literata, on the
+ * table, in the placement preview and in an exported file, and other toys'
+ * text is left alone.
  *
  * Run via:  bin/test_e2e.sandbox.sh tests/e2e/toy-fonts.spec.js
  */
 
+import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
 import { openAsCreator, waitForPeerCount } from './helpers.js';
 
@@ -109,4 +110,34 @@ test('the placement preview uses Literata', async ({ page }) => {
     await expect(page.locator('.add-cursor .addCursorClone text').first()).toBeAttached({ timeout: 5000 });
     await expectLiterata(page, '.add-cursor .addCursorClone :is(text, tspan)');
   }
+});
+
+test('an exported table carries the toy text rules with it', async ({ page }, testInfo) => {
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+
+  const d6 = await add(page, 'dice_d6', 100, 100);
+  const chip = await add(page, 'chip', 250, 100, { value: 25 });
+  const card = await add(page, 'single_poker_card', 400, 150, { suit: 1, rank: 10 });
+  const deck = await add(page, 'poker_deck', 100, 400);
+  const note = await add(page, 'note_card', 400, 400, { front_text: 'A note', back_text: '' });
+
+  const downloading = page.waitForEvent('download');
+  await page.evaluate(() => window.App.exportSVG());
+  const file = testInfo.outputPath('table.svg');
+  await (await downloading).saveAs(file);
+  // Inkscape drops rules that share a <style> with some comments.
+  const styles = readFileSync(file, 'utf8').match(/<style[^>]*>[\s\S]*?<\/style>/g);
+  expect(styles.find(s => s.includes('Literata'))).not.toContain('/*');
+  // The file on its own: none of the app's stylesheets.
+  await page.goto(`file://${file}`);
+
+  const text = (id, within = '') => `[data-id="${id}"] ${within} :is(text, tspan)`;
+  await expectLiterata(page, text(d6));
+  await expectLiterata(page, text(chip));
+  await expectLiterata(page, text(card));
+  await expectLiterata(page, text(deck, 'svg.card'));
+  await expectFont(page, text(note), '"Atkinson Hyperlegible", sans-serif');
+  await expectFont(page, text(deck, '.deck_summary'), 'sans-serif');
+  await expect(page.locator(`[data-id="${d6}"] text`)).toHaveCSS('text-anchor', 'middle');
 });
