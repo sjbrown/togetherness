@@ -168,3 +168,16 @@ test('the die number and the card ranks are centred on their faces', async ({ pa
     .toEqual([50]);
   expect(await middles(page, `[data-id="${deck}"] svg.card .tspan_rank[x]`)).toEqual([50]);
 });
+
+// The app drops the whitespace around a toy's elements, so a file opened on its
+// own can render differently.
+test('a toy file opened on its own has its number centred', async ({ page }) => {
+  for (const [file, selector, middle] of [
+    ['dice_d6', '#tspan_die_value', 40],
+    ['single_poker_card', '#tspan_rank_center', 50],
+    ['poker_deck', 'svg.card .tspan_rank[x]', 50],
+  ]) {
+    await page.goto(`${APP_URL}/toy/${file}.svg`);
+    expect(await middles(page, selector), file).toEqual([middle]);
+  }
+});
