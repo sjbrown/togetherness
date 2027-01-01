@@ -16,38 +16,12 @@ var tray = {
   },
 
   /**
-   * A contained toy's numeric contribution to a sum/tally:
-   *  - a nested tray reports its own displayed value (getValue)
-   *  - otherwise, ask the toy's own namespace for a value via getValue();
-   *  - failing that, fall back to the first ("topmost") numeric tspan
-   *    found directly on the toy's own embedded <svg>
+   * A contained toy's numeric contribution to a sum/tally: the platform's
+   * reading of its value (see TOYS.md, "How a toy's value is determined").
    * Unrecognized/non-numeric content contributes 0, never NaN.
    */
   get_numeric_value: function(elem) {
-    const ownSvg = elem.tagName?.toLowerCase() === 'svg' ? elem : elem.querySelector('svg')
-
-    if (ownSvg && ownSvg.classList.contains('tray')) {
-      const num = tray.getUnderstoodNumber(tray.getValue(elem))
-      return num !== null ? num : 0
-    }
-
-    const evaluated = tray.evaluate_sub_element(elem)
-    if (evaluated !== null) {
-      const num = tray.getUnderstoodNumber(evaluated)
-      return num !== null ? num : 0
-    }
-
-    let topmostNumber = null
-    elem.querySelectorAll('tspan').forEach((t) => {
-      if (t.closest('svg') !== ownSvg) {
-        // it's buried multiple levels deep in sub-SVGs
-        // so skip it lest it be double-counted
-        return
-      }
-      const num = tray.getUnderstoodNumber(t.textContent.trim())
-      if (num !== null) topmostNumber = num
-    })
-    return topmostNumber ?? 0
+    return globalThis.getToyValue(elem) ?? 0
   },
 
   getUnderstoodNumber: function(val) {
@@ -82,34 +56,12 @@ var tray = {
     return null
   },
 
+  // null for a toy that shares this namespace but shows no result, such as a
+  // bag.
   getValue: function(elem) {
     const container = tray._findOwn(elem, '.result_container')
     const tspan = container && container.querySelector('.tspan_result')
-    if (!tspan) {
-      throw new Error('[tray] getValue: no .result_container .tspan_result')
-    }
-    return tspan.textContent.trim()
-  },
-
-
-  /**
-   * Resolve a contained toy's own value via its declared namespace(s)'
-   * getValue(), using the same toyType -> namespace-list registry layer_toys.js
-   * already builds during script activation (bridged onto globalThis)
-   *
-   * Returns null if subElem's toy type
-   * has no getValue-providing namespace, so callers can fall back to a
-   * generic scan.
-   */
-  evaluate_sub_element: function(subElem) {
-    const toyType = subElem.getAttribute && subElem.getAttribute('data-toy-type')
-    if (!toyType || typeof globalThis.getNamespacesForType !== 'function') return null
-    let retval = null
-    globalThis.getNamespacesForType(toyType).forEach((name) => {
-      const ns = globalThis[name]
-      if (ns && typeof ns.getValue === 'function') retval = ns.getValue(subElem)
-    })
-    return retval
+    return tspan ? tspan.textContent.trim() : null
   },
 
   /**

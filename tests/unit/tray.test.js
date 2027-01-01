@@ -59,11 +59,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  // Restore the real layer_toys.js-bridged lookup — one test below intentionally
-  // overrides globalThis.getNamespacesForType to isolate evaluate_sub_element,
-  // and since layer_toys.js only installs the real one once at module load, it
-  // would otherwise stay stubbed for every later test in this file.
-  globalThis.getNamespacesForType = getNamespacesForType
 })
 
 describe('tray.js + tray_sum — script activation', () => {
@@ -206,23 +201,43 @@ describe('tray.js — get_numeric_value', () => {
     expect(tray.get_numeric_value(wrapper)).toBe(0)
   })
 
-  test('uses the toy type namespace getValue() when one is registered (evaluate_sub_element)', () => {
-    ;(0, eval)(DICE_UTILS_JS)
-    ;(0, eval)(TRAY_JS)
-    globalThis.getNamespacesForType = (toyType) => (toyType === 'dice_d6' ? ['dice'] : [])
-    // dice.getValue sums tspans within the toy's own <svg> — give it two,
-    // so this only passes if evaluate_sub_element (not the raw fallback,
-    // which stops at the first/topmost tspan) is really being used.
+  test('uses the toy type\u2019s getValue() when it has one', async () => {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    await placeAndActivate(ydoc, layerEl, 'tray_sum', 'tray1')
+    await placeAndActivate(ydoc, layerEl, 'dice_d6', 'die1')
+    // dice.getValue sums the tspans, so this only passes if it was asked.
+    const wrapper = makeDieToy(3)
+    wrapper.querySelector('svg').appendChild(document.createElementNS(SVG_NS, 'tspan')).textContent = '4'
+    expect(tray.get_numeric_value(wrapper)).toBe(7)
+  })
+
+  // A toy of a type with no getValue, holding this SVG markup.
+  function makeToy(markup) {
     const wrapper = document.createElementNS(SVG_NS, 'g')
     wrapper.classList.add('toy')
-    wrapper.setAttribute('data-toy-type', 'dice_d6')
-    const svg = document.createElementNS(SVG_NS, 'svg')
-    const t1 = document.createElementNS(SVG_NS, 'tspan'); t1.textContent = '3'
-    const t2 = document.createElementNS(SVG_NS, 'tspan'); t2.textContent = '4'
-    svg.append(t1, t2)
-    wrapper.appendChild(svg)
+    wrapper.setAttribute('data-toy-type', 'unregistered_toy_type')
+    wrapper.innerHTML = `<svg>${markup}</svg>`
+    return wrapper
+  }
 
-    expect(tray.get_numeric_value(wrapper)).toBe(7) // 3 + 4, via dice.getValue
+  test.each([
+    ['the final .tt_value wins over later text', '<text class="tt_value">1</text><text class="tt_value">5</text><text>99</text>', 5],
+    ['a .tt_value is found inside an inner svg', '<svg><text><tspan class="tt_value">8</tspan></text></svg><text>99</text>', 8],
+    ['a name beginning with a number is not the value', '<text><tspan class="tt_value">2</tspan><tspan class="tt_name">7 Wonders</tspan></text>', 2],
+    ['a <text> with no tspan counts', '<text>6</text>', 6],
+    ['text that is not a number is skipped', '<text>5</text><text>HP</text>', 5],
+    ['a .tt_value that is not a number is 0', '<text>5</text><text class="tt_value">none</text>', 0],
+    ['a FATE minus is -1', '<text>-</text>', -1],
+    ['a nested toy does not count', '<text class="tt_value">3</text><g class="toy"><svg><text class="tt_value">50</text></svg></g>', 3],
+  ])('%s', (_name, markup, value) => {
+    ;(0, eval)(TRAY_JS)
+    expect(tray.get_numeric_value(makeToy(markup))).toBe(value)
+  })
+
+  test('a toy sharing the tray namespace, but with no result, is not an error', () => {
+    ;(0, eval)(TRAY_JS)
+    expect(tray.getValue(makeToy('<text>bag</text>'))).toBeNull()
   })
 
   test('a nested tray contributes its own displayed (result tspan) value, not a raw tspan scan', () => {

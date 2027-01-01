@@ -1686,11 +1686,38 @@ export function getNamespacesForType(toyType) {
 // Bridged onto globalThis because toy behaviour scripts
 // run via indirect eval into global scope (see evalGlobal below) and can't
 // import this module's bindings.
-// Generic containers use this to resolve a contained
-// toy's own value: look up its declared namespaces by data-toy-type, then
-// ask each for getValue().
 // TODO: consider globalThis.getNamespacesForEl which takes a dom element
 globalThis.getNamespacesForType = getNamespacesForType
+
+// The number a toy's text stands for, or null. FATE / FUDGE dice show "-" and
+// "+", which mean -1 and +1.
+function understoodNumber(text) {
+  const str = String(text).trim()
+  const num = parseFloat(str)
+  if (!Number.isNaN(num)) return num
+  return str === '+' ? 1 : str === '-' ? -1 : null
+}
+
+/**
+ * A toy's numerical value, or null if it has none. The first it has of: what
+ * its getValue() returns, its final .tt_value, its final numeric <text> or
+ * <tspan>. Toys nested inside it don't count.
+ */
+export function getToyValue(toyEl) {
+  let returned = null
+  for (const name of getNamespacesForType(toyEl.getAttribute('data-toy-type'))) {
+    returned = globalThis[name]?.getValue?.(toyEl) ?? returned
+  }
+  if (returned !== null) return understoodNumber(returned)
+
+  const own = (selector) => [...toyEl.querySelectorAll(selector)]
+    .filter(el => (el.closest('.toy') ?? toyEl) === toyEl)
+  const marked = own('.tt_value').at(-1)
+  if (marked) return understoodNumber(marked.textContent)
+  return own('text, tspan').map(el => understoodNumber(el.textContent))
+    .findLast(num => num !== null) ?? null
+}
+globalThis.getToyValue = getToyValue
 
 /** Whether a toy type's scripts have already been evaluated this session. */
 export function isToyTypeActivated(toyType) {
