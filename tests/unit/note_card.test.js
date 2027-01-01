@@ -170,6 +170,19 @@ describe('note_card toy', () => {
     expect(size(card())).toEqual(['300', '50'])
   })
 
+  test('a resize keeps the position circle at the same relative spot, and its size', async () => {
+    const { api, card } = await table()
+    const circle = () => card().querySelector('.n1__tt_positions circle')
+    const at = () => [circle().getAttribute('cx'), circle().getAttribute('cy'), circle().getAttribute('r')]
+    expect(at()).toEqual(['75', '35', '10'])
+    api.applyResize(card(), 0, 0, 300, 200)
+    expect(at()).toEqual(['150', '70', '10'])
+    api.applyResize(card(), 0, 0, 60, 250)
+    expect(at()).toEqual(['30', '87.5', '10'])
+    api.applyResize(card(), 0, 0, 150, 100)
+    expect(at()).toEqual(['75', '35', '10'])
+  })
+
   test('Font sets the font on both faces', async () => {
     const { run, card } = await table()
     run('Font', { font: 'Shantell Sans' })

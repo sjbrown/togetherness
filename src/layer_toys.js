@@ -391,6 +391,7 @@ export function svgTextToDom(svgText, prefix) {
     ['tt_contents',          prefix + 'tt_contents'],
     ['tt_positions',         prefix + 'tt_positions'],
     ['tt_wh_follow_resize',  prefix + 'tt_wh_follow_resize'],
+    ['tt_xy_follow_resize',  prefix + 'tt_xy_follow_resize'],
     ['tt_colored',           prefix + 'tt_colored'],
     ['tt_color_filter',      prefix + 'tt_color_filter'],
     ['tt_name',              prefix + 'tt_name'],
@@ -1117,6 +1118,54 @@ export function arrivingPositionEvents(layerEl, el, x, y) {
 }
 
 /**
+ * Every seat el takes part in, as { ownerId, positionId, movingId }: el
+ * sitting on another toy's position, and other toys sitting on el's own.
+ * Seated means exactly on the circle's centre, as ownersAtPoint and
+ * directOccupantIds have it.
+ */
+export function seatsOf(layerEl, el) {
+  if (!layerEl || !el) return []
+  const selfId = el.getAttribute('data-id')
+  const seats = []
+  // Only a top-level toy's anchor is in canvas space.
+  if (el.parentNode === layerEl && getGeom(el)) {
+    const a = getAnchor(el)
+    for (const { ownerId, positionId } of ownersAtPoint(layerEl, a.x, a.y, selfId)) {
+      seats.push({ ownerId, positionId, movingId: selfId })
+    }
+  }
+  const layerInv = layerEl.getScreenCTM?.()?.inverse?.() ?? null
+  const { g, canvasCircles } = getPositionsMeta(el, layerInv)
+  if (!g) return seats
+  for (const other of layerEl.querySelectorAll(':scope > [data-id]')) {
+    const id = other.getAttribute('data-id')
+    if (id === selfId || !getGeom(other)) continue
+    const a = getAnchor(other)
+    for (const c of canvasCircles) {
+      if (a.x === c.cx && a.y === c.cy) seats.push({ ownerId: selfId, positionId: c.id, movingId: id })
+    }
+  }
+  return seats
+}
+
+/**
+ * The on_position_vacated / on_depart_position pairs for each of
+ * seatsBefore (from seatsOf) that no longer holds, say after a resize
+ * moved el's circles or its own centre.
+ */
+export function vacatedPositionEvents(layerEl, el, seatsBefore) {
+  const key = s => `${s.ownerId}|${s.positionId}|${s.movingId}`
+  const still = new Set(seatsOf(layerEl, el).map(key))
+  const events = []
+  for (const s of seatsBefore) {
+    if (still.has(key(s))) continue
+    events.push({ fnName: 'on_position_vacated', elemId: s.ownerId,  ...s })
+    events.push({ fnName: 'on_depart_position',  elemId: s.movingId, ...s })
+  }
+  return events
+}
+
+/**
  * Bring el to the topmost z-order among top-level toys, then recursively
  * do the same for whatever's currently stacked on el's OWN tt_positions —
  * and for whatever's stacked on THEIR positions, and so on down the whole
@@ -1326,6 +1375,65 @@ export function computeResize(mode, startRect, corner, px, py, domEl) {
 }
 
 /**
+ * Whether a resize rewrites the toy's viewBox to its new size. Only a toy
+ * with tt_wh_follow_resize or tt_xy_follow_resize parts reflows into the new
+ * space; any other keeps its viewBox, so its artwork scales with the toy
+ * (see supply.svg).
+ */
+export function resizeReflows(svgEl, toyId) {
+  return !!toyId && !!svgEl?.querySelector(
+    `.${toyId}__tt_wh_follow_resize, .${toyId}__tt_xy_follow_resize`)
+}
+
+// The position attributes tt_xy_follow_resize scales, per tag. A sized
+// element keeps its centre proportional, not its top-left corner.
+const XY_FOLLOW_ATTRS = {
+  circle:  { x: 'cx', y: 'cy' },
+  ellipse: { x: 'cx', y: 'cy' },
+  rect:    { x: 'x', y: 'y', w: 'width', h: 'height' },
+  svg:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  use:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  image:   { x: 'x', y: 'y', w: 'width', h: 'height' },
+  text:    { x: 'x', y: 'y' },
+}
+
+// A plain number only: a percentage or a list is left alone.
+function plainNumber(el, attr) {
+  const v = el.getAttribute(attr)
+  return v != null && /^\s*-?[\d.]+(e-?\d+)?\s*$/i.test(v) ? Number(v) : null
+}
+
+function scaleCoord(el, attr, sizeAttr, k) {
+  const v = plainNumber(el, attr)
+  if (v == null) return
+  const size = (sizeAttr && plainNumber(el, sizeAttr)) || 0
+  const next = (v + size / 2) * k - size / 2
+  el.setAttribute(attr, String(Math.round(next * 1000) / 1000))
+}
+
+/**
+ * Lay a reflowing toy's own parts out for its new size, (w0, h0) -> (w, h):
+ * tt_wh_follow_resize parts take the new width/height, and
+ * tt_xy_follow_resize parts move in proportion, keeping their own size.
+ * Shared by applyResize and the overlay's resize ghost, so the drag preview
+ * matches the commit.
+ */
+export function followResize(svgEl, toyId, w0, h0, w, h) {
+  if (!svgEl || !toyId) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
+    el.setAttribute('width',  String(w))
+    el.setAttribute('height', String(h))
+  }
+  if (!(w0 > 0) || !(h0 > 0)) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_xy_follow_resize`)) {
+    const attrs = XY_FOLLOW_ATTRS[el.localName]
+    if (!attrs) continue
+    scaleCoord(el, attrs.x, attrs.w, w / w0)
+    scaleCoord(el, attrs.y, attrs.h, h / h0)
+  }
+}
+
+/**
  * Apply a resize to a live DOM element. Call inside a gesture.
  * domEl is the rendered <g> wrapper.
  */
@@ -1337,20 +1445,18 @@ export function applyResize(domEl, x, y, width, height) {
   const { min, max } = resizeLimits(domEl)
   const w = clampResizeDim(width,  min.w, max.w)
   const h = clampResizeDim(height, min.h, max.h)
+  const w0 = parseFloat(domSvg.getAttribute('width'))
+  const h0 = parseFloat(domSvg.getAttribute('height'))
 
   domSvg.setAttribute('x', String(Math.round(x)))
   domSvg.setAttribute('y', String(Math.round(y)))
   domSvg.setAttribute('width',  String(w))
   domSvg.setAttribute('height', String(h))
-  domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  if (resizeReflows(domSvg, toyId)) domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
   // Keeps a resized toy's rotation pivot centred on its new size.
   syncRotation(domEl)
 
-  if (!toyId) return
-  for (const el of domSvg.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
-    el.setAttribute('width',  String(w))
-    el.setAttribute('height', String(h))
-  }
+  followResize(domSvg, toyId, w0, h0, w, h)
 }
 
 // ── scoped id lookup for toy handler code ($) ───────────────────────────────
@@ -2130,9 +2236,17 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
         moveToyAndStack(root, el, x, y)  // el + its whole stack, to the new spot
       }, { positionEvents }).op          // runGesture's own cascade
     },
-    applyResize: (el, x, y, w, h) =>
-      gesture('resize', () => applyResize(el, x, y, w, h),
-              { resizedIds: [el?.getAttribute('data-id')].filter(Boolean) }).op,
+    // A resize can move el's circles or its own centre off a seat; the
+    // vacated events are only known once it has, so they're filled in
+    // inside the gesture, before its positions cascade runs.
+    applyResize: (el, x, y, w, h) => {
+      const positionEvents = []
+      return gesture('resize', () => {
+        const seats = seatsOf(layerEl(), el)
+        applyResize(el, x, y, w, h)
+        positionEvents.push(...vacatedPositionEvents(layerEl(), el, seats))
+      }, { resizedIds: [el?.getAttribute('data-id')].filter(Boolean), positionEvents }).op
+    },
     importMany: (els) => {
       const op = base.importMany(els)
       activateLayerToyScripts(ydoc, layerEl())

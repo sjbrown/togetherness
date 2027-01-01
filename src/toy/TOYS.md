@@ -417,10 +417,11 @@ into — the contract is:
 
 Read `tray.js`, `deck.js` and `card_deck.js` (in `toy/js/`) for container examples.
 
-## Position hooks: stacking on a toy
 
-A toy can offer points other toys sit on (a card on a deck, a chip on a
-chip, a prototype on a supply):
+## Position hooks: stacking toys on toys
+
+A toy can offer positions other toys sit on (a card on a deck, a chip on a
+chip, a "prototype" on a supply):
 
 ```xml
 <g class="tt_positions" data-bounpos-type="pos-set"
@@ -431,9 +432,9 @@ chip, a prototype on a supply):
 
 | Markup | Meaning |
 |--------|---------|
-| `<circle>` children | One position each. A toy that lands on one sits with its centre on `cx`/`cy`. |
-| `data-bounpos-type="pos-set"` | Set it as shown. |
-| `data-tt-matches` | CSS selector tested against the arriving toy's class, as for `tt_contents`. |
+| `<circle>` children | One circle is one position. An occupant toy sits with its centre on `cx`/`cy` |
+| `data-bounpos-type="pos-set"` | Set it as shown |
+| `data-tt-matches` | CSS selector tested against the arriving toy's class (similar to `tt_contents`) |
 | `data-snap-radius` | How near a dragged toy must get to snap. Defaults to the first circle's `r`. |
 
 Only toys placed directly on the table offer positions to others.
@@ -447,12 +448,13 @@ Only toys placed directly on the table offer positions to others.
 
 - `elem` is the toy the hook runs on; `positionId` is the `id` of the
   circle; `ownerId` and `movingId` are `data-id`s.
-- A toy that moves from one point to another gets a depart, then an
-  arrive.
-- Each hook runs at most once per move for a given position and moving
-  toy.
+- A toy that moves from one point to another gets a depart, then an arrive.
+- Each hook runs at most once per move for a given position and moving toy.
 - What a hook changes is undone with the move. Keep hooks synchronous,
   like any handler.
+- A resize does not change the (x,y) of occupant toys, so resize actions
+  typically mutate the position out from under occupant toys.
+  That counts as leaving: vacate and depart functions run.
 
 ```js
 on_position_occupied: function (elem, positionId, ownerId, movingId) {
@@ -505,16 +507,23 @@ _event: function (evName, args) {
 },
 ```
 
-## Resizing: the `tt_wh_follow_resize` class
+## Resizing: the `tt-mode-resize` class
 
-Some toys support interactive resizing via corner-drag. When a toy is
-resized, the platform updates the toy's own root `<svg>` width/height/viewBox
-to match the new dimensions.
+Toys with class `tt-mode-resize` toys support interactive resizing via
+corner-drag.
+When a toy is resized, the platform updates the toy's root `<svg>`
+width/height.
+If the toy has any `tt_wh_follow_resize` or `tt_xy_follow_resize`
+elements, its viewBox is rewritten to match the new dimensions too, and
+the toy reflows into the new space.
+Otherwise its viewBox stays put and its artwork scales with the toy.
+
+### Keeping a toy's background in place: `tt_wh_follow_resize`
 
 If your toy has internal elements whose width/height should scale *directly*
 (via width/height attribute mutation) rather than via CSS transform, mark them
 with `class="tt_wh_follow_resize"`. Any element with this class will have its
-width and height attributes updated in lockstep with the toy's own dimensions
+width and height attributes updated in lockstep with the toy's dimensions
 during a resize.
 
 ```xml
@@ -548,26 +557,49 @@ during a resize.
 
 Use it for backgrounds, frames, and other elements that should span the toy.
 
+### Keeping a part's relative spot: `tt_xy_follow_resize`
+
+Mark an element `class="tt_xy_follow_resize"` and a resize moves it in
+proportion to the toy's new size, without changing its size: a position
+circle at the middle of the toy stays at the middle. It suits a
+`tt_target`, a `tt_positions` circle, or a badge.
+
+```xml
+<svg width="150" height="100" viewBox="0 0 150 100" class="card tt-mode-resize">
+  <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" />
+  <ellipse class="tt_target tt_xy_follow_resize" cx="75" cy="80" rx="12" ry="4" />
+  <g class="tt_positions">
+    <circle class="tt_xy_follow_resize" cx="75" cy="35" r="10" />
+  </g>
+</svg>
+```
+
+What moves, by element: `cx`/`cy` on a `<circle>` or `<ellipse>`; `x`/`y`
+on a `<text>`; and on a `<rect>`, `<svg>`, `<use>` or `<image>`, `x`/`y`
+such that its centre keeps its relative spot. Values must be plain
+numbers: a percentage is left as it is, and so is an element of any other
+kind. Put the class on the element itself, not on a `<g>` around it.
+
 ### Size limits
 
-A resizable toy may declare its own limits on its root `<svg>`, as
-`"width height"`:
+A resizable toy may declare size limits on its root `<svg>`.
 
 ```xml
 <svg class="note_card tt-mode-resize"
      data-tt-resize-min="50 50" data-tt-resize-max="300 300" ...>
 ```
 
-The corner-drag stops at them, with the opposite corner held fixed. A toy
-without them keeps the platform's defaults.
+The corner-drag stops at the limits, with the opposite corner held fixed.
+Left unspecified, the toy hews to the platform's defaults.
 
 ### Reacting to a resize
 
-`on_resized(elem, { width, height })` runs once, when the resize lands.
-What it changes is undone with the resize.
+Toys can implement a handler, `on_resized(elem, { width, height })`.
+The function runs once, when the resize lands.
+If the resize is undone, the effects of the handler are undone as well
 
 
-## Rotating: the `tt_rotor` group
+## Rotating: `tt_able_rotate` and the `tt_rotor` group
 
 To let players turn your toy, give its root `<svg>` the class
 `tt_able_rotate` and `overflow="visible"`, and put all its artwork in one
