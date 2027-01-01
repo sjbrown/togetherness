@@ -9,7 +9,6 @@
  * Run via:  bin/test_e2e.sandbox.sh tests/e2e/toy-fonts.spec.js
  */
 
-import { readFileSync } from 'fs';
 import { test, expect } from '@playwright/test';
 import { openAsCreator, waitForPeerCount } from './helpers.js';
 
@@ -113,7 +112,7 @@ test('the placement preview uses Literata', async ({ page }) => {
   }
 });
 
-test('an exported table carries the toy text rules with it', async ({ page }, testInfo) => {
+test('an exported table keeps the toys\u2019 fonts', async ({ page }, testInfo) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
@@ -127,9 +126,6 @@ test('an exported table carries the toy text rules with it', async ({ page }, te
   await page.evaluate(() => window.App.exportSVG());
   const file = testInfo.outputPath('table.svg');
   await (await downloading).saveAs(file);
-  // Inkscape drops rules that share a <style> with some comments.
-  const styles = readFileSync(file, 'utf8').match(/<style[^>]*>[\s\S]*?<\/style>/g);
-  expect(styles.find(s => s.includes('Literata'))).not.toContain('/*');
   // The file on its own: none of the app's stylesheets.
   await page.goto(`file://${file}`);
 

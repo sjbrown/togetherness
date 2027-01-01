@@ -155,23 +155,3 @@ export const boundariesPositionsStylesheetSVG = `\
 }
 </style>
 `;
-
-/*
- * Fonts for the numbers and letters on dice, chips and playing
- * cards. The toys set their fonts inline, hence !important. A note_card is
- * left to its players' choice of font.
- *
- * It rides along into an exported file too, so it keeps to what Inkscape
- * reads: no CSS comments, which can make it drop the rules, and no :is or
- * :not.
- */
-export const toyTextStylesheetSVG = `\
-<style>
-svg.dice text, svg.dice tspan,
-svg.polyhedron text, svg.polyhedron tspan,
-svg.chip text, svg.chip tspan,
-svg.single_poker_card text, svg.single_poker_card tspan,
-svg.poker_deck svg.card text, svg.poker_deck svg.card tspan {
-  font-family: 'Literata', serif !important;
-}
-</style>`

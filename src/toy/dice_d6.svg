@@ -100,7 +100,7 @@ var d6 = {
   </g>
   <text
      xml:space="preserve"
-     style="font-size:50px;line-height:125%;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;"
+     style="font-size:50px;line-height:125%;font-family:'Literata', serif;fill:#000000;fill-opacity:1;stroke:none;"
      x="40"
      y="62"
      text-anchor="middle"
