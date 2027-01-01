@@ -4,7 +4,7 @@
  * Dice, chips and playing cards are drawn in the bundled Literata, on the
  * table, in the placement preview and in an exported file, and other toys'
  * text is left alone. The d6's number and the cards' large ranks sit in the
- * middle of their faces.
+ * middle of their faces, and no toy's text takes clicks.
  *
  * Run via:  bin/test_e2e.sandbox.sh tests/e2e/toy-fonts.spec.js
  */
@@ -180,4 +180,16 @@ test('a toy file opened on its own has its number centred', async ({ page }) => 
     await page.goto(`${APP_URL}/toy/${file}.svg`);
     expect(await middles(page, selector), file).toEqual([middle]);
   }
+});
+
+test('a click on a toy\u2019s text goes to the shape under it', async ({ page }) => {
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+
+  const d6 = await add(page, 'dice_d6', 200, 200);
+  const box = await page.locator(`[data-id="${d6}"] text tspan`).boundingBox();
+  expect(await page.evaluate(([x, y]) => {
+    const hit = document.elementFromPoint(x, y);
+    return [hit.tagName, hit.closest('.toy').dataset.id];
+  }, [box.x + box.width / 2, box.y + box.height / 2])).toEqual(['path', d6]);
 });
