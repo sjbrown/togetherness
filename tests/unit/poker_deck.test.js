@@ -372,11 +372,12 @@ describe('poker_deck: the cards fan up and to the left and the deck is as big as
 describe('poker_deck: deck_summary count', () => {
   const countOf = (layerEl, id) => findEl(layerEl, id).querySelector('.deck_summary .tspan_count').textContent
 
-  test('the summary is a white circle inside tt_colored, like the pile', async () => {
+  test('the count is a label at the bottom, in the deck\u2019s colour', async () => {
     const { layerEl } = await table()
-    const circle = findEl(layerEl, 'deck1').querySelector('.deck_summary > .tt_colored > .circle_deck_summary')
-    expect(circle).not.toBeNull()
-    expect(circle.getAttribute('fill')).toBe('#ffffff')
+    const label = findEl(layerEl, 'deck1').querySelector('.deck_summary')
+    expect(label.matches('.tt_label.tt_label_v_bottom.tt_label_h_mid')).toBe(true)
+    expect(label.querySelector('text').matches('.tt_colored[filter]')).toBe(true)
+    expect(label.querySelector('.tspan_count').matches('.tt_value')).toBe(true)
   })
 
   test('shows the number of cards remaining, following draws and returns', async () => {
@@ -427,7 +428,7 @@ describe('poker_deck: deck_summary count', () => {
 
 describe('poker_deck: deck name', () => {
   const labelOf = (el) => el.querySelector('.deck_name_label .tt_name').textContent
-  const labelText = (el) => el.querySelector('.text_deck_name_label')
+  const labelText = (el) => el.querySelector('.deck_name_label text')
   // Off the toys layer, so these are not stocked.
   const maker = (t) => {
     const scratch = document.createElementNS(SVG_NS, 'g')
@@ -444,15 +445,11 @@ describe('poker_deck: deck name', () => {
     expect(label.nextElementSibling?.matches('.deck_summary')).toBe(true)
   })
 
-  test('sits on the left, level with the count', async () => {
+  test('is a white label at the top left', async () => {
     const { layerEl } = await table()
-    const deck = findEl(layerEl, 'deck1')
-    const circle = deck.querySelector('.circle_deck_summary')
-    const rect = deck.querySelector('.deck_name_label > .tt_colored > .rect_deck_name_label')
-    const midY = Number(rect.getAttribute('y')) + Number(rect.getAttribute('height')) / 2
-    expect(midY).toBe(Number(circle.getAttribute('cy')))
-    expect(Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')))
-      .toBeLessThan(Number(circle.getAttribute('cx')) - Number(circle.getAttribute('r')))
+    const label = findEl(layerEl, 'deck1').querySelector('.deck_name_label')
+    expect(label.matches('.tt_label.tt_label_v_top.tt_label_h_left')).toBe(true)
+    expect(label.querySelector('text').getAttribute('fill')).toBe('#fff')
   })
 
   test('the name init arg goes into the label, trimmed, and nowhere else', async () => {
@@ -553,30 +550,16 @@ describe('poker_deck: deck name', () => {
     expect(labelOf(deck)).toBe('red deck')
   })
 
-  test('a long id is squeezed to fit the readyMenu; a short one is left alone', async () => {
-    const { layerEl } = await table()
-    const deck = findEl(layerEl, 'deck1')
-    const max = String(globalThis.deck.LABEL_MAX)
+  test('a long name is squeezed, and kept whole; a short one is left alone', async () => {
+    const t = await table()
+    const deck = findEl(t.layerEl, 'deck1')
+    const rename = (name) => runGesture(t.ydoc, t.layerEl, () => editEl(deck, { name }), { gesture: 'edit', authorId: AUTHOR, tableId: TABLE })
+    const long = 'the deck from last night'
+    rename(long)
+    expect(labelOf(deck)).toBe(long)
+    expect(Number(labelText(deck).getAttribute('textLength'))).toBeGreaterThan(0)
+    rename('red')
     expect(labelText(deck).hasAttribute('textLength')).toBe(false)
-
-    editEl(deck, { name: 'Bob’s Tuesday night poker deck' })
-    expect(labelText(deck).getAttribute('textLength')).toBe(max)
-    expect(labelText(deck).getAttribute('lengthAdjust')).toBe('spacingAndGlyphs')
-
-    editEl(deck, { name: 'red deck' })
-    expect(labelText(deck).hasAttribute('textLength')).toBe(false)
-    expect(labelText(deck).hasAttribute('lengthAdjust')).toBe(false)
-  })
-
-  test('the label fits exactly LABEL_MAX worth of characters before squeezing', async () => {
-    const { layerEl } = await table()
-    const deck = findEl(layerEl, 'deck1')
-    const { LABEL_MAX, LABEL_ADVANCE } = globalThis.deck
-    const fits = Math.floor(LABEL_MAX / LABEL_ADVANCE)
-    editEl(deck, { name: 'x'.repeat(fits) })
-    expect(labelText(deck).hasAttribute('textLength')).toBe(false)
-    editEl(deck, { name: 'x'.repeat(fits + 1) })
-    expect(labelText(deck).hasAttribute('textLength')).toBe(true)
   })
 
   test('show_deck_name: false from the tool option hides the label; omitted shows it', async () => {
@@ -827,19 +810,18 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
   }
   const cardsOf = (pile) => [...pile.querySelectorAll('.tt_contents > .toy')]
 
-  test('a pile has no color picker, and its name label is white and off by default', async () => {
+  test('a pile has no color picker, and its name is off by default', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
     const fields = getEditFields(pile)
     expect(fields.types.color).toBeUndefined()
     expect(fields.types.name.type).toBe('string')
     expect(fields.values.show_pile_name).toBe(false)
-    expect(pile.querySelector('.rect_pile_name_label').getAttribute('fill')).toBe('#ffffff')
   })
 
   test('the pile name is its label tspan, the pile\'s own tt_name', async () => {
     const t = await stackedCards()
-    expect(fillPile(t).querySelector('.pile_name_label tspan').classList.contains('pile1__tt_name')).toBe(true)
+    expect(fillPile(t).querySelector('.pile_summary .tspan_pile_name').classList.contains('pile1__tt_name')).toBe(true)
   })
 
   test('the deck name is its label tspan, the deck\'s own tt_name', async () => {
@@ -847,10 +829,10 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(findEl(t.layerEl, 'deck1').querySelector('.deck_name_label tspan').classList.contains('deck1__tt_name')).toBe(true)
   })
 
-  test('toggling show_pile_name shows the label, whether or not it has a name', async () => {
+  test('toggling show_pile_name shows the name, whether or not it has a name', async () => {
     const t = await stackedCards()
     const pile = fillPile(t)
-    const label = pile.querySelector('.pile_name_label')
+    const label = pile.querySelector('.tspan_pile_name')
     editEl(pile, { show_pile_name: true })
     expect(label.getAttribute('display')).toBeNull()
     editEl(pile, { name: 'Draw' })
@@ -871,14 +853,16 @@ describe('stacking cards into a poker_card_pile and fanning it', () => {
     expect(pile.hasAttribute('data-pile-name')).toBe(false)
   })
 
-  test('a long pile name is squeezed to fit the readyMenu; a short one is left alone', async () => {
+  test('the name and count share a label, with a separator only while both show', async () => {
     const t = await stackedCards()
-    const pile = findEl(t.layerEl, 'pile1')
-    const text = pile.querySelector('.text_pile_name_label')
-    editEl(pile, { name: 'the discards from last night' })
-    expect(text.getAttribute('textLength')).toBe('60')
-    editEl(pile, { name: 'Draw' })
-    expect(text.hasAttribute('textLength')).toBe(false)
+    const pile = fillPile(t)
+    const edit = (data) => runGesture(t.ydoc, t.layerEl, () => editEl(pile, data), { gesture: 'edit', authorId: AUTHOR, tableId: TABLE })
+    const sep = pile.querySelector('.pile_summary .tt_label_sep')
+    expect(sep.getAttribute('display')).toBe('none')
+    edit({ name: 'Draw', show_pile_name: true })
+    expect(sep.hasAttribute('display')).toBe(false)
+    edit({ show_pile_name: false })
+    expect(sep.getAttribute('display')).toBe('none')
   })
 
   test('Fan and Draw are spokes on the pile\'s radial menu, in that order', async () => {
@@ -1462,8 +1446,8 @@ describe('created_deck: a deck made from a pile', () => {
     expect(parseFloat(svg.getAttribute('height'))).toBe(round2(100 + step(3).y * 2))
     const outline = deckEl.querySelector('.deck_outline')
     expect([outline.getAttribute('width'), outline.getAttribute('height')]).toEqual(['150', '100'])
-    expect(deckEl.querySelector(':scope > svg > .deck_name_label').getAttribute('transform')).toBe('translate(0 -50)')
-    expect(deckEl.querySelector(':scope > svg > .deck_summary').getAttribute('transform')).toBe('translate(50 -50)')
+    const [vx, , vw] = svg.getAttribute('viewBox').split(' ').map(Number)
+    expect(Number(deckEl.querySelector('.deck_summary text').getAttribute('x'))).toBeCloseTo(vx + vw / 2, 0)
   })
 
   test('a deck of note cards deals a note card, takes one back, and refuses a poker card', async () => {
@@ -1517,11 +1501,9 @@ describe('created_deck: a deck made from a pile', () => {
     expect(inDeck(t.layerEl, 'deck1')).toHaveLength(52)
   })
 
-  test('a poker-card deck keeps its corners where the file draws them', async () => {
+  test('a deck of poker cards takes only poker cards', async () => {
     const t = await withPile()
     const deckEl = fromPile(t)
-    expect(deckEl.querySelector(':scope > svg > .deck_name_label').hasAttribute('transform')).toBe(false)
-    expect(deckEl.querySelector(':scope > svg > .deck_summary').hasAttribute('transform')).toBe(false)
     expect(deckEl.querySelector('.tt_contents').getAttribute('data-tt-matches')).toBe('.single_poker_card')
   })
 

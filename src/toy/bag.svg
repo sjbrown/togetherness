@@ -6,9 +6,13 @@
    viewBox="0 0 140 140"
    id="bag"
    class="bag tt_mode_resize"
+   overflow="visible"
    version="1.1"
    >
   <defs id="defs_bag">
+    <clipPath id="contents_clip">
+      <rect class="tt_wh_follow_resize" x="0" y="0" width="140" height="140"/>
+    </clipPath>
     <filter class="tt_color_filter" id="app-filter-colorize" color-interpolation-filters="sRGB">
       <feColorMatrix id="recolorize-filter-matrix" type="matrix"
         values="1 0 0 0 0
@@ -139,7 +143,7 @@ var bag = {
       fill="#d7d7d7" stroke="#3b3b3b" stroke-width="2" opacity="0.5"/>
   </g>
 
-  <g class="tt_contents"></g>
+  <g class="tt_contents" clip-path="url(#contents_clip)"></g>
 
   <svg class="cover_illustration"
        viewBox="0 0 100 100"
@@ -161,15 +165,16 @@ var bag = {
     </g>
   </svg>
 
-  <svg class="name_container"
-     x="0" y="0"
-     viewBox="0 0 140 140"
-     preserveAspectRatio="xMidYMid meet"
-    >
-    <g>
-      <text class="text_name" x="70" y="101" font-family="sans-serif" font-size="12"
-        text-anchor="middle" fill="#000"><tspan class="tt_name">bag</tspan></text>
-    </g>
-  </svg>
-
+  <g class="name_container tt_label tt_label_v_bottom tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M80.7 119.6L83.3 119.7L84.8 120.2L85.9 121L86.6 122L87.1 123.5
+             L87.2 126.2L87.2 129.4L87.1 132.1L86.6 133.6L85.9 134.6L84.8 135.4
+             L83.3 135.9L80.7 136L59.3 136L56.7 135.9L55.2 135.4L54.1 134.6
+             L53.4 133.6L52.9 132.1L52.8 129.4L52.8 126.2L52.9 123.5L53.4 122
+             L54.1 121L55.2 120.2L56.7 119.7L59.3 119.6Z"/>
+    <text x="70" y="132" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tt_name" font-size="12">bag</tspan></text>
+  </g>
 </svg>

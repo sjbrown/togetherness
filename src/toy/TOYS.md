@@ -647,14 +647,12 @@ Elements that belong to a nested toy are not considered.
 
 ```xml
 <g class="tt_label tt_label_v_bottom tt_label_h_mid">
-  <rect class="tt_label_plate" x="60" y="120" width="100" height="20" rx="8"
-        fill="#000" fill-opacity="0.8" />
-  <text x="110" y="134" text-anchor="middle" font-size="11" fill="#fff"
-        font-family="'Atkinson Hyperlegible', sans-serif"
-        text-rendering="geometricPrecision"><tspan
-    class="tt_name">Loot</tspan><tspan
-    class="tt_label_sep" dx="3">•</tspan><tspan
-    class="tt_value" dx="3">14</tspan></text>
+  <path class="tt_label_plate" fill="#000" fill-opacity="0.8" d="..." />
+  <text x="110" y="122" text-anchor="middle" fill="#fff"
+        font-family="'Literata', serif" text-rendering="geometricPrecision"
+        ><tspan class="tt_name" font-size="12">Loot</tspan
+        ><tspan class="tt_label_sep" font-size="12"> • </tspan
+        ><tspan class="tt_value" font-size="18">14</tspan></text>
 </g>
 ```
 
@@ -664,12 +662,18 @@ Elements that belong to a nested toy are not considered.
 | `tt_label_v_top`, `tt_label_v_mid`, `tt_label_v_bottom` | `tt_label` | Vertical position. |
 | `tt_label_h_left`, `tt_label_h_mid`, `tt_label_h_right` | `tt_label` | Horizontal position. |
 | `tt_label_no_zoom` | `tt_label` | Scales with the artwork instead of staying legible. |
-| `tt_label_plate` | `<rect>` or `<path>` | Background, fitted to the text. |
-| `tt_label_sep` | `<tspan>` | Separator between name and value. |
+| `tt_label_plate` | `<rect>` or `<path>` | Background, fitted to the text. A `<path>` gets squircle corners. Hidden while the label is empty. |
+| `tt_label_sep` | `<tspan>` | Separator between name and value. Hidden unless both show. |
 
 - Position classes come in pairs: one `v` and one `h`.
 - Positions are relative to the toy's `viewBox`. Artwork that stops short of
   the `viewBox` leaves a gap between the toy and its label.
+- Give the root `<svg>` `overflow="visible"`. Without it, a label wider than the
+  toy is cut off at the toy's box.
+- Put font attributes on the `<text>` or its `<tspan>`s, with sizes in
+  `font-size` attributes. Put spacing in the text, not in `dx`.
+- To color a value like the toy, put `class="tt_colored"` and the color filter
+  on its `<text>`.
 - Long names are narrowed with `textLength`. The text of `tt_name` is never
   shortened.
 - A toy can have several labels. Eg, name and value in opposite corners:

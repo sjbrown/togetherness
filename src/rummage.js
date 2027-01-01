@@ -14,8 +14,8 @@
  * in its .tt_contents data-rummage-toy, both with the real id.
  *
  * Positions stay in the container's contents space throughout: the clone's
- * own <svg> is left unclipped, so a toy dragged out past the container's
- * edge is still drawn, at x/y beyond its bounds.
+ * own <svg> and contents are left unclipped, so a toy dragged out past the
+ * container's edge is still drawn, at x/y beyond its bounds.
  */
 
 const DRAG_ROUND = 1;   // contents-space units a dragged toy's x/y snap to
@@ -40,6 +40,7 @@ export function begin(realEl, hostEl) {
   }
   clone.setAttribute('data-rummage-container', id);
   clone.querySelector(':scope > svg')?.setAttribute('overflow', 'visible');
+  contents.removeAttribute('clip-path');
 
   hostEl.appendChild(clone);
   return { id, clone, contents, drag: null };

@@ -1,7 +1,7 @@
 /**
  * tests/e2e/toy-fonts.spec.js
  *
- * Dice, chips and playing cards are drawn in the bundled Literata, on the
+ * Dice, chips, playing cards and labels are drawn in the bundled Literata, on the
  * table, in the placement preview and in an exported file, and other toys'
  * text is left alone. The d6's number and the cards' large ranks sit in the
  * middle of their faces, and no toy's text takes clicks.
@@ -42,7 +42,7 @@ async function expectFont(page, selector, family) {
   expect(await fonts(page, selector), selector).toEqual([family]);
 }
 
-test('dice, chips and cards use Literata; other toy text keeps its own font', async ({ page }) => {
+test('dice, chips, cards and labels use Literata; other toy text keeps its own font', async ({ page }) => {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
 
@@ -70,9 +70,9 @@ test('dice, chips and cards use Literata; other toy text keeps its own font', as
 
   await expectFont(page, text(note), '"Atkinson Hyperlegible", sans-serif');
   await expectFont(page, text(bar), '"Atkinson Hyperlegible", sans-serif');
-  await expectFont(page, text(deck, '.deck_name_label'), 'monospace');
-  await expectFont(page, text(deck, '.deck_summary'), 'sans-serif');
-  await expectFont(page, text(tray), 'sans-serif');
+  await expectLiterata(page, text(deck, '.tt_label'));
+  await expectLiterata(page, text(made, '.tt_label'));
+  await expectLiterata(page, text(tray));
 
   // A pile takes any .card, a note card included.
   const spare = await add(page, 'single_poker_card', 400, 650, { suit: 3, rank: 2 });
@@ -135,7 +135,7 @@ test('an exported table keeps the toys\u2019 fonts', async ({ page }, testInfo) 
   await expectLiterata(page, text(card));
   await expectLiterata(page, text(deck, 'svg.card'));
   await expectFont(page, text(note), '"Atkinson Hyperlegible", sans-serif');
-  await expectFont(page, text(deck, '.deck_summary'), 'sans-serif');
+  await expectLiterata(page, text(deck, '.tt_label'));
 });
 
 // Where the matched numbers sit across their faces, in the face's own units. A

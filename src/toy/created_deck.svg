@@ -7,6 +7,7 @@
    version="1.1"
    id="created_deck"
    class="created_deck card_deck"
+   overflow="visible"
    >
   <defs id="defs_created_deck">
     <filter class="tt_color_filter"
@@ -103,36 +104,27 @@ var created_deck = {
           fill="#c0c0c0" fill-opacity="0.4" stroke="#000" stroke-width="0.5" stroke-dasharray="4 3" />
   </g>
   <g class="tt_contents" data-tt-matches=".card"></g>
-  <g class="deck_name_label">
-    <g class="tt_colored" filter="url(#app-filter-colorize)">
-      <rect
-         class="rect_deck_name_label"
-         x="1" y="131" width="70" height="16" rx="8" ry="8"
-         fill="#ffffff" />
-      <text
-         class="text_deck_name_label"
-         x="5"
-         y="142"
-         style="font-style:normal;font-variant:normal;font-weight:normal;
-         font-size:8px;line-height:1.25;font-family:monospace;
-         text-anchor:start;fill:#000000;fill-opacity:1"
-         ><tspan class="tt_name"></tspan></text>
-    </g>
+  <g class="deck_name_label tt_label tt_label_v_top tt_label_h_left">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8" display="none"
+          d="M38.1 4L40.8 4.1L42.2 4.6L43.3 5.4L44.1 6.4L44.5 7.9L44.7 10.6
+             L44.7 13.8L44.5 16.5L44.1 18L43.3 19L42.2 19.8L40.8 20.3L38.1 20.4
+             L10.6 20.4L7.9 20.3L6.4 19.8L5.4 19L4.6 18L4.1 16.5L4 13.8L4 10.6
+             L4.1 7.9L4.6 6.4L5.4 5.4L6.4 4.6L7.9 4.1L10.6 4Z"/>
+    <text x="24.3" y="16.4" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tt_name" font-size="12"></tspan></text>
   </g>
-  <g class="deck_summary">
-    <g class="tt_colored" filter="url(#app-filter-colorize)">
-      <circle
-         class="circle_deck_summary"
-         cx="89" cy="139" r="11"
-         fill="#ffffff" />
-      <text
-         class="text_deck_summary"
-         x="89"
-         y="144"
-         style="font-style:normal;font-variant:normal;font-weight:normal;
-         font-size:14px;line-height:1.25;font-family:sans-serif;
-         text-align:center;text-anchor:middle;fill:#000000;fill-opacity:1"
-         ><tspan class="tspan_count">0</tspan></text>
-    </g>
+  <g class="deck_summary tt_label tt_label_v_bottom tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M54 125.4L57.3 125.6L59.2 126.2L60.5 127.1L61.5 128.4L62.1 130.3
+             L62.2 133.6L62.2 137.8L62.1 141.1L61.5 143L60.5 144.3L59.2 145.2
+             L57.3 145.8L54 146L46 146L42.7 145.8L40.8 145.2L39.5 144.3L38.5 143
+             L37.9 141.1L37.8 137.8L37.8 133.6L37.9 130.3L38.5 128.4L39.5 127.1
+             L40.8 126.2L42.7 125.6L46 125.4Z"/>
+    <text class="tt_colored" filter="url(#app-filter-colorize)" x="50" y="142" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tspan_count tt_value" font-size="18">0</tspan></text>
   </g>
 </svg>
