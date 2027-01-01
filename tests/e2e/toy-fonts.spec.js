@@ -3,7 +3,8 @@
  *
  * Dice, chips and playing cards are drawn in the bundled Literata, on the
  * table, in the placement preview and in an exported file, and other toys'
- * text is left alone.
+ * text is left alone. The d6's number and the cards' large ranks sit in the
+ * middle of their faces.
  *
  * Run via:  bin/test_e2e.sandbox.sh tests/e2e/toy-fonts.spec.js
  */
@@ -139,5 +140,31 @@ test('an exported table carries the toy text rules with it', async ({ page }, te
   await expectLiterata(page, text(deck, 'svg.card'));
   await expectFont(page, text(note), '"Atkinson Hyperlegible", sans-serif');
   await expectFont(page, text(deck, '.deck_summary'), 'sans-serif');
-  await expect(page.locator(`[data-id="${d6}"] text`)).toHaveCSS('text-anchor', 'middle');
+});
+
+// Where the matched numbers sit across their faces, in the face's own units. A
+// deck's cards are face down, so a front is shown long enough to measure.
+const middles = (page, selector) => page.locator(selector).evaluateAll(els =>
+  [...new Set(els.map(el => {
+    const front = el.closest('.card_front');
+    const display = front?.style.display;
+    if (front) front.style.display = 'inline';
+    const start = el.getStartPositionOfChar(0).x;
+    const end = el.getEndPositionOfChar(el.getNumberOfChars() - 1).x;
+    if (front) front.style.display = display;
+    return Math.round((start + end) / 2);
+  }))]);
+
+test('the die number and the card ranks are centred on their faces', async ({ page }) => {
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+
+  const d6 = await add(page, 'dice_d6', 100, 100);
+  const card = await add(page, 'single_poker_card', 250, 150, { suit: 1, rank: 10 });
+  const deck = await add(page, 'poker_deck', 100, 400);
+
+  expect(await middles(page, `[data-id="${d6}"] text tspan`)).toEqual([40]);
+  expect(await middles(page, `[data-id="${card}"] #text_rank tspan, [data-id="${card}"] [id$="__text_rank"] tspan`))
+    .toEqual([50]);
+  expect(await middles(page, `[data-id="${deck}"] svg.card .tspan_rank[x]`)).toEqual([50]);
 });

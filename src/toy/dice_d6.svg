@@ -101,12 +101,13 @@ var d6 = {
   <text
      xml:space="preserve"
      style="font-size:50px;line-height:125%;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;"
-     x="24"
+     x="40"
      y="62"
+     text-anchor="middle"
      id="text_die_value"
      ><tspan
        id="tspan_die_value"
-       x="24"
+       x="40"
        y="62">6</tspan>
   </text>
 

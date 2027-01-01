@@ -157,21 +157,13 @@ export const boundariesPositionsStylesheetSVG = `\
 `;
 
 /*
- * Fonts and centring for the numbers and letters on dice, chips and playing
+ * Fonts for the numbers and letters on dice, chips and playing
  * cards. The toys set their fonts inline, hence !important. A note_card is
  * left to its players' choice of font.
  *
- * The centring moves numbers authored left-anchored to the middle of the
- * face: the d6's from x 24 of 80, a card's large rank from x 33 of 100. The
- * cards inside a poker_deck share one <text> between rank and suit, and keep
- * theirs.
- *
  * It rides along into an exported file too, so it keeps to what Inkscape
- * reads:
- *   - no CSS comments; Inkscape can drop the rules along with them
- *   - no :is or :not in the font rule
- *   - the centring inside @supports, which Inkscape skips; it would apply
- *     the text-anchor and not the transform
+ * reads: no CSS comments, which can make it drop the rules, and no :is or
+ * :not.
  */
 export const toyTextStylesheetSVG = `\
 <style>
@@ -181,15 +173,5 @@ svg.chip text, svg.chip tspan,
 svg.single_poker_card text, svg.single_poker_card tspan,
 svg.poker_deck svg.card text, svg.poker_deck svg.card tspan {
   font-family: 'Literata', serif !important;
-}
-@supports (transform: translate(0px)) {
-  svg.d6_die text {
-    text-anchor: middle;
-    transform: translate(16px, 0);
-  }
-  svg.single_poker_card text:has(> .tspan_rank:only-child) {
-    text-anchor: middle;
-    transform: translate(17px, 0);
-  }
 }
 </style>`
