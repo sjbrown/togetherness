@@ -144,7 +144,7 @@ Two param names mean something to the platform:
   holding an `feColorMatrix`. The platform sets the matrix at placement and
   when the color is edited.
 - **`name`** — for a toy with a `tt_name` element. The Edit panel changes that
-  element's text; at placement, `initialize` sets it. See "Labels", below.
+  element's text; at placement, `initialize` sets it. See "Names, values and labels".
 
 Call a param `fill` when your own code paints an element with it directly. It
 still counts as the toy's color to other toys. More than one gets a prefix,
@@ -183,8 +183,9 @@ entire public contract. Recognized members:
   called on load, import, or remote sync. A clone is already initialized, so
   if `initialize` changes the toy's structure, make it do nothing the second
   time.
-- **`getValue(elem)`** — return this toy's value as a string, if it has
-  one worth reporting to a container (see "Containment", below).
+- **`getValue(elem)`** — return this toy's value as a string. Takes
+  precedence over any value shown in its SVG (see "Names, values and
+  labels").
 - **`on_contents_changed(elem)`** — called automatically whenever
   something inside this toy's `.tt_contents` changes, if your toy is a
   container (see "Containment").
@@ -618,38 +619,31 @@ To let players turn your toy, give its root `<svg>` the class
   or with descendant selectors.
 - Keep artwork inside the toy's own box.
 
-## Labels: showing a name and a value
+## Names, values and labels
 
-Many toys show a name ("Loot"), a value ("14"), or both. Players read them
-at any zoom, on any background, so the platform offers a shared label: you
-say what it holds and roughly where it goes, and the platform keeps it
-legible. Your toy can take all of that help, some of it, or none.
+- **`tt_name`**: The text of an element with this class is the toy's name.
+  The Edit panel shows a Name field and writes the player's input to the
+  element.
+- **`tt_value`**: The text of an element with this class is the toy's
+  numerical value. Eg, a card deck counts its cards and writes the count to
+  its `tt_value`.
+- **`tt_label`**: A `<g>` with this class is a label, usually holding a
+  `tt_name`, a `tt_value` or both. The platform keeps it legible.
 
-> **What works today:** `tt_name`, `getValue` and every rule about exports.
-> The platform does not act on `tt_label` or its `tt_label_*` classes yet.
-> Until it does, a label stays exactly where your file draws it, and your
-> own code must keep its plate fitted to its text.
+`tt_name` and `tt_value` work with or without a `tt_label`.
 
-### The name and the value
+### How a toy's value is determined
 
-```xml
-<tspan class="tt_name">Loot</tspan>
-<tspan class="tt_value">14</tspan>
-```
+The platform and other toys take a toy's value from the first of these that
+it has:
 
-- **`tt_name`** is the toy's name, whether or not it sits in a label. The
-  Edit panel shows a Name field for it and writes what the player types, so
-  keep the full name in it. Don't shorten it to fit: use `textLength`, which
-  narrows the drawing and leaves the text whole.
-- **`tt_value`** marks the value you display. Your own code writes it. A
-  second class of your own on the same `<tspan>` is fine.
+1. The return value of its `getValue()`.
+2. The numerical value of its final `.tt_value` element.
+3. The numerical value of its final `<text>` or `<tspan>` element.
 
-Showing a value doesn't report it. If a tray should count your toy, give it
-a `getValue(elem)` (see "The behaviour namespace"). Without one, a tray uses
-the last of your toy's `<tspan>`s that starts with a number, and "7 Wonders"
-starts with a number.
+Elements that belong to a nested toy are not considered.
 
-### A standard label
+### Label markup
 
 ```xml
 <g class="tt_label tt_label_v_bottom tt_label_h_mid">
@@ -664,69 +658,50 @@ starts with a number.
 </g>
 ```
 
-Draw it complete, with real coordinates, colours and sizes. The file has to
-look right in Inkscape, where none of the platform's rules run.
-
-| Class | On | Meaning |
+| Class | Element | Effect |
 |---|---|---|
-| `tt_label` | `<g>` | A label. The platform keeps it legible as the view zooms. |
-| `tt_label_v_top`, `tt_label_v_mid`, `tt_label_v_bottom` | the same `<g>` | Which edge it goes against, or the middle. |
-| `tt_label_h_left`, `tt_label_h_mid`, `tt_label_h_right` | the same `<g>` | Which side, or the middle. |
-| `tt_label_no_zoom` | the same `<g>` | Zoom like the rest of the artwork. |
-| `tt_label_plate` | `<rect>` or `<path>` | The background behind the text. |
-| `tt_label_sep` | `<tspan>` | The separator between a name and a value. |
+| `tt_label` | `<g>` | Stays legible at any zoom. |
+| `tt_label_v_top`, `tt_label_v_mid`, `tt_label_v_bottom` | `tt_label` | Vertical position. |
+| `tt_label_h_left`, `tt_label_h_mid`, `tt_label_h_right` | `tt_label` | Horizontal position. |
+| `tt_label_no_zoom` | `tt_label` | Scales with the artwork instead of staying legible. |
+| `tt_label_plate` | `<rect>` or `<path>` | Background, fitted to the text. |
+| `tt_label_sep` | `<tspan>` | Separator between name and value. |
 
-Use one `v` class and one `h` class together. They hand the label's position
-to the platform, which rewrites its coordinates and refits its plate when
-the text, the toy's size or its rotation changes.
-
-To put the name and value in different places, use two labels:
+- Position classes come in pairs: one `v` and one `h`.
+- Positions are relative to the toy's `viewBox`. Artwork that stops short of
+  the `viewBox` leaves a gap between the toy and its label.
+- Long names are narrowed with `textLength`. The text of `tt_name` is never
+  shortened.
+- A toy can have several labels. Eg, name and value in opposite corners:
 
 ```xml
 <g class="tt_label tt_label_v_top tt_label_h_left">... tt_name ...</g>
 <g class="tt_label tt_label_v_top tt_label_h_right">... tt_value ...</g>
 ```
 
-### How much to hand over
+### Levels of control
 
-| Your markup | Zoom | Resize | Rotate |
+| Markup | Zoom | Resize | Rotate |
 |---|---|---|---|
-| `tt_label` with `v` and `h` classes, outside `tt_rotor` | kept legible | moved and refitted | stays level, and moves to the edge now on that side |
-| `tt_label` with `v` and `h` classes, inside `tt_rotor` | kept legible | moved and refitted | turns with its edge; its text flips rather than read upside down |
-| `tt_label` alone | kept legible | left alone | left alone; turns only if it is inside `tt_rotor` |
-| No `tt_label` | left alone | left alone | left alone |
+| `tt_label` with position classes, outside `tt_rotor` | Stays legible | Repositioned and refitted | Stays level, on the edge now facing that way |
+| `tt_label` with position classes, inside `tt_rotor` | Stays legible | Repositioned and refitted | Turns with its edge; text flips to avoid reading upside down |
+| `tt_label` without position classes | Stays legible | Unchanged | Turns only if inside `tt_rotor` |
+| No `tt_label` | Scales with the artwork | Unchanged | Turns only if inside `tt_rotor` |
 
-- **Standard:** use the `v` and `h` classes. Most toys want this, outside
-  the rotor if they rotate.
-- **Your own position:** leave those classes off, and your coordinates are
-  final. Fit the plate to the text yourself.
-- **Your own everything:** leave `tt_label` off. `progress_bar.svg` does:
-  its value rides the end of the bar. It still has a `tt_name`, so players
-  can rename it.
+- With position classes, the platform writes the label's coordinates and
+  plate size whenever its text, or the toy's size or rotation, changes.
+- Without them, the toy's own code positions the label and fits the plate.
+- `progress_bar.svg` is an example of a toy with no `tt_label`.
 
-A label with `v` and `h` classes is placed against your toy's own box, its
-`viewBox`. If the artwork stops short of the box, the label floats away from
-it, so draw the artwork out to the edges.
+### Labels and the document
 
-### Zoom never changes the document
-
-Each player has their own zoom, and a table's SVG is shared, saved and
-exported. So the platform resizes labels for zoom with CSS on the page, never
-by writing to your toy. In an exported file, a label has the size you drew.
-
-Two rules follow:
-
-- **Don't put a `transform` on the `tt_label` group.** The CSS replaces it.
-  Put one on a `<g>` around the label, or on the elements inside.
-- **Keep `text-rendering="geometricPrecision"` on text you measure.** Without
-  it, `getComputedTextLength()` varies slightly with the zoom, and a plate
-  fitted to it would too.
-
-### Trying it out
-
-`bin/dev.sh` serves a tuner at `/dev/label-tuner.html`. It mocks each of
-these choices on real toys, with zoom, resize and rotation, and shows the
-markup for each.
+- Zoom is applied with page CSS. It never changes the toy's SVG.
+- Exported files show labels at their authored size. Author every label with
+  complete coordinates, sizes and colors.
+- Do not set `transform` on a `tt_label`; the page CSS overrides it. Set it
+  on a parent or child element.
+- Set `text-rendering="geometricPrecision"` on label text. Without it,
+  `getComputedTextLength()` varies with zoom.
 
 ## Don't alter element IDs
 
