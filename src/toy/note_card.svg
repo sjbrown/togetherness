@@ -199,11 +199,6 @@ var note_card = {
       })
       if (side === 'front') nc._render_rules(elem, width, height, lay, top)
     }
-    const pos = nc._own(elem, '.tt_positions circle')
-    if (pos) {
-      nc._set(pos, 'cx', width / 2)
-      nc._set(pos, 'cy', Math.max(10, height / 2 - 15))
-    }
   },
 
   // Ruled lines across the whole front, spaced and placed to sit under the
@@ -458,7 +453,7 @@ var note_card = {
     <g class="text_front"></g>
   </g>
   <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".card">
-    <circle cx="75" cy="35" r="10" fill="#fff" fill-opacity="0.1"></circle>
+    <circle class="tt_xy_follow_resize" cx="75" cy="35" r="10" fill="#fff" fill-opacity="0.1"></circle>
   </g>
   </g>
 </svg>
