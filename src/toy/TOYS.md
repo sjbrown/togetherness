@@ -593,6 +593,20 @@ A resizable toy may declare size limits on its root `<svg>`.
 The corner-drag stops at the limits, with the opposite corner held fixed.
 Left unspecified, the toy hews to the platform's defaults.
 
+### Keeping proportions
+
+`data-tt-resize-ratio="width height"` on the root `<svg>` holds a toy to that
+proportion while it is resized.
+
+```xml
+<svg width="122" height="116" viewBox="0 0 122 116"
+     class="bag tt_mode_resize" data-tt-resize-ratio="122 116" ...>
+```
+
+- The axis the pointer pulls further sets the size.
+- Size limits apply to both axes: the first one reached stops the drag.
+- Left unspecified, width and height resize independently.
+
 ### Reacting to a resize
 
 Toys can implement a handler, `on_resized(elem, { width, height })`.

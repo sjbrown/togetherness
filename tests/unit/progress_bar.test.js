@@ -61,7 +61,7 @@ const svgOf = (el) => el.querySelector(':scope > svg')
 describe('progress_bar toy', () => {
   test('declares its resize limits; the toolbar offers its options', async () => {
     const { bar } = await table()
-    expect(resizeLimits(bar())).toEqual({ min: { w: 50, h: 36 }, max: { w: 200, h: 150 } })
+    expect(resizeLimits(bar())).toEqual({ min: { w: 50, h: 36 }, max: { w: 200, h: 150 }, ratio: null })
     expect(Object.keys(toyTypeDef('progress_bar').params.properties)).toEqual([
       'fill', 'empty_fill', 'bg_fill', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
     ])

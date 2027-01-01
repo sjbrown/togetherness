@@ -116,7 +116,7 @@ describe('note_card.layout', () => {
 describe('note_card toy', () => {
   test('declares its resize limits and default colour', async () => {
     const { card } = await table()
-    expect(resizeLimits(card())).toEqual({ min: { w: 50, h: 50 }, max: { w: 300, h: 300 } })
+    expect(resizeLimits(card())).toEqual({ min: { w: 50, h: 50 }, max: { w: 300, h: 300 }, ratio: null })
     expect(paramDefaults(toyTypeDef('note_card').params).color).toBe('#f4ffb3')
   })
 

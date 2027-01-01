@@ -79,12 +79,12 @@ describe('resize limits — data-tt-resize-min / -max on the toy\u2019s root <sv
 
   test('resizeLimits reads "width height" from the attributes', () => {
     const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', LIMITED_SVG, 100, 100)
-    expect(resizeLimits(trayEl)).toEqual({ min: { w: 50, h: 60 }, max: { w: 300, h: 250 } })
+    expect(resizeLimits(trayEl)).toEqual({ min: { w: 50, h: 60 }, max: { w: 300, h: 250 }, ratio: null })
   })
 
   test('resizeLimits falls back to the layer defaults without the attributes', () => {
     const trayEl = place(new Y.Doc(), freshLayer(), 'tray1', 'tray_fixture', TRAY_SVG, 100, 100)
-    expect(resizeLimits(trayEl)).toEqual({ min: { w: 30, h: 30 }, max: { w: 4000, h: 4000 } })
+    expect(resizeLimits(trayEl)).toEqual({ min: { w: 30, h: 30 }, max: { w: 4000, h: 4000 }, ratio: null })
   })
 
   test('computeResize stops the drag at the toy\u2019s own min and max', () => {

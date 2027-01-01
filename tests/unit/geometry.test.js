@@ -174,4 +174,22 @@ describe('computeResizeCornerRect — corner-opposite-fixed resize', () => {
     expect(looser.width).toBe(10)
     expect(looser.height).toBe(10)
   })
+
+  describe('with a ratio', () => {
+    const ratio = { w: 2, h: 1 }
+    const drag = (corner, px, py, min = 20, max) => computeResizeCornerRect({ x: 100, y: 100, width: 200, height: 100 }, corner, px, py, min, max, ratio)
+
+    test('the axis pulled further sets the size, and the opposite corner holds', () => {
+      expect(drag(2, 500, 210)).toEqual({ x: 100, y: 100, width: 400, height: 200 })
+      expect(drag(2, 310, 300)).toEqual({ x: 100, y: 100, width: 400, height: 200 })
+      expect(drag(0, -100, 90)).toEqual({ x: -100, y: 0, width: 400, height: 200 })
+      expect(drag(1, 310, 0)).toEqual({ x: 100, y: 0, width: 400, height: 200 })
+      expect(drag(3, -100, 190)).toEqual({ x: -100, y: 100, width: 400, height: 200 })
+    })
+
+    test('the first limit reached stops both axes', () => {
+      expect(drag(2, 0, 0, { w: 20, h: 30 })).toEqual({ x: 100, y: 100, width: 60, height: 30 })
+      expect(drag(0, -900, -900, 20, { w: 300, h: 300 })).toEqual({ x: 0, y: 50, width: 300, height: 150 })
+    })
+  })
 })

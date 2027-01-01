@@ -1357,24 +1357,28 @@ function parseWH(attr, fallback) {
 /**
  * A toy's resize limits, from data-tt-resize-min / data-tt-resize-max
  * ("width height") on its own root <svg>; the layer defaults otherwise.
+ * ratio is the proportion data-tt-resize-ratio ("width height") holds it
+ * to, or null.
  */
 export function resizeLimits(domEl) {
   const svg = domEl?.querySelector?.(':scope > svg')
+  const ratio = parseWH(svg?.getAttribute('data-tt-resize-ratio'), 0)
   return {
     min: parseWH(svg?.getAttribute('data-tt-resize-min'), MIN_RESIZE_SIZE),
     max: parseWH(svg?.getAttribute('data-tt-resize-max'), MAX_RESIZE_SIZE),
+    ratio: ratio.w > 0 && ratio.h > 0 ? ratio : null,
   }
 }
 
 /**
- * A toy's own corner-drag resize, within the toy's resize limits. The
+ * A toy's own corner-drag resize, within the toy's limits and ratio. The
  * shared corner-opposite-fixed algorithm lives in geometry.js. Toys have one
  * resize flavor (corner-drag), so `mode` is unused -- it is there so every
  * layer's computeResize takes the same arguments.
  */
 export function computeResize(mode, startRect, corner, px, py, domEl) {
-  const { min, max } = resizeLimits(domEl)
-  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max)
+  const { min, max, ratio } = resizeLimits(domEl)
+  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max, ratio)
 }
 
 /**
