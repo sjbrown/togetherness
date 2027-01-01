@@ -1005,14 +1005,14 @@ const JOIN_DIALOG_COPY = {
   unreachable: () => ({
     title: "Can't reach the network",
     body: `<p>We couldn't reach the signaling server, so we can't tell
-      whether anyone else is already using this table.</p>`,
+      whether anyone else is already at this table.</p>`,
     button: 'Proceed offline',
   }),
   'not-found': (tableId) => ({
     title: 'Create this table?',
-    body: `<p>Nobody else is here yet. This starts
-      <strong>${Debug.esc(tableId)}</strong> as a brand-new table.</p>`,
-    button: 'Create this table',
+    body: `<p>Nobody else is here yet. Do you want to create a new,
+      empty table named <strong>${Debug.esc(tableId)}</strong>?</p>`,
+    button: 'Create table',
   }),
   found: (peerIds) => ({
     title: 'Join this table?',
@@ -1021,7 +1021,7 @@ const JOIN_DIALOG_COPY = {
       <div class="dbg-join-ladder">${
         peerIds.map(id => `<code class="dbg-id">${Debug.esc(id)}</code>`).join('')
       }</div>`,
-    button: 'Join this table',
+    button: 'Join table',
   }),
 };
 
