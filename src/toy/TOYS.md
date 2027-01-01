@@ -639,7 +639,7 @@ it has:
 
 1. The return value of its `getValue()`.
 2. The numerical value of its final `.tt_value` element.
-3. The numerical value of its final `<text>` or `<tspan>` element.
+3. The value of its final numeric `<text>` or `<tspan>` element.
 
 Elements that belong to a nested toy are not considered.
 
