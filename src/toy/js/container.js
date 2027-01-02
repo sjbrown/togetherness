@@ -62,7 +62,6 @@ var container = {
     return null
   },
 
-  // null for a toy that shares this namespace but shows no result.
   getValue: function(elem) {
     const ownSvg = elem.tagName?.toLowerCase() === 'svg' ? elem : elem.querySelector('svg')
     // Find the topmost .tspan_result that's not buried under a sub-svg
@@ -74,6 +73,7 @@ var container = {
       }
       tspan = t;
     })
+    // only return null if toy shares this namespace but shows no result.
     return tspan ? tspan.textContent.trim() : null
   },
 

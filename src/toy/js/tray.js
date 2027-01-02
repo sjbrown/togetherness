@@ -15,12 +15,8 @@ var tray = {
     group.querySelectorAll(':scope > .toy').forEach(visitFn)
   },
 
-  /**
-   * A contained toy's numeric contribution to a sum/tally: the platform's
-   * reading of its value (see TOYS.md, "How a toy's value is determined").
-   * Unrecognized/non-numeric content contributes 0, never NaN.
-   */
   get_numeric_value: function(elem) {
+    // Unrecognized/non-numeric content contributes 0, never NaN.
     return globalThis.getToyValue(elem) ?? 0
   },
 
@@ -56,8 +52,7 @@ var tray = {
     return null
   },
 
-  // null for a toy that shares this namespace but shows no result, such as a
-  // bag.
+  // null for a toy with this namespace but shows no result, such as a bag
   getValue: function(elem) {
     const container = tray._findOwn(elem, '.result_container')
     const tspan = container && container.querySelector('.tspan_result')

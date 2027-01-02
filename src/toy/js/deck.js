@@ -1,13 +1,10 @@
 /**
- * deck.js — shared helper namespace for card decks (poker_deck,
- * created_deck).
+ * deck.js — shared helper namespace for card decks
+ * (see poker_deck, created_deck)
  *
  * A deck is a literal collection of cards, ordered, so the last is the top
  * card. Its markup provides .tt_contents, .deck_name_label (with .tt_name)
  * and .deck_summary (with .tspan_count), both tt_labels the platform places.
- * None of the platform's hook names are defined here, so the platform never
- * calls this namespace on its own; each deck toy calls it from its own
- * hooks.
  */
 var deck = {
 
@@ -44,8 +41,6 @@ var deck = {
     else      label.setAttribute('display', 'none')
   },
 
-  // The label's tt_name is the deck name; cards dealt from or taken into the
-  // deck carry it in data-home-deck.
   deck_name: function(elem) {
     return deck._name_el(elem)?.textContent ?? ''
   },
@@ -55,12 +50,10 @@ var deck = {
     if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
   },
 
-  // The deck's own tt_name, never that of a toy in its contents.
   _name_el: function(elem) {
     return elem.querySelector(':scope > svg > .deck_name_label .tt_name')
   },
 
-  // The Edit-panel toggles every deck has, for its editableFields.
   editable_fields: function(elem, defaults) {
     return {
       values: {
