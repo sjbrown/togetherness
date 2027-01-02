@@ -30,6 +30,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { applyRotate, _clearSvgTextCache } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
 import { bowstringOrigin } from '../../src/layer_delight.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init:               vi.fn(),
@@ -55,12 +56,12 @@ vi.mock('../../src/canvas.js', () => ({
   syncBackgroundTransform: vi.fn(),
 }))
 
-// A stand-in for chip.svg — real toyType (so TOY_TYPES[toyType] exists and
+// A stand-in for chip.svg — real toyType (so the registry has toyType and
 // addToy's fetch resolves), pared down to the one thing this test cares
-// about: the tt_able_rotate class that makes layer_toys.js's selectModes()
+// about: the tt_mode_rotate class that makes layer_toys.js's selectModes()
 // report 'sel-rotate' alongside 'sel-action'.
 const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" class="chip tt_able_rotate" id="chip">
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" class="chip tt_mode_rotate" id="chip">
   <circle cx="50" cy="50" r="50"/>
 </svg>`
 
@@ -107,11 +108,12 @@ async function bootApp() {
 
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   // The fixture toy has no menu script, and the action square only shows

@@ -23,7 +23,7 @@ const OUTER_R = 260;
 async function place(page, tool, x, y) {
   const before = await page.locator('#toys-layer > [data-toy-type]').count();
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate((t) => window.UI.pillTap(t), tool);
+  await page.evaluate((t) => window.UI.readyMenuTap(t), tool);
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + x, box.y + y);
   await expect(page.locator('#toys-layer > [data-toy-type]')).toHaveCount(before + 1, { timeout: 5000 });
@@ -42,7 +42,7 @@ async function supplyWithChip(page) {
   await waitForPeerCount(page, 0);
   const supplyId = await place(page, 'supply', 160, 140);
   const chipId = await place(page, 'chip', 600, 140);
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(100);
 
   const from = await center(page, chipId);

@@ -5,7 +5,7 @@
    viewBox="0 0 100 100"
    version="1.1"
    id="meeple"
-   class="meeple tt_able_rotate"
+   class="meeple tt_mode_rotate"
    inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns="http://www.w3.org/2000/svg"
@@ -34,7 +34,7 @@ var meeple = {
   menu: {
     'Toggle Orientation': {
       eventName: 'toggle_orientation',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         const ori = meeple.get_orientation(this)

@@ -33,13 +33,15 @@ async function seedSignaling(page, signalingUrl) {
 
 /**
  * Navigate page with no hash — it becomes the creator and mints a table
- * id. Returns the room id once the hash has actually been set, so callers
+ * id. Returns the room id once the app has booted on it, so callers
  * can assert on the creator-alone state before anyone joins.
  */
 export async function openAsCreator(page, { appUrl, signalingUrl }) {
   await seedSignaling(page, signalingUrl);
   await page.goto(`${appUrl}/`);
-  await page.waitForFunction(() => location.hash.length > 1);
+  // The hash is set before the app boots. boot() is synchronous and sets
+  // App.user, so once it's there the app is ready to use.
+  await page.waitForFunction(() => location.hash.length > 1 && window.App?.user);
   return page.evaluate(() => location.hash.slice(1));
 }
 

@@ -6,10 +6,12 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
-  getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
+  TOYS_LAYER, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
+  getMenuActions, getRadialItems, invokeMenuAction, runInitializers, getEditFields, editEl, resizeLimits,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef } from '../../src/toy_registry.js'
+import { paramDefaults } from '../../src/tools-schema.js'
 import { getOps } from '../../src/op_dag.js'
 import { paramSpec, buildSpokes } from '../../src/ui_radial.js'
 
@@ -115,7 +117,7 @@ describe('note_card toy', () => {
   test('declares its resize limits and default colour', async () => {
     const { card } = await table()
     expect(resizeLimits(card())).toEqual({ min: { w: 50, h: 50 }, max: { w: 300, h: 300 } })
-    expect(TOY_TYPES.note_card.defaults.fill).toBe('#f4ffb3')
+    expect(paramDefaults(toyTypeDef('note_card').params).color).toBe('#f4ffb3')
   })
 
   test('placing it writes both texts and draws them, in the default font', async () => {
@@ -168,6 +170,19 @@ describe('note_card toy', () => {
     expect(size(card())).toEqual(['300', '50'])
   })
 
+  test('a resize keeps the position circle at the same relative spot, and its size', async () => {
+    const { api, card } = await table()
+    const circle = () => card().querySelector('.n1__tt_positions circle')
+    const at = () => [circle().getAttribute('cx'), circle().getAttribute('cy'), circle().getAttribute('r')]
+    expect(at()).toEqual(['75', '35', '10'])
+    api.applyResize(card(), 0, 0, 300, 200)
+    expect(at()).toEqual(['150', '70', '10'])
+    api.applyResize(card(), 0, 0, 60, 250)
+    expect(at()).toEqual(['30', '87.5', '10'])
+    api.applyResize(card(), 0, 0, 150, 100)
+    expect(at()).toEqual(['75', '35', '10'])
+  })
+
   test('Font sets the font on both faces', async () => {
     const { run, card } = await table()
     run('Font', { font: 'Shantell Sans' })
@@ -215,9 +230,9 @@ describe('note_card toy', () => {
 
   test('the Edit panel edits both texts', async () => {
     const { card } = await table()
-    const schema = getTtStateSchema(card())
-    expect(schema.front_text).toBe('Ask the innkeeper about the missing caravan')
-    expect(schema.types.back_text.kind).toBe('string')
+    const fields = getEditFields(card())
+    expect(fields.values.front_text).toBe('Ask the innkeeper about the missing caravan')
+    expect(fields.types.back_text.type).toBe('string')
     editEl(card(), { front_text: 'New   front' })
     expect(card().getAttribute('data-front-text')).toBe('New front')
     expect(lineText(card(), 'front')).toEqual(['New front'])
@@ -241,16 +256,16 @@ describe('note_card toy', () => {
   })
 
   test('the toolbar offers it with front and back text', () => {
-    expect(TOY_TYPES.note_card.options.map(o => o.key)).toEqual(['fill', 'front_text', 'back_text'])
+    expect(Object.keys(toyTypeDef('note_card').params.properties)).toEqual(['color', 'front_text', 'back_text'])
   })
 
-  test('the pill omits Font and Size; the radial menu keeps them', async () => {
+  test('the readyMenu omits Font and Size; the radial menu keeps them', async () => {
     const { layerEl } = await table()
     const el = findEl(layerEl, 'n1')
-    const pill = getMenuActions(el, { forPill: true }).map(a => a.key)
-    expect(pill).toContain('Flip')
-    expect(pill).not.toContain('Font')
-    expect(pill).not.toContain('Size')
+    const readyMenu = getMenuActions(el, { forReadyMenu: true }).map(a => a.key)
+    expect(readyMenu).toContain('Flip')
+    expect(readyMenu).not.toContain('Font')
+    expect(readyMenu).not.toContain('Size')
     expect(getRadialItems(el).map(a => a.key)).toEqual(expect.arrayContaining(['Font', 'Size']))
   })
 

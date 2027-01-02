@@ -22,11 +22,11 @@ async function touchPage(browser) {
 
 async function placeToy(page, x, y) {
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.waitForTimeout(100);
   await page.touchscreen.tap(box.x + x, box.y + y);
   await expect(page.locator('[data-toy-type]')).toHaveCount(1, { timeout: 5000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(400);                      // past any tap sequence
   return page.locator('[data-toy-type]').first().boundingBox();
 }

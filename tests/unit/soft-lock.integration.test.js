@@ -23,6 +23,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { _clearSvgTextCache } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init:               vi.fn(),
@@ -109,11 +110,12 @@ async function bootPeerB(extraToys = []) {
   // Exactly index.html's initialization order: setLocalState BEFORE boot().
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   return { App, ydoc, awareness }

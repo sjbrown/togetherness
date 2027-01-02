@@ -4,7 +4,7 @@
  *
  * A deck is a literal collection of cards, ordered, so the last is the top
  * card. Its markup provides .tt_contents, .deck_name_label (with
- * .text_deck_name_label > .tspan_deck_name) and .deck_summary (with
+ * .text_deck_name_label > .tt_name) and .deck_summary (with
  * .tspan_count). None of the platform's hook names are defined here, so
  * the platform never calls this namespace on its own; each deck toy calls
  * it from its own hooks.
@@ -23,7 +23,7 @@ var deck = {
   CARD_HEIGHT: 150,
 
   // The deck-name label's text is 8px monospace, about 0.6em per character.
-  // Past LABEL_MAX it is squeezed to fit the pill.
+  // Past LABEL_MAX it is squeezed to fit the readyMenu.
   LABEL_ADVANCE: 4.8,
   LABEL_MAX: 62,
 
@@ -49,19 +49,24 @@ var deck = {
     else      label.setAttribute('display', 'none')
   },
 
-  // The label's tspan is the deck name; cards dealt from or taken into the
+  // The label's tt_name is the deck name; cards dealt from or taken into the
   // deck carry it in data-home-deck.
   deck_name: function(elem) {
-    return elem.querySelector('.tspan_deck_name')?.textContent ?? ''
+    return deck._name_el(elem)?.textContent ?? ''
   },
 
   set_deck_name: function(elem, deckName) {
-    const tspan = elem.querySelector('.tspan_deck_name')
+    const tspan = deck._name_el(elem)
     if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
     deck.fit_label(elem)
   },
 
-  // Squeezes the label's text into the pill only when it would overflow.
+  // The deck's own tt_name, never that of a toy in its contents.
+  _name_el: function(elem) {
+    return elem.querySelector(':scope > svg > .deck_name_label .tt_name')
+  },
+
+  // Squeezes the label's text into the readyMenu only when it would overflow.
   // Counts characters rather than measuring, so the result is plain
   // attributes in the file.
   fit_label: function(elem) {
@@ -78,15 +83,15 @@ var deck = {
   },
 
   // The Edit-panel toggles every deck has, for its editableFields.
-  editable_fields: function(elem) {
+  editable_fields: function(elem, defaults) {
     return {
       values: {
         show_count: deck.show_count(elem),
         show_deck_name: deck.show_deck_name(elem),
       },
       types: {
-        show_count: { kind: 'bool', show: ['edit'] },
-        show_deck_name: { kind: 'bool', show: ['edit'] },
+        show_count: defaults.show_count,
+        show_deck_name: defaults.show_deck_name,
       },
     }
   },
@@ -97,7 +102,7 @@ var deck = {
     if (editData.show_deck_name !== undefined) deck.set_show_deck_name(elem, !!editData.show_deck_name)
   },
 
-  // What a deck's contents_change_handler does.
+  // What a deck's on_contents_changed does.
   refresh: function(elem) {
     deck.ingest_all(elem)
     deck.arrange_all(elem)

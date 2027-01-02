@@ -17,11 +17,11 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   addToyEl, buildToyEl, svgTextToDom,
   applyResize, applyMove,
-  findEl, listEls, layerData, getTtState, editEl,
+  findEl, listEls, layerData, editEl,
   _getScriptsFragment,
   _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
-import { addToy } from '../helpers/toys.js'
+import { addToy, toyState } from '../helpers/toys.js'
 
 const SVG_NS  = 'http://www.w3.org/2000/svg'
 const __dir   = path.dirname(fileURLToPath(import.meta.url))
@@ -164,10 +164,10 @@ describe('applyMove', () => {
 })
 
 describe('DOM readers', () => {
-  test('getTtState reports id/type/color/centre', () => {
+  test('buildToyEl writes id, type, color and centre', () => {
     const { toyEl } = buildToyEl(
       { id: 'die1', toyType: 'dice_d6', x: 40, y: 60, color: '#00ff00' }, D6_SVG)
-    expect(getTtState(toyEl)).toMatchObject({
+    expect(toyState(toyEl)).toMatchObject({
       id: 'die1', toyType: 'dice_d6', color: '#00ff00', cx: 40, cy: 60,
     })
   })
@@ -205,11 +205,11 @@ describe('DOM readers', () => {
     expect(listEls(layerEl).map(el => el.getAttribute('data-id'))).toEqual(['tray1'])
   })
 
-  test('getTtState reflects an editEl colour change', () => {
+  test('editEl records the colour on the toy', () => {
     const { toyEl } = buildToyEl(
       { id: 'die1', toyType: 'dice_d6', x: 0, y: 0, color: '#ffffff' }, D6_SVG)
 
     editEl(toyEl, { color: '#123456' })
-    expect(getTtState(toyEl).color).toBe('#123456')
+    expect(toyState(toyEl).color).toBe('#123456')
   })
 })

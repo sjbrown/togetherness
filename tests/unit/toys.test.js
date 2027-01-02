@@ -5,8 +5,8 @@ import { fileURLToPath } from 'url'
 import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  svgTextToDom,  addToyEl, deleteEl, TOY_TYPES, TOOLS,
-  getGeom, getTtStateSchema, editEl, previewEdit, reparentEl, findEl,
+  svgTextToDom,  addToyEl, deleteEl,
+  getGeom, getEditFields, editEl, previewEdit, reparentEl, findEl,
   hslToRgb, colorMatrixValues, selectModes, nextSelectMode,
   _clearSvgTextCache, _resetToyScriptState, activateLayerToyScripts,
   newToyId, _getScriptsFragment, initializeToy,
@@ -423,23 +423,23 @@ describe('selectModes / nextSelectMode', () => {
 
   test('selectModes always includes sel-action, plus sel-resize/sel-rotate/sel-rummage per class', () => {
     expect(selectModes(makeToyDom())).toEqual(['sel-action'])
-    expect(selectModes(makeToyDom(['tt-mode-resize']))).toEqual(['sel-action', 'sel-resize'])
-    expect(selectModes(makeToyDom(['tt_able_rotate']))).toEqual(['sel-action', 'sel-rotate'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt_able_rotate']))).toEqual(['sel-action', 'sel-resize', 'sel-rotate'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt-mode-rummage']))).toEqual(['sel-action', 'sel-resize', 'sel-rummage'])
-    expect(selectModes(makeToyDom(['tt-mode-resize', 'tt_able_rotate', 'tt-mode-rummage'])))
+    expect(selectModes(makeToyDom(['tt_mode_resize']))).toEqual(['sel-action', 'sel-resize'])
+    expect(selectModes(makeToyDom(['tt_mode_rotate']))).toEqual(['sel-action', 'sel-rotate'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rotate']))).toEqual(['sel-action', 'sel-resize', 'sel-rotate'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rummage']))).toEqual(['sel-action', 'sel-resize', 'sel-rummage'])
+    expect(selectModes(makeToyDom(['tt_mode_resize', 'tt_mode_rotate', 'tt_mode_rummage'])))
       .toEqual(['sel-action', 'sel-resize', 'sel-rotate', 'sel-rummage'])
   })
 
   test('nextSelectMode cycles sel-action <-> sel-rotate for a rotatable toy (chip, single_poker_card)', () => {
-    const domEl = makeToyDom(['tt_able_rotate'])
+    const domEl = makeToyDom(['tt_mode_rotate'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-rotate')
     expect(nextSelectMode(domEl, 'sel-rotate')).toBe('sel-action')
   })
 
   test('nextSelectMode cycles through resize then rotate for a toy declaring both', () => {
-    const domEl = makeToyDom(['tt-mode-resize', 'tt_able_rotate'])
+    const domEl = makeToyDom(['tt_mode_resize', 'tt_mode_rotate'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-rotate')
@@ -447,7 +447,7 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('nextSelectMode cycles sel-action <-> sel-resize for a resizable toy', () => {
-    const domEl = makeToyDom(['tt-mode-resize'])
+    const domEl = makeToyDom(['tt_mode_resize'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-action')
@@ -460,7 +460,7 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('nextSelectMode cycles through rummage for a toy that declares it', () => {
-    const domEl = makeToyDom(['tt-mode-resize', 'tt-mode-rummage'])
+    const domEl = makeToyDom(['tt_mode_resize', 'tt_mode_rummage'])
     expect(nextSelectMode(domEl, null)).toBe('sel-action')
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-resize')
     expect(nextSelectMode(domEl, 'sel-resize')).toBe('sel-rummage')
@@ -468,14 +468,14 @@ describe('selectModes / nextSelectMode', () => {
   })
 
   test('a toy with only the rummage capability cycles sel-action <-> sel-rummage', () => {
-    const domEl = makeToyDom(['tt-mode-rummage'])
+    const domEl = makeToyDom(['tt_mode_rummage'])
     expect(nextSelectMode(domEl, 'sel-action')).toBe('sel-rummage')
     expect(nextSelectMode(domEl, 'sel-rummage')).toBe('sel-action')
   })
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Rotation. Only tt_able_rotate toys rotate, always
+// Rotation. Only tt_mode_rotate toys rotate, always
 // about their own fixed centre -- no placeable pivot the way a rect's
 // sel-rotate-pivot has, so this is deliberately the simple half of
 // layer_drawing.js's rotation design: a degree count and nothing else.
@@ -492,7 +492,7 @@ describe('rotation (toys)', () => {
     const g = document.createElementNS(NS, 'g')
     g.setAttribute('data-id', 't1')
     const svg = document.createElementNS(NS, 'svg')
-    svg.setAttribute('class', 'chip tt_able_rotate')
+    svg.setAttribute('class', 'chip tt_mode_rotate')
     svg.setAttribute('x', String(x))
     svg.setAttribute('y', String(y))
     svg.setAttribute('width', String(width))
@@ -509,8 +509,8 @@ describe('rotation (toys)', () => {
   }
   const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
-  test('chips/cards turn in 45° steps, not layer_drawing.js\'s 15°', () => {
-    expect(ROTATE_SNAP_DEG).toBe(45)
+  test('toys turn in 15° steps, so hexes can turn by 60°', () => {
+    expect(ROTATE_SNAP_DEG).toBe(15)
   })
 
   test('getRotation reads data-rotate off the OUTER <g>, defaulting to 0', () => {
@@ -596,6 +596,10 @@ describe('rotation (toys)', () => {
 
   test('applyResize re-pivots a rotated toy on its new size', () => {
     const g = makeRotatableToyDom({ x: 0, y: 0, width: 100, height: 100, rotate: 45 })
+    // A tt_wh_follow_resize part makes the toy reflow, so its viewBox tracks the new size.
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    bg.setAttribute('class', 't1__tt_wh_follow_resize')
+    g.querySelector(':scope > svg').appendChild(bg)
     syncRotation(g)
     expect(rotorOf(g).getAttribute('transform')).toBe('rotate(45 50 50)')
 
@@ -723,14 +727,14 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     }))
   })
 
-  test('getTtStateSchema includes color for a placed tray_sum — data-driven on its own feColorMatrix, not its toyType', async () => {
+  test('getEditFields includes color for a placed tray_sum — data-driven on its own feColorMatrix, not its toyType', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const trayEl = await addToy(ydoc, layerEl, { id: 'tray1', toyType: 'tray_sum', x: 0, y: 0, color: '#5e7ea8' })
 
-    const traySchema = getTtStateSchema(trayEl)
-    expect(traySchema.types).toHaveProperty('color', 'color-hsl')
-    expect(traySchema.color).toBe('#5e7ea8')
+    const fields = getEditFields(trayEl)
+    expect(fields.types.color).toMatchObject({ type: 'string', format: 'color' })
+    expect(fields.values.color).toBe('#5e7ea8')
   })
 
   test('editEl() writes a new name into a tray_sum\'s own .tspan_name', async () => {
@@ -740,7 +744,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
 
     editEl(trayEl, { name: 'loot' })
 
-    expect(getTtStateSchema(trayEl).name).toBe('loot')
+    expect(getEditFields(trayEl).values.name).toBe('loot')
   })
 
   test('editEl() hands name, already written, to the toy\'s own applyEdit; a color-only edit does not call it', async () => {
@@ -751,7 +755,7 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     await new Promise(r => setTimeout(r, 0))
     const ns = globalThis[getNamespacesForType('tray_sum')[0]]
     const seen = []
-    ns.applyEdit = (el, data) => seen.push([getTtStateSchema(el).name, data])
+    ns.applyEdit = (el, data) => seen.push([getEditFields(el).values.name, data])
     try {
       editEl(trayEl, { color: 'hsl(0, 100%, 50%)' })
       editEl(trayEl, { color: 'hsl(0, 100%, 50%)', name: 'loot' })
@@ -773,16 +777,16 @@ describe('tray_sum: color option + editable name (real assets)', () => {
     editEl(layerEl.querySelector('[data-id="inner"]'), { name: 'inner-loot' })
     reparentEl(layerEl, 'inner', 'outer')
 
-    const innerBefore = getTtStateSchema(layerEl.querySelector('[data-id="inner"]'))
-    expect(innerBefore.name).toBe('inner-loot')
+    const innerBefore = getEditFields(layerEl.querySelector('[data-id="inner"]'))
+    expect(innerBefore.values.name).toBe('inner-loot')
 
     editEl(layerEl.querySelector('[data-id="outer"]'), { color: 'hsl(0, 100%, 50%)', name: 'outer-loot' })
 
-    const outerAfter = getTtStateSchema(layerEl.querySelector('[data-id="outer"]'))
-    const innerAfter = getTtStateSchema(layerEl.querySelector('[data-id="inner"]'))
-    expect(outerAfter.name).toBe('outer-loot')       // outer got its own edit
-    expect(innerAfter.name).toBe('inner-loot')       // inner's own name untouched
-    expect(innerAfter.color).toBe(innerBefore.color) // inner's own color untouched
+    const outerAfter = getEditFields(layerEl.querySelector('[data-id="outer"]'))
+    const innerAfter = getEditFields(layerEl.querySelector('[data-id="inner"]'))
+    expect(outerAfter.values.name).toBe('outer-loot')       // outer got its own edit
+    expect(innerAfter.values.name).toBe('inner-loot')       // inner's own name untouched
+    expect(innerAfter.values.color).toBe(innerBefore.values.color) // inner's own color untouched
   })
 })
 
@@ -919,7 +923,7 @@ describe('token_glass: value from the Tools panel range slider (real assets)', (
 // reads two keys (suit, rank) off it instead of one. This block covers
 // single_poker_card's own side of that contract, plus its
 // editableFields/applyEdit hooks — layer_toys.js's generic
-// getTtStateSchema/editEl/previewEdit delegate any non-color/name field
+// getEditFields/editEl/previewEdit delegate any non-color/name field
 // to whichever namespace declares them.
 describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (real assets)', () => {
   beforeEach(() => {
@@ -1041,18 +1045,18 @@ describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (r
     expect(cardEl.getAttribute('data-above')).toBe('')                    // links are not carried over
   })
 
-  test('getTtStateSchema offers no suit/rank fields: a card\'s identity is fixed after initialization', async () => {
+  test('getEditFields offers no suit/rank fields: a card\'s identity is fixed after initialization', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const cardEl = await placedCard(ydoc, layerEl)
     initializeToy(ydoc, layerEl, cardEl, 'single_poker_card', 'tester', 'test-table', { color: '#fff', suit: 2, rank: 7 })
 
-    const schema = getTtStateSchema(cardEl)
+    const fields = getEditFields(cardEl)
 
-    expect(schema).not.toHaveProperty('suit')
-    expect(schema).not.toHaveProperty('rank')
-    expect(schema.types).not.toHaveProperty('suit')
-    expect(schema.types).not.toHaveProperty('rank')
+    expect(fields.values).not.toHaveProperty('suit')
+    expect(fields.values).not.toHaveProperty('rank')
+    expect(fields.types).not.toHaveProperty('suit')
+    expect(fields.types).not.toHaveProperty('rank')
   })
 
   test('editEl({ suit, rank }) does not repaint a placed card', async () => {
@@ -1083,12 +1087,12 @@ describe('single_poker_card: suit/rank from the Tools panel, fixed afterwards (r
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// tt_able_rotate on the real template files. Everything above tests the
+// tt_mode_rotate on the real template files. Everything above tests the
 // GENERIC mechanism against a synthetic fixture; this closes the loop
 // against the two actual files the class was added to.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('chip and single_poker_card carry tt_able_rotate on their real template files', () => {
+describe('chip and single_poker_card carry tt_mode_rotate on their real template files', () => {
   beforeEach(() => {
     _resetToyScriptState()
     vi.stubGlobal('fetch', vi.fn(async (url) => {
@@ -1098,17 +1102,17 @@ describe('chip and single_poker_card carry tt_able_rotate on their real template
     }))
   })
 
-  test('chip.svg’s own root <svg> declares tt_able_rotate', () => {
+  test('chip.svg’s own root <svg> declares tt_mode_rotate', () => {
     const svgEl = importRoot(CHIP_SVG, 'P__')
-    expect(svgEl.classList.contains('tt_able_rotate')).toBe(true)
+    expect(svgEl.classList.contains('tt_mode_rotate')).toBe(true)
     // Still a chip, still stackable — the addition, not a replacement.
     expect(svgEl.classList.contains('chip')).toBe(true)
     expect(svgEl.classList.contains('stackable')).toBe(true)
   })
 
-  test('single_poker_card.svg’s own root <svg> declares tt_able_rotate', () => {
+  test('single_poker_card.svg’s own root <svg> declares tt_mode_rotate', () => {
     const svgEl = importRoot(SINGLE_POKER_CARD_SVG, 'P__')
-    expect(svgEl.classList.contains('tt_able_rotate')).toBe(true)
+    expect(svgEl.classList.contains('tt_mode_rotate')).toBe(true)
     expect(svgEl.classList.contains('card')).toBe(true)
   })
 
@@ -1126,7 +1130,7 @@ describe('chip and single_poker_card carry tt_able_rotate on their real template
     expect(selectModes(cardEl)).toContain('sel-rotate')
   })
 
-  test('neither template declares tt-mode-resize — rotation does not imply resizability', async () => {
+  test('neither template declares tt_mode_resize — rotation does not imply resizability', async () => {
     const ydoc = new Y.Doc()
     const layerEl = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     const chipEl = await addToy(ydoc, layerEl, { id: 'chip1', toyType: 'chip', x: 0, y: 0, color: '#fff' })

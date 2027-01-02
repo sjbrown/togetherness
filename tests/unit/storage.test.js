@@ -209,8 +209,11 @@ describe('populateFromSvgDoc', () => {
       expect(getOps(ydoc, BOUN_POS_LAYER).size).toBe(0)
 
       const [boundary, posSet] = result.importedBounPosEls
-      expect(BounPos.getTtState(boundary)).toMatchObject({ id: 'tt-b-v1-abc', 'data-tt-matches': '.Hand', x: 10, y: 20, w: 100, h: 50 })
-      expect(BounPos.getTtState(posSet)).toMatchObject({ bounPosType: 'pos-set', genType: 'square' })
+      expect(boundary.getAttribute('id')).toBe('tt-b-v1-abc')
+      expect(boundary.getAttribute('data-tt-matches')).toBe('.Hand')
+      expect(BounPos.getGeom(boundary)).toEqual({ x: 10, y: 20, width: 100, height: 50 })
+      expect(posSet.getAttribute('data-bounpos-type')).toBe('pos-set')
+      expect(posSet.getAttribute('data-gen-type')).toBe('square')
       expect(boundary.getAttribute('data-module')).toBe('boun_pos')
     })
 

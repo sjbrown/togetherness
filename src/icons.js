@@ -59,15 +59,15 @@ export const ICON_DEFS = {
   'eye':     '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   'eye-off': '<path d="M17.94 17.94A10.1 10.1 0 0 1 12 20c-6 0-10-8-10-8a17.5 17.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.77 9.77 0 0 1 12 4c6 0 10 8 10 8a17.4 17.4 0 0 1-2.44 3.45"/><line x1="2" y1="2" x2="22" y2="22"/>',
   'edit-tab': '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
-  // Duplicated from 'edit-tab' — same pencil glyph, used for the pill/toy-menu
+  // Duplicated from 'edit-tab' — same pencil glyph, used for the readyMenu/toy-menu
   // "Edit" action. May diverge from the panel tab icon later.
   'edit':     '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
-  // Three-dot "more" glyph — the pill's no-selection section 4, opens the
+  // Three-dot "more" glyph — the readyMenu's no-selection section 4, opens the
   // full Tools Panel.
   'ellipsis': '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   // Static 24x24 version of the canvas-space action-affordance asterisk
   // (see drawAsteriskGlyph below) — three spokes 120° apart, same shape,
-  // fixed size. Used for a toy's menu (namespace) actions in the pill.
+  // fixed size. Used for a toy's menu (namespace) actions in the readyMenu.
   'asterisk': '<line x1="12" y1="5" x2="12" y2="19"/><line x1="6.1" y1="8.5" x2="17.9" y2="15.5"/><line x1="17.9" y1="8.5" x2="6.1" y2="15.5"/>',
 };
 

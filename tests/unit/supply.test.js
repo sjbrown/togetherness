@@ -60,8 +60,8 @@ function freshLayer() {
   return layerEl
 }
 
-// tray_sum, dice_d6, chip, and (now that it's a real TOOLS entry) supply
-// are all TOY_TYPES-registered, so scriptsForType() always re-fetches
+// tray_sum, dice_d6, chip, and supply
+// are all in the toy registry, so scriptsForType() always re-fetches
 // each one's own .svg for activation regardless of how it was placed —
 // an unregistered type would fall back to reading its already-hoisted
 // scripts instead, but none of the four toys here are unregistered.
@@ -442,6 +442,22 @@ describe('supply — borrows a landed toy\u2019s color, then gives it back', () 
     api.applyMoveCommit(findEl(layerEl, 'chipA'), 500, 500) // pick it back up, move away
     unbind()
 
+    expect(supplyEl.getAttribute('data-color')).toBe('#123456')
+    expect(supplyEl.getAttribute('data-orig-color')).toBeFalsy()
+  })
+
+  test('resizing supply out from under the chip lets it go, as picking the chip up does', async () => {
+    const { layerEl, api, unbind, supplyPoint } = await setUp()
+    const supplyEl = findEl(layerEl, 'supply1')
+    api.applyMoveCommit(api.find('chipA'), supplyPoint.cx, supplyPoint.cy)
+    expect(supplyEl.getAttribute('data-below')).toBe('chipA') // sanity: seated
+
+    const svg = supplyEl.querySelector(':scope > svg')
+    api.applyResize(supplyEl, Number(svg.getAttribute('x')), Number(svg.getAttribute('y')), 300, 450)
+    unbind()
+
+    expect(getAnchor(findEl(layerEl, 'chipA'))).toEqual({ x: supplyPoint.cx, y: supplyPoint.cy }) // left behind
+    expect(supplyEl.getAttribute('data-below')).toBe('')
     expect(supplyEl.getAttribute('data-color')).toBe('#123456')
     expect(supplyEl.getAttribute('data-orig-color')).toBeFalsy()
   })

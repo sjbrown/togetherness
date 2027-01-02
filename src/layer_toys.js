@@ -36,6 +36,7 @@ import * as OpLayer from './op_layer.js';
 import * as Geometry from './geometry.js';
 import { ROTATE_ATTR, CENTER_PIVOT, getRotation, rotationCenter } from './geometry.js';
 import { defaultParams } from './ui_radial.js';
+import { toyTypeDef, registeredToyTypes } from './toy_registry.js';
 
 // ── ID helpers ────────────────────────────────────────────────────────────────
 
@@ -338,7 +339,7 @@ export function extractScripts(root) {
  * inside the same transaction that places the toy.
  *
  * Records data-toy-type alongside data-namespace, so a foreign toyType —
- * one with no local TOY_TYPES entry, and therefore no file to fetch —
+ * one with no entry in the table's toy registry, and therefore no file to fetch —
  * can still recover its own scripts later (see scriptsForType) by
  * filtering this fragment on toyType instead of activating by namespace
  * directly. Assumes inline namespace ↔ toyType is 1:1, true of every real
@@ -390,6 +391,7 @@ export function svgTextToDom(svgText, prefix) {
     ['tt_contents',          prefix + 'tt_contents'],
     ['tt_positions',         prefix + 'tt_positions'],
     ['tt_wh_follow_resize',  prefix + 'tt_wh_follow_resize'],
+    ['tt_xy_follow_resize',  prefix + 'tt_xy_follow_resize'],
     ['tt_colored',           prefix + 'tt_colored'],
     ['tt_color_filter',      prefix + 'tt_color_filter'],
     ['tt_name',              prefix + 'tt_name'],
@@ -443,13 +445,14 @@ export function buildToyEl(attrs, svgText) {
 }
 
 /**
- * The options a tool's toy is initialized with: its colour plus every
- * declared tool option's current value.
+ * The options a tool's toy is initialized with: every declared param's
+ * current value, plus its colour. A toy that paints itself directly has a
+ * `fill` param instead of `color`, and its fill counts as its colour.
  */
 export function toolInitArgs(def, params, fallbackColor) {
   return {
-    color: params.fill ?? fallbackColor,
-    ...Object.fromEntries((def.options ?? []).map(o => [o.key, params[o.key]])),
+    ...Object.fromEntries(Object.keys(def.params?.properties ?? {}).map(key => [key, params[key]])),
+    color: params.color ?? params.fill ?? fallbackColor,
   }
 }
 
@@ -483,14 +486,14 @@ export function addToyEl(ydoc, layerEl, attrs, svgText) {
 
 /**
  * Fetch a toyType's SVG template text, using/warming _svgTextCache.
- * Throws if toyType isn't registered in TOY_TYPES or the fetch fails.
+ * Throws if toyType isn't in the table's toy registry or the fetch fails.
  */
 export async function fetchToySvgText(toyType) {
   let svgText = _svgTextCache.get(toyType)
   if (svgText) return svgText
-  const def = TOY_TYPES[toyType]
+  const def = toyTypeDef(toyType)
   if (!def) throw new Error(`unknown toy type: ${toyType}`)
-  const res = await fetch(`toy/${def.file}`)
+  const res = await fetch(def.url)
   if (!res.ok) throw new Error(`failed to load ${def.file}: ${res.status}`)
   svgText = await res.text()
   _svgTextCache.set(toyType, svgText)
@@ -670,7 +673,7 @@ export function addClonedToyEl(layerEl, sourceEl, newId, x, y) {
  * folds into the same gesture (a batch delete, see OpLayer.makeOpLayerAPI).
  * Returns true if found and removed, false otherwise.
  *
- * Does not run the contents_change_handler cascade itself; the layer's
+ * Does not run the on_contents_changed cascade itself; the layer's
  * afterCapture hook runs it for whatever container the toy left.
  */
 export function deleteEl(layerEl, id) {
@@ -694,7 +697,7 @@ export function deleteEl(layerEl, id) {
  *    match (see acceptsToy)
  *  - containerElId is id itself, or one of id's own contained toys
  *
- * Also directly (synchronously) runs contents_change_handler for the
+ * Also directly (synchronously) runs on_contents_changed for the
  * container being entered and, if el was already sitting inside one, the
  * container being left
  * Note, there's also an end-of-gesture scan (runContentsChangeCascadeInto)
@@ -1115,6 +1118,54 @@ export function arrivingPositionEvents(layerEl, el, x, y) {
 }
 
 /**
+ * Every seat el takes part in, as { ownerId, positionId, movingId }: el
+ * sitting on another toy's position, and other toys sitting on el's own.
+ * Seated means exactly on the circle's centre, as ownersAtPoint and
+ * directOccupantIds have it.
+ */
+export function seatsOf(layerEl, el) {
+  if (!layerEl || !el) return []
+  const selfId = el.getAttribute('data-id')
+  const seats = []
+  // Only a top-level toy's anchor is in canvas space.
+  if (el.parentNode === layerEl && getGeom(el)) {
+    const a = getAnchor(el)
+    for (const { ownerId, positionId } of ownersAtPoint(layerEl, a.x, a.y, selfId)) {
+      seats.push({ ownerId, positionId, movingId: selfId })
+    }
+  }
+  const layerInv = layerEl.getScreenCTM?.()?.inverse?.() ?? null
+  const { g, canvasCircles } = getPositionsMeta(el, layerInv)
+  if (!g) return seats
+  for (const other of layerEl.querySelectorAll(':scope > [data-id]')) {
+    const id = other.getAttribute('data-id')
+    if (id === selfId || !getGeom(other)) continue
+    const a = getAnchor(other)
+    for (const c of canvasCircles) {
+      if (a.x === c.cx && a.y === c.cy) seats.push({ ownerId: selfId, positionId: c.id, movingId: id })
+    }
+  }
+  return seats
+}
+
+/**
+ * The on_position_vacated / on_depart_position pairs for each of
+ * seatsBefore (from seatsOf) that no longer holds, say after a resize
+ * moved el's circles or its own centre.
+ */
+export function vacatedPositionEvents(layerEl, el, seatsBefore) {
+  const key = s => `${s.ownerId}|${s.positionId}|${s.movingId}`
+  const still = new Set(seatsOf(layerEl, el).map(key))
+  const events = []
+  for (const s of seatsBefore) {
+    if (still.has(key(s))) continue
+    events.push({ fnName: 'on_position_vacated', elemId: s.ownerId,  ...s })
+    events.push({ fnName: 'on_depart_position',  elemId: s.movingId, ...s })
+  }
+  return events
+}
+
+/**
  * Bring el to the topmost z-order among top-level toys, then recursively
  * do the same for whatever's currently stacked on el's OWN tt_positions —
  * and for whatever's stacked on THEIR positions, and so on down the whole
@@ -1187,14 +1238,16 @@ export function moveToyAndStack(layerEl, el, x, y) {
 
 // ── Rotation ─────────────────────────────────────────────────────────────────
 // The model is geometry.js's. Offered when a toy's embedded <svg> declares
-// class="tt_able_rotate", always about the toy's own centre. data-rotate
+// class="tt_mode_rotate", always about the toy's centre. data-rotate
 // lives on the outer <g>; the transform is drawn on the <svg>'s .tt_rotor,
 // in viewBox units, so it depends only on the toy's size.
 
-// Chips/cards' own rotation step, in degrees -- a fixed grain, not user-adjustable.
-export const ROTATE_SNAP_DEG = 45
+export const ROTATE_SNAP_DEG = 15
 
-/** A toy's rotation resolved against geometry: { deg, cx, cy } about its centre, or null when unrotated. */
+/**
+ * A toy's rotation resolved against geometry: { deg, cx, cy } about
+ * its centre, or null when unrotated.
+ */
 export function resolveRotation(domEl, geom = getGeom(domEl)) {
   return Geometry.resolveRotation(domEl, geom, CENTER_PIVOT)
 }
@@ -1227,7 +1280,7 @@ export function syncRotation(domEl) {
   else           rotor.removeAttribute('transform')
 }
 
-// No tt_able_rotate guard: selectModes already gates the whole rotate
+// No tt_mode_rotate guard: selectModes already gates the whole rotate
 // gesture behind offering 'sel-rotate' in the first place.
 export function applyRotate(domEl, deg) {
   if (!domEl) return
@@ -1238,13 +1291,13 @@ export function applyRotate(domEl, deg) {
 export function selectModes(domEl) {
   const ownSvg = domEl?.querySelector?.(':scope > svg')
   let modes = ['sel-action']
-  if (!!ownSvg?.classList.contains('tt-mode-resize')) {
+  if (!!ownSvg?.classList.contains('tt_mode_resize')) {
     modes.push('sel-resize')
   }
-  if (!!ownSvg?.classList.contains('tt_able_rotate')) {
+  if (!!ownSvg?.classList.contains('tt_mode_rotate')) {
     modes.push('sel-rotate')
   }
-  if (!!ownSvg?.classList.contains('tt-mode-rummage')) {
+  if (!!ownSvg?.classList.contains('tt_mode_rummage')) {
     modes.push('sel-rummage')
   }
   return modes
@@ -1322,6 +1375,65 @@ export function computeResize(mode, startRect, corner, px, py, domEl) {
 }
 
 /**
+ * Whether a resize rewrites the toy's viewBox to its new size. Only a toy
+ * with tt_wh_follow_resize or tt_xy_follow_resize parts reflows into the new
+ * space; any other keeps its viewBox, so its artwork scales with the toy
+ * (see supply.svg).
+ */
+export function resizeReflows(svgEl, toyId) {
+  return !!toyId && !!svgEl?.querySelector(
+    `.${toyId}__tt_wh_follow_resize, .${toyId}__tt_xy_follow_resize`)
+}
+
+// The position attributes tt_xy_follow_resize scales, per tag. A sized
+// element keeps its centre proportional, not its top-left corner.
+const XY_FOLLOW_ATTRS = {
+  circle:  { x: 'cx', y: 'cy' },
+  ellipse: { x: 'cx', y: 'cy' },
+  rect:    { x: 'x', y: 'y', w: 'width', h: 'height' },
+  svg:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  use:     { x: 'x', y: 'y', w: 'width', h: 'height' },
+  image:   { x: 'x', y: 'y', w: 'width', h: 'height' },
+  text:    { x: 'x', y: 'y' },
+}
+
+// A plain number only: a percentage or a list is left alone.
+function plainNumber(el, attr) {
+  const v = el.getAttribute(attr)
+  return v != null && /^\s*-?[\d.]+(e-?\d+)?\s*$/i.test(v) ? Number(v) : null
+}
+
+function scaleCoord(el, attr, sizeAttr, k) {
+  const v = plainNumber(el, attr)
+  if (v == null) return
+  const size = (sizeAttr && plainNumber(el, sizeAttr)) || 0
+  const next = (v + size / 2) * k - size / 2
+  el.setAttribute(attr, String(Math.round(next * 1000) / 1000))
+}
+
+/**
+ * Lay a reflowing toy's own parts out for its new size, (w0, h0) -> (w, h):
+ * tt_wh_follow_resize parts take the new width/height, and
+ * tt_xy_follow_resize parts move in proportion, keeping their own size.
+ * Shared by applyResize and the overlay's resize ghost, so the drag preview
+ * matches the commit.
+ */
+export function followResize(svgEl, toyId, w0, h0, w, h) {
+  if (!svgEl || !toyId) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
+    el.setAttribute('width',  String(w))
+    el.setAttribute('height', String(h))
+  }
+  if (!(w0 > 0) || !(h0 > 0)) return
+  for (const el of svgEl.querySelectorAll(`.${toyId}__tt_xy_follow_resize`)) {
+    const attrs = XY_FOLLOW_ATTRS[el.localName]
+    if (!attrs) continue
+    scaleCoord(el, attrs.x, attrs.w, w / w0)
+    scaleCoord(el, attrs.y, attrs.h, h / h0)
+  }
+}
+
+/**
  * Apply a resize to a live DOM element. Call inside a gesture.
  * domEl is the rendered <g> wrapper.
  */
@@ -1333,20 +1445,18 @@ export function applyResize(domEl, x, y, width, height) {
   const { min, max } = resizeLimits(domEl)
   const w = clampResizeDim(width,  min.w, max.w)
   const h = clampResizeDim(height, min.h, max.h)
+  const w0 = parseFloat(domSvg.getAttribute('width'))
+  const h0 = parseFloat(domSvg.getAttribute('height'))
 
   domSvg.setAttribute('x', String(Math.round(x)))
   domSvg.setAttribute('y', String(Math.round(y)))
   domSvg.setAttribute('width',  String(w))
   domSvg.setAttribute('height', String(h))
-  domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  if (resizeReflows(domSvg, toyId)) domSvg.setAttribute('viewBox', `0 0 ${w} ${h}`)
   // Keeps a resized toy's rotation pivot centred on its new size.
   syncRotation(domEl)
 
-  if (!toyId) return
-  for (const el of domSvg.querySelectorAll(`.${toyId}__tt_wh_follow_resize`)) {
-    el.setAttribute('width',  String(w))
-    el.setAttribute('height', String(h))
-  }
+  followResize(domSvg, toyId, w0, h0, w, h)
 }
 
 // ── scoped id lookup for toy handler code ($) ───────────────────────────────
@@ -1398,256 +1508,47 @@ export function layerData(layerEl) {
   return listEls(layerEl).map(toyData)
 }
 
-/** Snapshot a rendered toy's state: id, type, color and centre. */
-export function getTtState(toyEl) {
-  if (!toyEl) return null
-  const id      = toyEl.getAttribute('data-id')
-  const toyType = toyEl.getAttribute('data-toy-type')
-  const color   = toyEl.getAttribute('data-color') ?? '#888'
-  const svgEl   = toyEl.querySelector(':scope > svg')
-  const x       = svgEl ? Number(svgEl.getAttribute('x') ?? 0) : 0
-  const y       = svgEl ? Number(svgEl.getAttribute('y') ?? 0) : 0
-  const width   = svgEl ? Number(svgEl.getAttribute('width')  ?? FALLBACK_TOY_SIZE) : FALLBACK_TOY_SIZE
-  const height  = svgEl ? Number(svgEl.getAttribute('height') ?? FALLBACK_TOY_SIZE) : FALLBACK_TOY_SIZE
-  return { id, toyType, color, cx: x + width / 2, cy: y + height / 2 }
-}
-
-export const TOOLS = [
-  {
-    name:    'd6',
-    toyType: 'dice_d6',
-    file: 'dice_d6.svg',
-    label: 'D6',
-    iconUrl: 'toy/dice_d6.svg',
-    layer:   'toys',
-    defaults: { fill: '#f8f8e5' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Die color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'polyhedron',
-    toyType: 'polyhedron',
-    file: 'polyhedron.svg',
-    label: 'Polyhedron',
-    iconUrl: 'toy/polyhedron.svg',
-    layer:   'toys',
-    defaults: { fill: '#f8f8e5', numFaces: 20, showNumFaces: true },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Die color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'numFaces', label: 'Faces', min: 2, max: 100, step: 1, show: ['add'] },
-      { kind: 'bool', key: 'showNumFaces', label: 'Show face count', show: ['add'] },
-    ],
-  },
-  {
-    name:    'meeple',
-    toyType: 'meeple',
-    file: 'meeple.svg',
-    label: 'Meeple',
-    iconUrl: 'toy/meeple.svg',
-    layer:   'toys',
-    defaults: { fill: '#e8d800', size: 1, orientation: 1 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Meeple color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'size', label: 'Size', min: 1, max: 2, step: 1, show: ['add'] },
-      { kind: 'number', key: 'orientation', label: 'Orientation', min: 1, max: 2, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'chip',
-    toyType: 'chip',
-    file: 'chip.svg',
-    label: 'Chip',
-    iconUrl: 'toy/chip.svg',
-    layer:   'toys',
-    defaults: { fill: '#0808e5', value: 5 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Chip color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'value', label: 'Chip value', min: 1, max: 25, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'bag',
-    toyType: 'bag',
-    file: 'bag.svg',
-    label: 'Bag',
-    iconUrl: 'toy/bag.svg',
-    layer:   'toys',
-    defaults: { fill: '#311' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Bag color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'supply',
-    toyType: 'supply',
-    file: 'supply.svg',
-    label: 'Supply',
-    iconUrl: 'toy/supply.svg',
-    layer:   'toys',
-    defaults: { fill: '#fafafa' },
-    options: [],
-  },
-  {
-    name:    'tray_sum',
-    toyType: 'tray_sum',
-    file: 'tray_sum.svg',
-    label: 'Sum Tray',
-    iconUrl: 'toy/tray_sum.svg',
-    layer:   'toys',
-    defaults: { fill: '#fefed8' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Tray color', show: ['add', 'edit', 'addQuick'] },
-    ],
-  },
-  {
-    name:    'token_glass',
-    toyType: 'token_glass',
-    file: 'token_glass.svg',
-    label: 'Token',
-    iconUrl: 'toy/token_glass.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', value: 0 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Token color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'value', label: 'Token style', min: 0, max: 30, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'single_poker_card',
-    toyType: 'single_poker_card',
-    file: 'single_poker_card.svg',
-    label: 'Poker Card',
-    iconUrl: 'toy/single_poker_card.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', suit: 1, rank: 1 },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Back color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'number', key: 'suit', label: 'Suit', min: 1, max: 4, step: 1, show: ['add'] },
-      { kind: 'number', key: 'rank', label: 'Rank', min: 1, max: 13, step: 1, show: ['add'] },
-    ],
-  },
-  {
-    name:    'poker_deck',
-    toyType: 'poker_deck',
-    file: 'poker_deck.svg',
-    label: 'Poker Deck',
-    iconUrl: 'toy/poker_deck.svg',
-    layer:   'toys',
-    defaults: { fill: '#fa2020', deck_name: '', show_count: true, show_deck_name: true, start_shuffled: true },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Back color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'string', key: 'deck_name', label: 'Deck name', show: ['add'] },
-      { kind: 'bool', key: 'show_count', label: 'Show card count', show: ['add'] },
-      { kind: 'bool', key: 'show_deck_name', label: 'Show deck name', show: ['add'] },
-      { kind: 'bool', key: 'start_shuffled', label: 'Start shuffled', show: ['add'] },
-    ],
-  },
-  {
-    name:    'note_card',
-    toyType: 'note_card',
-    file: 'note_card.svg',
-    label: 'Note Card',
-    iconUrl: 'toy/note_card.svg',
-    layer:   'toys',
-    defaults: { fill: '#f4ffb3', front_text: '', back_text: '' },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Card color', show: ['add', 'edit', 'addQuick'] },
-      { kind: 'string', key: 'front_text', label: 'Front text', show: ['add'] },
-      { kind: 'string', key: 'back_text', label: 'Back text', show: ['add'] },
-    ],
-  },
-  {
-    name:    'progress_bar',
-    toyType: 'progress_bar',
-    file: 'progress_bar.svg',
-    label: 'Progress Bar',
-    iconUrl: 'toy/progress_bar.svg',
-    layer:   'toys',
-    defaults: {
-      fill: '#3b7dd8', empty_color: '#d9dee7', bg_color: '#f5f6f8', max: 10,
-      style: 0, corners: 0, name: '', show_name: true, show_value: true,
-    },
-    options: [
-      { kind: 'color-hsl', key: 'fill', label: 'Full color', show: ['add', 'addQuick'] },
-      { kind: 'color-hsl', key: 'empty_color', label: 'Empty color', show: ['add'] },
-      { kind: 'color-hsl', key: 'bg_color', label: 'Background color', show: ['add'] },
-      { kind: 'number', key: 'max', label: 'Max value', min: 1, max: 100, step: 1, show: ['add'] },
-      // Indices: blocks, chips, beads, dot rail, notched, rail, channel, capsule.
-      { kind: 'number', key: 'style', label: 'Style', min: 0, max: 7, step: 1, show: ['add'] },
-      // Indices: rounded, sharp.
-      { kind: 'number', key: 'corners', label: 'Corners', min: 0, max: 1, step: 1, show: ['add'] },
-      { kind: 'string', key: 'name', label: 'Name', show: ['add'] },
-      { kind: 'bool', key: 'show_name', label: 'Show name', show: ['add'] },
-      { kind: 'bool', key: 'show_value', label: 'Show value', show: ['add'] },
-    ],
-  },
-];
-export const TOY_TYPES = {
-  dice_d6: TOOLS[0],
-  polyhedron: TOOLS[1],
-  meeple: TOOLS[2],
-  chip: TOOLS[3],
-  bag: TOOLS[4],
-  supply: TOOLS[5],
-  tray_sum: TOOLS[6],
-  token_glass: TOOLS[7],
-  single_poker_card: TOOLS[8],
-  poker_deck: TOOLS[9],
-  note_card: TOOLS[10],
-  progress_bar: TOOLS[11],
-  poker_card_pile: {
-    name:    'poker_card_pile',
-    toyType: 'poker_card_pile',
-    file: 'poker_card_pile.svg',
-    label: 'Card Pile',
-    iconUrl: 'toy/poker_card_pile.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-  created_deck: {
-    name:    'created_deck',
-    toyType: 'created_deck',
-    file: 'created_deck.svg',
-    label: 'Deck',
-    iconUrl: 'toy/created_deck.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-  stack: {
-    name:    'stack',
-    toyType: 'stack',
-    file: 'stack.svg',
-    label: 'Stack',
-    iconUrl: 'toy/stack.svg',
-    layer:   'toys',
-    defaults: {},
-    options: [],
-  },
-}
-
-// ── ttState / ttStateSchema ───────────────────────────────────────────────────
+// ── Edit fields ───────────────────────────────────────────────────────────────
 
 /**
- * A toy's own namespace(s) may define `editableFields(elem)`, returning
- * extra { values, types } beyond the generic color/name fields below — see
- * note_card's text fields. First namespace that defines it
- * wins; { values: {}, types: {} } if none do.
+ * A toy's own namespace(s) may define `editableFields(elem, defaults)`,
+ * returning extra { values, types } beyond the generic color/name fields
+ * below, each type a JSON Schema property (see tools-schema.js) — see
+ * note_card's text fields. `defaults` holds the registry's params that show
+ * in the Edit panel, for the toy to build its types from; what it returns
+ * is what the panel offers. First namespace that defines it wins;
+ * { values: {}, types: {} } if none do.
  */
 function toyEditableFields(svgEl, toyType) {
   const ns = getNamespacesForType(toyType)
     .map(name => globalThis[name])
     .find(ns => ns && typeof ns.editableFields === 'function')
-  return ns ? ns.editableFields(svgEl) : { values: {}, types: {} }
+  if (!ns) return { values: {}, types: {} }
+  const params = Object.entries(toyTypeDef(toyType)?.params.properties ?? {})
+  const defaults = Object.fromEntries(params.filter(([, param]) => showsInEdit(param)).map(([key, param]) => [key, { ...param }]))
+  return ns.editableFields(svgEl, defaults)
+}
+
+function showsInEdit(param) {
+  return !param['x-show'] || param['x-show'].includes('edit')
 }
 
 /**
- * Return the ttStateSchema for a rendered toy element.
+ * The Edit-panel type for color or name, which the platform reads and
+ * writes itself. The registry's param of that name titles it, or hides it
+ * by leaving 'edit' out of x-show; an undeclared one is always shown.
+ */
+function builtInField(toyType, key, type) {
+  const param = toyTypeDef(toyType)?.params.properties?.[key] ?? {}
+  return showsInEdit(param) ? { [key]: { ...param, ...type, title: param.title ?? type.title } } : {}
+}
+
+/**
+ * A toy's Edit-panel fields: { label, values, types }, types being JSON
+ * Schema properties (see tools-schema.js).
  * Color is read from the data-color attribute on the <g> wrapper.
  */
-export function getTtStateSchema(svgEl) {
+export function getEditFields(svgEl) {
   const toyId = svgEl.getAttribute?.('data-id')
   if (!toyId) return null
   // Find elem's own '.tt_name' element — boundary-safe via id-prefix
@@ -1656,16 +1557,19 @@ export function getTtStateSchema(svgEl) {
   function isColorable() {
     return svgEl.querySelector(`.${toyId}__tt_color_filter`) !== null
   }
-  const { values: extraValues, types: extraTypes } =
-    toyEditableFields(svgEl, svgEl.getAttribute('data-toy-type'))
+  const toyType = svgEl.getAttribute('data-toy-type')
+  const { values: extraValues, types: extraTypes } = toyEditableFields(svgEl, toyType)
 
   return {
-    color: svgEl.getAttribute('data-color') ?? '#888',
-    ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
-    ...extraValues,
+    label: toyTypeDef(toyType)?.label ?? toyType,
+    values: {
+      color: svgEl.getAttribute('data-color') ?? '#888',
+      ...(nameEl ? { name: nameEl.textContent ?? '' } : {}),
+      ...extraValues,
+    },
     types: {
-      ...(isColorable(svgEl) ? { color: 'color-hsl' } : {}),   // hsl only — toy opacity is not user-editable
-      ...(nameEl ? { name: { kind: 'string', show: ['edit'] } } : {}),
+      ...(isColorable(svgEl) ? builtInField(toyType, 'color', { type: 'string', format: 'color', title: 'Color' }) : {}),   // no alpha — toy opacity is not user-editable
+      ...(nameEl ? builtInField(toyType, 'name', { type: 'string', title: 'Name' }) : {}),
       ...extraTypes,
     },
   };
@@ -1831,7 +1735,7 @@ async function activateScript({ namespace, src, code }, toyType) {
 /**
  * The scripts a toyType needs to activate, as plain data: { namespace,
  * src, code }[]. Prefers the current template on disk — a
- * TOY_TYPES-registered toyType re-fetches (or reads from _svgTextCache,
+ * registered toyType re-fetches (or reads from _svgTextCache,
  * warmed once per session) and re-parses it fresh every session, which is
  * also exactly what gives an inline script its freshness: there's no
  * separate "check for updates" step, re-parsing the current file every
@@ -1841,7 +1745,7 @@ async function activateScript({ namespace, src, code }, toyType) {
  * deployment's custom toy, or one since removed/renamed here).
  */
 async function scriptsForType(ydoc, toyType) {
-  if (TOY_TYPES[toyType]) {
+  if (toyTypeDef(toyType)) {
     const svgText = await fetchToySvgText(toyType)
     const root = new DOMParser().parseFromString(svgText, 'image/svg+xml').documentElement
     return extractScripts(root)
@@ -1856,7 +1760,7 @@ async function scriptsForType(ydoc, toyType) {
 }
 
 export function init(ydoc) {
-  for (const toyType of Object.keys(TOY_TYPES)) {
+  for (const toyType of registeredToyTypes()) {
     activateToyScripts(ydoc, toyType).catch(err => {
       console.error(`[toys] warm activation failed for toy type "${toyType}"`, err)
     })
@@ -1900,16 +1804,16 @@ function namespacesFor(toyType) {
  *   { namespace, key, eventName, label }[]
  * applicable(svgEl) is evaluated now — entries that fail it are omitted
  * entirely. label resolves uiLabel (string or function(svgEl)), falling
- * back to the menu key. With forPill, entries declaring `pill: false` are
+ * back to the menu key. With forReadyMenu, entries declaring `readyMenu: false` are
  * omitted: they live on the radial menu only.
  */
-export function getMenuActions(svgEl, { forPill } = {}) {
+export function getMenuActions(svgEl, { forReadyMenu } = {}) {
   const toyType = svgEl?.getAttribute?.('data-toy-type')
   if (!toyType) return []
   const actions = []
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
-      if (forPill && entry.pill === false) continue
+      if (forReadyMenu && entry.readyMenu === false) continue
       if (typeof entry.applicable === 'function' && !entry.applicable(svgEl)) continue
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)
@@ -1942,7 +1846,7 @@ export function getRadialItems(svgEl) {
 }
 
 /**
- * The first applicable menu action declaring 'dblclick' in otherEvents, as
+ * The first applicable menu action declaring doubleClick, as
  * { namespace, key, label }, or null; label resolves uiLabel like
  * getMenuActions does.
  */
@@ -1951,7 +1855,7 @@ export function getDoubleClickAction(svgEl) {
   if (!toyType) return null
   for (const { name, ns } of namespacesFor(toyType)) {
     for (const [key, entry] of Object.entries(ns.menu)) {
-      if (!entry.otherEvents?.includes('dblclick')) continue
+      if (!entry.doubleClick) continue
       if (typeof entry.applicable === 'function' && !entry.applicable(svgEl)) continue
       const label = typeof entry.uiLabel === 'function' ? entry.uiLabel(svgEl)
                   : (entry.uiLabel ?? key)
@@ -2050,7 +1954,7 @@ function affectedContainerIdsFromRecords(records) {
 }
 
 /**
- * Run containerEl's own contents_change_handler(s), if its toy type has
+ * Run containerEl's own on_contents_changed(s), if its toy type has
  * any registered — a plain, direct, synchronous call, not tied to any
  * mutation-record scanning. Used both by the generic end-of-gesture
  * cascade below and directly by reparentEl, so a reparent's own
@@ -2060,12 +1964,12 @@ function runContentsChangeHandlersFor(containerEl) {
   if (!containerEl) return
   const handlers = getNamespacesForType(containerEl.getAttribute('data-toy-type'))
     .map(name => globalThis[name])
-    .filter(ns => ns && typeof ns.contents_change_handler === 'function')
-  handlers.forEach(ns => ns.contents_change_handler(containerEl))
+    .filter(ns => ns && typeof ns.on_contents_changed === 'function')
+  handlers.forEach(ns => ns.on_contents_changed(containerEl))
 }
 
 /**
- * Run the contents_change_handler cascade against the live DOM,
+ * Run the on_contents_changed cascade against the live DOM,
  * appending every record it produces into allRecords.
  *
  * (allRecords is mutated in place —
@@ -2085,7 +1989,7 @@ function runContentsChangeCascadeInto(allRecords, layerEl) {
     const freshIds  = candidateIds.filter(id => !seen.has(id))
     const repeatIds = candidateIds.filter(id => seen.has(id))
     if (repeatIds.length) {
-      console.error(`[toys] contents_change_handler would need to re-run this gesture for: ${repeatIds.join(', ')} — skipped (runs at most once per gesture)`)
+      console.error(`[toys] on_contents_changed would need to re-run this gesture for: ${repeatIds.join(', ')} — skipped (runs at most once per gesture)`)
     }
     if (!freshIds.length) break
 
@@ -2324,21 +2228,6 @@ export function placeToyInGesture(ydoc, layerEl, attrs, initArgs) {
 }
 
 /**
- * Write a ttState snapshot onto an existing toy: its color, and its centre
- * (cx, cy). A toy is only ever created from its template (placeToy), so a
- * state for a toy that isn't on the layer is an error.
- */
-export function applyTtState(layerEl, state) {
-  const el = state?.id && findEl(layerEl, state.id)
-  if (!el) {
-    console.error('toy state id not found')
-    return
-  }
-  if (state.color !== undefined) editEl(el, { color: state.color })
-  if (state.cx !== undefined) applyMove(el, state.cx, state.cy)
-}
-
-/**
  * makeLayerAPI — the toys layer's LayerAPI: OpLayer.makeOpLayerAPI over this
  * module's primitives, plus rotation and the toy-specific move, add and
  * import.
@@ -2356,14 +2245,12 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     resize:   applyResize,
     rotate:   applyRotate,
     edit:     editEl,
-    applyTtState,
     list:     layerData,
     importEl: (layerEl, el) => layerEl.appendChild(el),
   }, ({ gesture, layerEl, base }) => ({
     getGeom,
     getAnchor,
-    getTtState,
-    getTtStateSchema,
+    getEditFields,
     selectModes,
     nextSelectMode,
     doubleClickAction: getDoubleClickAction,
@@ -2389,9 +2276,17 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
         moveToyAndStack(root, el, x, y)  // el + its whole stack, to the new spot
       }, { positionEvents }).op          // runGesture's own cascade
     },
-    applyResize: (el, x, y, w, h) =>
-      gesture('resize', () => applyResize(el, x, y, w, h),
-              { resizedIds: [el?.getAttribute('data-id')].filter(Boolean) }).op,
+    // A resize can move el's circles or its own centre off a seat; the
+    // vacated events are only known once it has, so they're filled in
+    // inside the gesture, before its positions cascade runs.
+    applyResize: (el, x, y, w, h) => {
+      const positionEvents = []
+      return gesture('resize', () => {
+        const seats = seatsOf(layerEl(), el)
+        applyResize(el, x, y, w, h)
+        positionEvents.push(...vacatedPositionEvents(layerEl(), el, seats))
+      }, { resizedIds: [el?.getAttribute('data-id')].filter(Boolean), positionEvents }).op
+    },
     importMany: (els) => {
       const op = base.importMany(els)
       activateLayerToyScripts(ydoc, layerEl())

@@ -550,6 +550,10 @@ describe('updateRotateGhost', () => {
     rotor.setAttribute('class', 'tt_rotor')
     rotor.setAttribute('transform', 'rotate(90 100 50)')
     svg.appendChild(rotor)
+    // A tt_wh_follow_resize part makes the toy reflow, so its viewBox tracks the new size.
+    const bg = document.createElementNS(SVGNS, 'rect')
+    bg.setAttribute('class', 'toy1__tt_wh_follow_resize')
+    svg.appendChild(bg)
     g.appendChild(svg)
     bootWithLiveEl(g)
 
@@ -557,6 +561,35 @@ describe('updateRotateGhost', () => {
     updateResizeGhost('toy1', 100, 100, 300, 200)
 
     expect(liveGhost().querySelector(':scope > svg > .tt_rotor').getAttribute('transform')).toBe('rotate(90 150 100)')
+    endResizeGhost('toy1')
+  })
+
+  test('a resize ghost moves tt_xy_follow_resize parts the way applyResize does', () => {
+    const g = document.createElementNS(SVGNS, 'g')
+    g.setAttribute('data-id', 'toy1')
+    g.setAttribute('data-module', 'toys')
+    const svg = document.createElementNS(SVGNS, 'svg')
+    Object.entries(GEO).forEach(([k, v]) => svg.setAttribute(k, v))
+    svg.setAttribute('viewBox', `0 0 ${GEO.width} ${GEO.height}`)
+    const dot = document.createElementNS(SVGNS, 'circle')
+    dot.setAttribute('class', 'toy1__tt_xy_follow_resize')
+    dot.setAttribute('cx', '100')
+    dot.setAttribute('cy', '40')
+    dot.setAttribute('r', '10')
+    svg.appendChild(dot)
+    g.appendChild(svg)
+    bootWithLiveEl(g)
+
+    startResizeGhost('toy1')
+    updateResizeGhost('toy1', 100, 100, 300, 200)
+    updateResizeGhost('toy1', 100, 100, 400, 300)
+
+    const ghostDot = liveGhost().querySelector('circle')
+    expect(ghostDot.getAttribute('cx')).toBe('200')
+    expect(ghostDot.getAttribute('cy')).toBe('120')
+    expect(ghostDot.getAttribute('r')).toBe('10')
+    expect(liveGhost().querySelector('svg').getAttribute('viewBox')).toBe('0 0 400 300')
+    expect(dot.getAttribute('cx')).toBe('100')   // the live toy waits for the commit
     endResizeGhost('toy1')
   })
 

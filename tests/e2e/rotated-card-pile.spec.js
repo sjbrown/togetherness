@@ -41,7 +41,7 @@ test('a rotated card drawn from a pile lands where its geometry says, still turn
   await waitForPeerCount(page, 0);
 
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.evaluate(() => window.UI.readyMenuTap('poker_deck'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 150, box.y + 250);
   const deck = page.locator('[data-toy-type="poker_deck"]');
@@ -53,7 +53,7 @@ test('a rotated card drawn from a pile lands where its geometry says, still turn
   const turned = ids.at(-1);   // the pile's top card, so Draw takes it first
 
   await page.evaluate((id) => {
-    window.UI.pillTap('select');
+    window.UI.readyMenuTap('select');
     window.App.select(id);
     window.App.nextSelectionMode(id);   // sel-action -> sel-rotate
     const g = window.App.getBBox(id);

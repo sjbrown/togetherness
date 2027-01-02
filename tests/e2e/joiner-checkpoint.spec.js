@@ -15,7 +15,7 @@ const netOf = (page) => page.evaluate(() => {
 async function creatorWithDie(page, moves) {
   await openAsCreator(page, opts);
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.waitForTimeout(100);
   await page.mouse.move(box.x + 100, box.y + 100);
   await page.mouse.down();

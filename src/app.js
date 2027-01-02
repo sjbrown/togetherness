@@ -23,6 +23,7 @@ import * as Background                            from './layer_background.js';
 import * as BounPos                               from './layer_boun_pos.js';
 import * as Drawing                               from './layer_drawing.js';
 import * as Toys                                  from './layer_toys.js';
+import { setToyRegistry, paletteTools }           from './toy_registry.js';
 import { tablesAPI }                              from './tables.js';
 import * as OpDag                                 from './op_dag.js';
 import * as OpHead                                from './op_head.js';
@@ -34,7 +35,7 @@ import { opLayers, getOpLayer }                   from './op_layers.js';
 import * as User                                  from './user.js';
 import * as Trace                                 from './trace.js';
 import * as Storage                               from './storage.js';
-import { SELECT_TOOL }                            from './tools-schema.js';
+import { SELECT_TOOL, paramDefaults } from './tools-schema.js';
 import * as UI                                    from './ui.js';
 import * as Canvas                                from './canvas.js';
 import * as Overlay                               from './overlay.js';
@@ -71,7 +72,7 @@ let _Layers = {};
 // Per-layer visibility (local state, not synced).
 const _layerVisibility = {
   'background': true,
-  'boun_pos':   false,
+  'boun_pos':   true,
   'toys':       true,
   'drawing':    true,
 };
@@ -392,7 +393,7 @@ let _pivotSnapFraction = Drawing.PIVOT_SNAP_FRACTION;
 // Built from the layer registries + the universal Select tool.
 // _toolsByLayer: layer → ToolDef[] (Select first)
 // _toolById:     name  → ToolDef
-// _toolParams:   name  → live params object (seeded from def.defaults)
+// _toolParams:   name  → live params object (seeded from def.params' defaults)
 const _toolsByLayer = {};
 const _toolById     = {};
 const _toolParams   = {};
@@ -406,7 +407,7 @@ const _layerMeta = [
 function buildToolRegistry() {
   const register = (def) => {
     _toolById[def.name] = def;
-    _toolParams[def.name] = { ...(def.defaults ?? {}) };
+    _toolParams[def.name] = paramDefaults(def.params);
   };
   register(SELECT_TOOL);
   _toolsByLayer['background'] = [SELECT_TOOL];
@@ -421,8 +422,9 @@ function buildToolRegistry() {
     _toolParams[def.name] = { ...BounPos.BOUN_POS_TYPES[def.name].schema.values };
   });
   _toolsByLayer['boun_pos'] = [SELECT_TOOL, ...bounPosTools];
-  Toys.TOOLS.forEach(register);
-  _toolsByLayer['toys'] = [SELECT_TOOL, ...Toys.TOOLS];
+  const toyTools = paletteTools();
+  toyTools.forEach(register);
+  _toolsByLayer['toys'] = [SELECT_TOOL, ...toyTools];
   const drawTools = Object.entries(Drawing.SHAPE_TYPES).map(([name, def]) => ({
     name,
     label:   def.schema.label,
@@ -431,8 +433,8 @@ function buildToolRegistry() {
   }));
   drawTools.forEach(def => {
     _toolById[def.name] = def;
-    const schema = Drawing.getTtStateSchema(def.name);
-    _toolParams[def.name] = { ...schema };
+    const { id, type, ...defaults } = Drawing.SHAPE_TYPES[def.name].schema.values;
+    _toolParams[def.name] = defaults;
   });
   _toolsByLayer['drawing'] = [SELECT_TOOL, ...drawTools];
 }
@@ -510,7 +512,8 @@ export function watchProvider(provider, { tableId, signalingUrls = [] } = {}) {
 }
 
 // ── Boot ────────────────────────────────────────────────────────────────────
-export function boot({ ydoc, awareness, provider, user, tableId, isCreator = false, svgElement, signalingUrls = [] }) {
+export function boot({ ydoc, awareness, provider, user, tableId, isCreator = false, svgElement, signalingUrls = [], toyRegistry }) {
+  setToyRegistry(toyRegistry);
   _ydoc      = ydoc;
   _yMeta     = ydoc.getMap('meta');
   _awareness = awareness;
@@ -570,7 +573,7 @@ export function boot({ ydoc, awareness, provider, user, tableId, isCreator = fal
   // Canvas - attaches pointer listeners
   Canvas.init(App, _svgEl);
 
-  // UI — needs App; attaches panel/menu/pill listeners
+  // UI — needs App; attaches panel/menu/readyMenu listeners
   UI.init(App);
   UI.setIdentity({ user, tableId: tableId });
 
@@ -639,16 +642,23 @@ function filterSnapPoints(domEl, snapPoints) {
   const matchesToy = function(snapPoint) {
     return isToy && Toys.selectorMatchesToy(snapPoint.matches, domEl)
   }
-  const anchorPoints = []
-  for (const topToyEl of _svgEl.querySelectorAll('#toys-layer > [data-id]')) {
-    anchorPoints.push(Toys.getAnchor(topToyEl))
-  }
-  const occupantExists = function(snapPoint) {
-    return anchorPoints.some(a => a.x === snapPoint.cx && a.y === snapPoint.cy)
+  // Later in the document paints higher, so the last toy at a point is the
+  // topmost one there. Only a toy above the one offering the position can
+  // be its occupier: not that toy itself, nor anything it rests on.
+  const zById       = new Map()
+  const topZByPoint = new Map()
+  _svgEl.querySelectorAll('#toys-layer > [data-id]').forEach((topToyEl, z) => {
+    const { x, y } = Toys.getAnchor(topToyEl)
+    zById.set(topToyEl.getAttribute('data-id'), z)
+    topZByPoint.set(`${x},${y}`, z)
+  })
+  const occupierExists = function(snapPoint) {
+    const topZ = topZByPoint.get(`${snapPoint.cx},${snapPoint.cy}`) ?? -1
+    return topZ > (zById.get(snapPoint.ownerId) ?? -1)
   }
 
   return snapPoints
-    .filter(p => !occupantExists(p))
+    .filter(p => !occupierExists(p))
     .filter(p => !matchesSelf(p))
     .filter(p => matchesToy(p))
 }
@@ -918,9 +928,8 @@ const App = {
   // ── Tool registry queries ──────────────────────────────────────────────────
   getTools:        (layer) => _toolsByLayer[layer] ?? [SELECT_TOOL],
   getTool:         (name)  => _toolById[name] ?? null,
-  getToolOptions:  (name)  => _toolById[name]?.options ?? [],
   getToolParams:   (name)  => _toolParams[name] ?? {},
-  // Cached SVG markup for a tool's pill icon (fetched via ui.js's iconUrl
+  // Cached SVG markup for a tool's readyMenu icon (fetched via ui.js's iconUrl
   // cache) — for toy tools this is the actual full toy SVG, so it doubles
   // as a "clone of the currently selected toy"; for drawing/boundary tools
   // it's just the icon glyph. Used by Overlay's add-cursor preview. Returns
@@ -929,18 +938,14 @@ const App = {
     const def = _toolById[name];
     return def ? UI.getToolPreviewMarkup(def) : null;
   },
-  // Returns the full ttStateSchema for a tool — for drawing tools this comes from
-  // SHAPE_TYPES[name].schema; for other tools it falls back to a minimal schema
-  // built from the tool def's options array.
-  getToolSchema:   (name)  => {
-    const drawSchema = Drawing.getTtStateSchema(name);
-    if (drawSchema?.types) return drawSchema;
-    if (BounPos.BOUN_POS_TYPES[name]) return BounPos.BOUN_POS_TYPES[name].schema;
+  // A tool's fields, { label, values, types }, with its default values: its
+  // SHAPE_TYPES or BOUN_POS_TYPES schema, or built from the tool def's params.
+  getToolFields:   (name)  => {
+    const typeDef = Drawing.SHAPE_TYPES[name] ?? BounPos.BOUN_POS_TYPES[name];
+    if (typeDef) return typeDef.schema;
     const def = _toolById[name];
     if (!def) return { types: {}, values: {} };
-    const types  = Object.fromEntries((def.options ?? []).map(f => [f.key, f]));
-    const values = def.defaults ?? _toolParams[name] ?? {};
-    return { label: def.label, types, values };
+    return { label: def.label, types: def.params?.properties ?? {}, values: paramDefaults(def.params) };
   },
   getPeers:        () => {
     const out = [];
@@ -1182,13 +1187,13 @@ const App = {
   },
 
   /**
-   * Return the ttStateSchema for the currently selected element, decorated
-   * with `ltype` and `id`.  Returns null when nothing is selected.
+   * The selected element's Edit-panel fields, { label, values, types }, plus
+   * its `ltype` and `id`. Null unless exactly one element is selected.
    *
-   * Delegates to the layer-scoped LayerAPI's getTtStateSchema(svgEl) so that
+   * Delegates to the layer-scoped LayerAPI's getEditFields(svgEl) so that
    * app.js stays ignorant of per-type field definitions.
    */
-  getElementTtStateSchema: () => {
+  getEditFields: () => {
     const id = _singleSelectedId();
     if (!id) return null;
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
@@ -1196,14 +1201,13 @@ const App = {
     const mtype = moduleForElement(svgEl);
     const L = _Layers[mtype];
     if (!L) return null;
-    const schema = L.getTtStateSchema(svgEl);
-    return { ltype: mtype, ...schema, id };
+    return { ...L.getEditFields(svgEl), ltype: mtype, id };
   },
 
   /**
    * The ltype ('drawing' | 'toys' | 'boun_pos') of the sole selected
    * element, or null for zero/multi selections. Used by ui.js to decide
-   * which pill actions apply (e.g. Duplicate is drawing-only).
+   * which readyMenu actions apply (e.g. Duplicate is drawing-only).
    */
   getSelectedLtype: () => {
     const id = _singleSelectedId();
@@ -1222,7 +1226,7 @@ const App = {
     if (!id) return [];
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl || moduleForElement(svgEl) !== 'toys') return [];
-    return Toys.getMenuActions(svgEl, { forPill: true });
+    return Toys.getMenuActions(svgEl, { forReadyMenu: true });
   },
 
   /**
@@ -1578,7 +1582,7 @@ const App = {
 
     if (dropContainerId) {
       // Drop into a container = reparent + reposition into it, plus its
-      // own contents_change_handler reaction.
+      // own on_contents_changed reaction.
       try {
         const layerEl = layerElOf('toys');
         Toys.runGesture(_ydoc, layerEl, () => {

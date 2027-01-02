@@ -15,6 +15,22 @@
 import { test, expect, chromium } from '@playwright/test';
 import { openAsCreator, seedJoinTimeouts, joinDialogButton, waitForTableId, waitForPeerCount } from './helpers.js';
 
+// Resolves once IndexedDB writes already queued on the table's updates
+// store have committed: a readonly transaction waits for earlier
+// overlapping readwrite ones.
+function idbWritesSettled(page, name) {
+  return page.evaluate((name) => new Promise((resolve, reject) => {
+    const req = indexedDB.open(name);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('updates', 'readonly');
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }), name);
+}
+
 const APP_URL        = process.env.APP_URL       || 'http://localhost:3000';
 const SIGNALING_URL  = process.env.SIGNALING_URL || 'ws://localhost:4444';
 
@@ -72,6 +88,10 @@ test.describe('join-intent dialog', () => {
 
   test('returning visit (reload as creator): dialog never appears, and "created here" is still accurate', async ({ page }) => {
     const room = await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+    // The creator's join is written to IndexedDB after the hash is set; a
+    // reload before that write lands loses it, and with it "created here".
+    await waitForTableId(page, room);
+    await idbWritesSettled(page, room);
     await page.reload();
     await waitForTableId(page, room);
     await page.waitForTimeout(300);

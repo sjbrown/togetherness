@@ -129,7 +129,7 @@ var card_deck = {
   menu: {
     'Fix': {
       eventName: 'deck_fix',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         console.log('deck hears fix event', evt)

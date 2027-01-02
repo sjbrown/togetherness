@@ -72,7 +72,7 @@
  */
 
 import * as SelectionShared from './selection_shared.js';
-import { colorMatrixValues, toolInitArgs, syncRotation as syncToyRotation } from './layer_toys.js';
+import { colorMatrixValues, toolInitArgs, syncRotation as syncToyRotation, resizeReflows, followResize } from './layer_toys.js';
 import { previewResize as previewBounPosResize } from './layer_boun_pos.js';
 import {
   previewResize     as previewDrawingResize,
@@ -496,7 +496,7 @@ export function startResizeGhost(elId) {
 
 /**
  * Update the local resize ghost to (x, y, width, height) — canvas-space.
- * Mutates the clone directly: tt_wh_follow_resize children (toys), or
+ * Mutates the clone directly: tt_wh/xy_follow_resize children (toys), or
  * its own x/y/width/height or cx/cy/r (rects/circles). DOM-only.
  */
 export function updateResizeGhost(elId, x, y, width, height) {
@@ -504,16 +504,14 @@ export function updateResizeGhost(elId, x, y, width, height) {
   if (!entry) return;
   const ghostSvg = entry.ghostEl.querySelector?.('svg');
   if (ghostSvg) {
+    const w0 = parseFloat(ghostSvg.getAttribute('width'));
+    const h0 = parseFloat(ghostSvg.getAttribute('height'));
     ghostSvg.setAttribute('x', x);
     ghostSvg.setAttribute('y', y);
     ghostSvg.setAttribute('width', width);
     ghostSvg.setAttribute('height', height);
-    ghostSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    // Update all elements marked with tt_wh_follow_resize class
-    for (const el of ghostSvg.querySelectorAll(`.${elId}__tt_wh_follow_resize`)) {
-      el.setAttribute('width', width);
-      el.setAttribute('height', height);
-    }
+    if (resizeReflows(ghostSvg, elId)) ghostSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    followResize(ghostSvg, elId, w0, h0, width, height);
     // The rotor turns about the viewBox centre, which the new size moves.
     syncToyRotation(entry.ghostEl);
   } else if (entry.ghostEl.getAttribute?.('data-module') === 'drawing') {
@@ -1395,7 +1393,7 @@ const ADD_CURSOR_ARM           = 12; // crosshair half-length, canvas-space unit
 // cached; a not-yet-fetched result (App.getToolPreviewMarkup returns null)
 // is retried on the next call rather than permanently remembered as
 // "no preview", since the underlying fetch (kicked off by ui.js the first
-// time that tool's pill icon rendered) may still be in flight.
+// time that tool's readyMenu icon rendered) may still be in flight.
 const _addCursorPreviewTemplates = new Map(); // toolName -> SVGSVGElement
 
 function _addCursorPreviewTemplate(toolName) {

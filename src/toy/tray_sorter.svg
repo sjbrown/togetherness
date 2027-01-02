@@ -22,8 +22,8 @@
      id="script_tray_sorter"><![CDATA[
 var tray_sorter = {
 
-  contents_change_handler: function(elem) {
-    // console.log('contents_change_handler ', elem.id)
+  on_contents_changed: function(elem) {
+    // console.log('on_contents_changed ', elem.id)
     let tally = []
     tray.visit_contents(elem, (s) => {
       let tempNum = 0

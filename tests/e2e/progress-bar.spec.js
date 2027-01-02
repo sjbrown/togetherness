@@ -24,7 +24,7 @@ async function placeBar(page) {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
   await page.evaluate(() => {
-    window.UI.pillTap('progress_bar');
+    window.UI.readyMenuTap('progress_bar');
     window.App.setToolParam('progress_bar', 'name', 'Hit points');
   });
   await page.waitForTimeout(100);
@@ -32,7 +32,7 @@ async function placeBar(page) {
   await page.mouse.click(box.x + 400, box.y + 300);
   const bar = page.locator('#toys-layer > [data-toy-type="progress_bar"]');
   await expect(bar).toHaveCount(1, { timeout: 5000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(100);
   return { bar, id: await bar.getAttribute('data-id') };
 }

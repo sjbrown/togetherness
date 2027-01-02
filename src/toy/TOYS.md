@@ -43,7 +43,7 @@ deck), keep it minimal.
 - **Hidden state.** Anything held only in JS is lost on reload, absent for
   peers who join later, and invisible in an editor.
 - **Derived state stored as truth.** If a total, a count or a label can be
-  computed from the contents, compute it in `contents_change_handler` and
+  computed from the contents, compute it in `on_contents_changed` and
   write the *result* where a reader can see it.
 - **Markup only your code can interpret.** Prefer ordinary SVG
   (`<text>`, `<rect>`, `transform`, `<use>`) that an editor renders correctly
@@ -99,10 +99,62 @@ Expect these, and design for them:
 </svg>
 ```
 
-Drop this file in `src/toy/`, register it in `TOY_TYPES` (`layer_toys.js`) with a
-type name and a display label, and it's placeable from the palette. That's
-the whole mechanism — there's no separate registration file, no build
-step, no compile pass. The file *is* the toy.
+Drop this file in `src/toy/` and add an entry to `src/toy/registry.json`
+under its type name, and it will be placeable from the palette:
+
+```json
+"counter": {
+  "label": "Counter",
+  "file": "counter.svg",
+  "params": {
+    "type": "object",
+    "properties": {
+      "fill": { "title": "Color", "type": "string", "format": "color", "default": "#eee", "x-show": ["add", "readyMenu:add"] }
+    }
+  }
+}
+```
+
+Entry order is palette order. The keys:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `label` | yes | Display label in the palette. |
+| `file` | yes | The toy's SVG, relative to the registry file. |
+| `tool` | no | Tool id, if it differs from the type name. |
+| `params` | no | The tool's options, as a JSON Schema object. Each property is one option, in order, and its value reaches `initialize` below. |
+| `palette` | no | `false` registers a type that toys create but people don't place directly, like a card pile. |
+
+A property in `params` uses these JSON Schema keywords:
+
+| Keyword | Meaning |
+|---|---|
+| `type` | `"string"`, `"boolean"`, `"integer"` or `"number"`. |
+| `format` | On a string: `"color"` for a color picker; its value is `#rrggbb` (or `#rgb`, or `hsl(h, s%, l%)`). `"color-alpha"` for one that also offers opacity and "none"; its value may also be `#rrggbbaa`, `hsla(h, s%, l%, a)` or `"none"`. |
+| `title` | The option's label. Defaults to its key. |
+| `default` | The option's initial value. |
+| `minimum`, `maximum` | A number's range. |
+| `multipleOf` | A `"number"`'s step. |
+| `readOnly` | When true, the value is shown but not editable. |
+| `x-show` | Where the option appears: `"add"` (Tools panel), `"edit"` (Edit panel), `"readyMenu:add"` (Ready Menu options popup). Without it, `"add"` and `"edit"`. Set this to `[]` to hide it. |
+
+Two param names mean something to the platform:
+
+- **`color`** — for a toy recoloured through a `<filter class="tt_color_filter">`
+  holding an `feColorMatrix`. The platform sets the matrix at placement and
+  when the color is edited.
+- **`name`** — for a toy with a `tt_name` element. The Edit panel changes that
+  element's text; at placement, `initialize` sets it.
+
+Call a param `fill` when your own code paints an element with it directly. It
+still counts as the toy's color to other toys. More than one gets a prefix,
+like `back_fill`.
+
+In the Edit panel, a toy with a color filter or a `tt_name` element gets a
+color or name field. A `color` or `name` param titles that field, or hides it
+if its `x-show` leaves out `"edit"`. The platform can't tell where your toy
+keeps its other params, so an `"edit"` on one of those works only if your toy
+has `editableFields` and `applyEdit` for it, below.
 
 ## What the platform adds around your file
 
@@ -135,14 +187,19 @@ entire public contract. Recognized members:
   time.
 - **`getValue(elem)`** — return this toy's value as a string, if it has
   one worth reporting to a container (see "Containment", below).
-- **`contents_change_handler(elem)`** — called automatically whenever
+- **`on_contents_changed(elem)`** — called automatically whenever
   something inside this toy's `.tt_contents` changes, if your toy is a
   container (see "Containment").
 - **`on_resized(elem, { width, height })`** — called after a resize of
   this toy lands, with its new size. See "Resizing".
-- **`editableFields(elem)`** — extra Edit-panel fields beyond color/name,
-  as `{ values, types }` (see `tools-schema.js`'s OptionField kinds, and
-  `note_card.svg`'s text fields).
+- **`editableFields(elem, defaults)`** — extra Edit-panel fields beyond
+  color/name, as `{ values, types }`. Each type is a JSON Schema property,
+  written like one in `params` above (see `note_card.svg`'s text fields).
+  `defaults` holds your registry entry's params that show in the Edit panel,
+  by key. Don't repeat what they say: return `defaults.front_text` as it is,
+  or change only what differs, as in `{ ...defaults.max, maximum: 20 }`. The
+  panel offers the fields you return. A type with `"palette": false` can
+  declare `params` just for this, with `"x-show": ["edit"]`.
 - **`applyEdit(elem, editData)`** — applies your fields' edits. Also called
   on a preview copy of `elem` while a slider is dragged, so work from
   `elem` and `editData` alone.
@@ -181,10 +238,13 @@ menu: {
   dynamic label (e.g. showing the current value).
 - **`radial`** — optional. Gives the action a spoke on the radial menu;
   see below.
-- **`pill`** — optional. Set `false` to keep the action off the
-  selection pill; it still gets its radial spoke if it declares `radial`.
+- **`readyMenu`** — optional. Set `false` to keep the action off the
+  selection readyMenu; it still gets its radial spoke if it declares `radial`.
   Clicks, double-clicks, and other toys calling the action are
   unaffected.
+- **`doubleClick`** — optional. `true` makes this action the one
+  a double-click on the toy runs: the first applicable action that
+  declares it.
 
 The first applicable action is your toy's **default action**. The UI
 will give the user affordances to readily fire this action.
@@ -412,7 +472,7 @@ Your handler mutates live DOM as normal. Two rules:
   Reaching into an unrelated toy and setting its attributes yourself is
   the one thing to avoid: the other toy's author can't know it happens.
 - **Write synchronous handlers.** `menu` handlers, `initialize`, and
-  `contents_change_handler` take no `await`, `Promise` or `setTimeout`.
+  `on_contents_changed` take no `await`, `Promise` or `setTimeout`.
   An async handler is an error.
 
 ## Containment: your toy might not be top-level
@@ -435,25 +495,122 @@ into — the contract is:
   as a `toy:reparent` event, fails with an error.
   A selector that doesn't parse accepts nothing.
   Without `data-tt-matches`, any toy is accepted.
-- `contents_change_handler(elem)` is called automatically whenever
+- `on_contents_changed(elem)` is called automatically whenever
   anything inside that group changes (a contained die was rolled, a toy
   was dropped in or dragged out). Recompute whatever you display from
   the contents at that point.
 - `getValue(elem)` lets *your* container report a value to *a higher-level
   container*.
 
-Read `tray.js` and `poker_deck.js` for container examples.
+Read `tray.js`, `deck.js` and `card_deck.js` (in `toy/js/`) for container examples.
 
-## Resizing: the `wh_follow_resize` class
 
-Some toys support interactive resizing via corner-drag. When a toy is
-resized, the platform updates the toy's own root `<svg>` width/height/viewBox
-to match the new dimensions.
+## Position hooks: stacking toys on toys
+
+A toy can offer positions other toys sit on (a card on a deck, a chip on a
+chip, a "prototype" on a supply):
+
+```xml
+<g class="tt_positions" data-bounpos-type="pos-set"
+   data-tt-matches=".chip" data-snap-radius="10">
+  <circle cx="40" cy="32" r="10"/>
+</g>
+```
+
+| Markup | Meaning |
+|--------|---------|
+| `<circle>` children | One circle is one position. An occupant toy sits with its centre on `cx`/`cy` |
+| `data-bounpos-type="pos-set"` | Set it as shown |
+| `data-tt-matches` | CSS selector tested against the arriving toy's class (similar to `tt_contents`) |
+| `data-snap-radius` | How near a dragged toy must get to snap. Defaults to the first circle's `r`. |
+
+Only toys placed directly on the table offer positions to others.
+
+| Hook | Runs on | When |
+|------|---------|------|
+| `on_position_occupied(elem, positionId, ownerId, movingId)` | the owner of the point | a toy arrives on it |
+| `on_position_vacated(elem, positionId, ownerId, movingId)` | the owner of the point | a toy leaves it |
+| `on_arrive_position(elem, positionId, ownerId, movingId)` | the moving toy | it arrives on a point |
+| `on_depart_position(elem, positionId, ownerId, movingId)` | the moving toy | it leaves a point |
+
+- `elem` is the toy the hook runs on; `positionId` is the `id` of the
+  circle; `ownerId` and `movingId` are `data-id`s.
+- A toy that moves from one point to another gets a depart, then an arrive.
+- Each hook runs at most once per move for a given position and moving toy.
+- What a hook changes is undone with the move. Keep hooks synchronous,
+  like any handler.
+- A resize does not change the (x,y) of occupant toys, so resize actions
+  typically mutate the position out from under occupant toys.
+  That counts as leaving: vacate and depart functions run.
+
+```js
+on_position_occupied: function (elem, positionId, ownerId, movingId) {
+  elem.setAttribute('data-below', movingId)
+},
+on_arrive_position: function (elem, positionId, ownerId, movingId) {
+  elem.setAttribute('data-above', ownerId)
+},
+```
+
+`chip.svg` and `supply.svg` are the examples.
+
+### Where a clone lands: `.tt_target`
+
+A toy that clones another (`toy:clone`, below) can mark where the copy
+appears by giving an element of its own the class `tt_target`. The copy
+is centred on that element. Without one, it lands on the toy's own centre.
+`supply.svg` marks an ellipse at the foot of its stand.
+
+## Platform events
+
+Fire these on `document` as a `CustomEvent`, passing your arguments in
+`detail`.
+
+| Event | `detail` in | `detail.retval` out |
+|-------|-------------|---------------------|
+| `toy:add` | `toyType` (required), `x`, `y` (the new toy's centre, default 0), `color`, `initArgs` (passed to its `initialize` as `options`) | `{ id }` |
+| `toy:clone` | `id` (the toy to copy), `sourceEl` (the toy doing the cloning; see `.tt_target`) | `{ id }` of the copy |
+| `toy:reparent` | `id`, `containerId` (`null` or omitted: the table) | `{}` |
+| `toy:delete` | `id` | `{ deleted }`, a boolean |
+| `toy:edit` | `id`, `color`, `name` (each optional) | `{}` |
+| `log`, `warn`, `error` | `msg` | `{}` |
+
+The listener sets exactly one of `detail.retval` or `detail.error` (a
+string). `log`, `warn` and `error` show `msg` to the player and never
+set `error`.
+
+Inside a menu action, the new toy from `toy:add` is placed and
+initialized along with that action.
+
+The dispatch helper the built-in toys use turns `detail.error` into a
+thrown `Error`:
+
+```js
+_event: function (evName, args) {
+  const detail = { ...args, retval: {} }
+  document.dispatchEvent(new CustomEvent(evName, { detail }))
+  if (detail.error) throw new Error(detail.error)
+  return detail.retval
+},
+```
+
+## Resizing: the `tt_mode_resize` class
+
+Toys with class `tt_mode_resize` toys support interactive resizing via
+corner-drag.
+When a toy is resized, the platform updates the toy's root `<svg>`
+width/height.
+If the toy has any `tt_wh_follow_resize` or `tt_xy_follow_resize`
+elements, its viewBox is rewritten to match the new dimensions too, and
+the toy reflows into the new space.
+Otherwise its viewBox stays put and its artwork scales with the toy.
+
+### Keeping a toy's background in place: `tt_wh_follow_resize`
 
 If your toy has internal elements whose width/height should scale *directly*
 (via width/height attribute mutation) rather than via CSS transform, mark them
-with `class="wh_follow_resize"`. Any element with this class will have its
-width and height attributes updated in lockstep with the toy's own dimensions
+with `class="tt_wh_follow_resize"`. Any element with this class will have its
+width and height attributes updated in lockstep with the toy's dimensions
 during a resize.
 
 ```xml
@@ -468,7 +625,7 @@ during a resize.
   </svg>
 
   <!-- This inner SVG will be resized along with the toy -->
-  <svg class="wh_follow_resize"
+  <svg class="tt_wh_follow_resize"
        x="0" y="0" width="220" height="50" viewBox="0 0 220 130"
        preserveAspectRatio="none">
     <rect x="10" y="10", width="200" height="30" fill="#fff0f0" stroke="red"/>
@@ -478,7 +635,7 @@ during a resize.
     <rect x="10" y="60", width="200" height="30" fill="#f0f0ff" stroke="blue"/>
 
   <!-- This rect will resize along with the toy -->
-    <rect class="wh_follow_resize"
+    <rect class="tt_wh_follow_resize"
           x="10" y="60", width="200" height="30" fill="#fff0f0" stroke="red"/>
 
   <g class="tt_contents"></g>
@@ -487,33 +644,56 @@ during a resize.
 
 Use it for backgrounds, frames, and other elements that should span the toy.
 
-### Size limits
+### Keeping a part's relative spot: `tt_xy_follow_resize`
 
-A resizable toy may declare its own limits on its root `<svg>`, as
-`"width height"`:
+Mark an element `class="tt_xy_follow_resize"` and a resize moves it in
+proportion to the toy's new size, without changing its size: a position
+circle at the middle of the toy stays at the middle. It suits a
+`tt_target`, a `tt_positions` circle, or a badge.
 
 ```xml
-<svg class="note_card tt-mode-resize"
+<svg width="150" height="100" viewBox="0 0 150 100" class="card tt_mode_resize">
+  <rect class="tt_wh_follow_resize" x="0" y="0" width="150" height="100" />
+  <ellipse class="tt_target tt_xy_follow_resize" cx="75" cy="80" rx="12" ry="4" />
+  <g class="tt_positions">
+    <circle class="tt_xy_follow_resize" cx="75" cy="35" r="10" />
+  </g>
+</svg>
+```
+
+What moves, by element: `cx`/`cy` on a `<circle>` or `<ellipse>`; `x`/`y`
+on a `<text>`; and on a `<rect>`, `<svg>`, `<use>` or `<image>`, `x`/`y`
+such that its centre keeps its relative spot. Values must be plain
+numbers: a percentage is left as it is, and so is an element of any other
+kind. Put the class on the element itself, not on a `<g>` around it.
+
+### Size limits
+
+A resizable toy may declare size limits on its root `<svg>`.
+
+```xml
+<svg class="note_card tt_mode_resize"
      data-tt-resize-min="50 50" data-tt-resize-max="300 300" ...>
 ```
 
-The corner-drag stops at them, with the opposite corner held fixed. A toy
-without them keeps the platform's defaults.
+The corner-drag stops at the limits, with the opposite corner held fixed.
+Left unspecified, the toy hews to the platform's defaults.
 
 ### Reacting to a resize
 
-`on_resized(elem, { width, height })` runs once, when the resize lands.
-What it changes is undone with the resize.
+Toys can implement a handler, `on_resized(elem, { width, height })`.
+The function runs once, when the resize lands.
+If the resize is undone, the effects of the handler are undone as well
 
 
-## Rotating: the `tt_rotor` group
+## Rotating: `tt_mode_rotate` and the `tt_rotor` group
 
 To let players turn your toy, give its root `<svg>` the class
-`tt_able_rotate` and `overflow="visible"`, and put all its artwork in one
+`tt_mode_rotate` and `overflow="visible"`, and put all its artwork in one
 `<g class="tt_rotor">`:
 
 ```xml
-<svg ... class="card tt_able_rotate" viewBox="0 0 100 150" overflow="visible">
+<svg ... class="card tt_mode_rotate" viewBox="0 0 100 150" overflow="visible">
   <script ...>...</script>
   <g class="tt_rotor">...artwork, tt_positions...</g>
 </svg>

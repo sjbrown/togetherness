@@ -71,7 +71,7 @@ var sw_challenge = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) => { return true },
       handler: function(evt) {
         let faces = [

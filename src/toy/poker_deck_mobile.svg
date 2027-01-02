@@ -210,7 +210,7 @@ poker_deck_mobile_card = {
   menu: {
     'Flip': {
       eventName: 'poker_deck_mobile_card_flip',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dNode) => { return true },
       handler: function() {
         card_deck.flip_card(this)

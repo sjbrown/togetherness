@@ -104,7 +104,7 @@ describe('SHAPE_TYPES registry', () => {
   test('stroke-width range is 0.5-10, excluding 0 — stroke is toggled off via the stroke color control (its "None" swatch), not by zeroing the width', () => {
     for (const type of ['rect', 'circle']) {
       expect(SHAPE_TYPES[type].schema.types['stroke-width']).toEqual({
-        kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'],
+        type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'],
       })
     }
   })
@@ -224,12 +224,14 @@ describe('basic operations', () => {
     expect(ops.size).toBe(1)
   })
 
-  test('getTtState reports schema keys, mapping SVG names back', () => {
+  test('getEditFields reads values off the shape, under their schema keys', () => {
     const doc = makeDoc()
-    add(doc, { id: 'a', 'corner-r': 6, rotate: 30 })
-    expect(doc.L.getTtState(doc.L.find('a'))).toMatchObject({
-      type: 'rect', id: 'a', x: '10', width: '100', 'corner-r': '6', rotate: '30',
-    })
+    add(doc, { id: 'a', fill: '#123456', 'corner-r': 6, rotate: 30 })
+    const { label, values, types } = doc.L.getEditFields(doc.L.find('a'))
+    expect(label).toBe('Rectangle')
+    expect(values).toMatchObject({ x: '10', width: '100', fill: '#123456', 'corner-r': '6', rotate: '30' })
+    expect(types).toBe(SHAPE_TYPES.rect.schema.types)
+    expect(SHAPE_TYPES.rect.schema.values.fill).toBe('#c8941e')
   })
 
   test('listData lists shapes in z-order as layer-object descriptors', () => {
@@ -444,11 +446,11 @@ describe('getGeom', () => {
 describe('z-order', () => {
   test('delete + re-add moves a shape to the end of the layer', () => {
     const doc = makeDoc()
-    add(doc, { id: 'a' }); add(doc, { id: 'b' }); add(doc, { id: 'c' })
-    const state = doc.L.getTtState(doc.L.find('a'))
+    const a = { id: 'a', type: 'rect', x: 10, y: 10, width: 100, height: 50 }
+    add(doc, a); add(doc, { id: 'b' }); add(doc, { id: 'c' })
     runGesture(doc.ydoc, doc.layerEl, () => {
       deleteEl(doc.layerEl, 'a')
-      addEl(doc.layerEl, state)
+      addEl(doc.layerEl, a)
     }, { gesture: 'raise', authorId: 'me', tableId: doc.tableId })
     expect(idsOf(doc.layerEl)).toEqual(['b', 'c', 'a'])
   })

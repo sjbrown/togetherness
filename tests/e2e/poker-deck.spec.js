@@ -26,7 +26,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   await waitForPeerCount(page, 0);
 
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.evaluate(() => window.UI.readyMenuTap('poker_deck'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 150, box.y + 250);
   const deck = page.locator('[data-toy-type="poker_deck"]');
@@ -78,7 +78,7 @@ test('a deck contains its cards; draw, return, delete, pile and fan', async () =
   // dealt face down: the back is painted after (on top of) the front
   await expect(onTable.locator(':scope > svg > .tt_rotor > .card_front + .card_back')).toHaveCount(3);
   // Placed with the default fill and no deck name, the deck is named after its colour.
-  await expect(deck.locator('.deck_name_label .tspan_deck_name')).toHaveText('red deck');
+  await expect(deck.locator('.deck_name_label .tt_name')).toHaveText('red deck');
   for (const el of await onTable.all()) {
     await expect(el).toHaveAttribute('data-home-deck', 'red deck');
   }
@@ -134,7 +134,7 @@ test('dragging a card onto the deck takes it back in', async () => {
   await waitForPeerCount(page, 0);
 
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.evaluate(() => window.UI.readyMenuTap('poker_deck'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 200, box.y + 500);
   const deck = page.locator('[data-toy-type="poker_deck"]');
@@ -150,7 +150,7 @@ test('dragging a card onto the deck takes it back in', async () => {
   const drawn = await onTable.evaluate(el => `${el.dataset.suit}.${el.dataset.rank}`);
   const drawnId = await onTable.getAttribute('data-id');
 
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(100);
   const cardBox = await onTable.locator(':scope > svg').boundingBox();
   const deckBox = await deck.locator(':scope > svg').boundingBox();
@@ -186,10 +186,10 @@ test('the toy:reparent event refuses a chip, with an error, and leaves it on the
   await waitForPeerCount(page, 0);
 
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.evaluate(() => window.UI.readyMenuTap('poker_deck'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 200, box.y + 500);
-  await page.evaluate(() => window.UI.pillTap('chip'));
+  await page.evaluate(() => window.UI.readyMenuTap('chip'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 600, box.y + 300);
   const deck = page.locator('[data-toy-type="poker_deck"]');
@@ -218,7 +218,7 @@ test('Create New Deck turns a named pile into a deck of its cards, and they retu
   await waitForPeerCount(page, 0);
 
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('poker_deck'));
+  await page.evaluate(() => window.UI.readyMenuTap('poker_deck'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 150, box.y + 250);
   const source = page.locator('[data-toy-type="poker_deck"]');
@@ -248,7 +248,7 @@ test('Create New Deck turns a named pile into a deck of its cards, and they retu
   const inMade = made.locator(':scope > svg > .tt_contents > .toy');
   await expect(inMade).toHaveCount(3);
   expect(await inMade.evaluateAll(els => els.map(el => el.dataset.id))).toEqual(cardIds);
-  await expect(made.locator('.tspan_deck_name')).toHaveText('Tavern');
+  await expect(made.locator('.deck_name_label .tt_name')).toHaveText('Tavern');
   await expect(made.locator('.tspan_count')).toHaveText('3');
   for (const el of await inMade.all()) await expect(el).toHaveAttribute('data-home-deck', 'Tavern');
 

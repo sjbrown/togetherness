@@ -22,7 +22,7 @@
      id="script_tray_modifier"><![CDATA[
 var tray_modifier = {
 
-  contents_change_handler: function(elem) {
+  on_contents_changed: function(elem) {
     let sum = 0
     modifier_tspan = elem.querySelector(`#${elem.id} > svg .tspan_rule_num`)
     let modifier = parseInt(modifier_tspan.textContent)
@@ -60,12 +60,12 @@ var tray_modifier = {
   },
 
   mod_change_handler: function(elem, change) {
-    // console.log('contents_change_handler', elem.id, change)
+    // console.log('on_contents_changed', elem.id, change)
     modifier_tspan = elem.querySelector(`#${elem.id} > svg .tspan_rule_num`)
     modifier = parseInt(modifier_tspan.textContent)
     let sum = modifier + change
     modifier_tspan.textContent = sum < 1 ? sum : '+' + sum
-    tray_modifier.contents_change_handler(elem)
+    tray_modifier.on_contents_changed(elem)
   },
 
 }

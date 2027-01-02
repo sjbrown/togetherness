@@ -88,7 +88,7 @@ var polyhedron = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) => { return true },
       handler: function(evt) {
         const value = dice.roll_handler(this, polyhedron.num_faces(this), polyhedron._value(this))
@@ -141,7 +141,7 @@ var polyhedron = {
     <g class="draggable tt_colored" filter="url(#app-filter-colorize)"><path id="d4_path4157-2" d="M 39.535923,1.093274 74.72131,39.222102 76.323832,65.022735 H 2.7776289 L 7.7454487,37.800788 Z" style="fill:#9b9b9b;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.34612;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
         <path id="d4_path-6" d="M 76.323832,65.022735 39.525773,1.9502252 2.7776289,65.022735 Z" style="fill:#dedede;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.34612;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
         </g>
-    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;line-height:0%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" x="39.55" y="57.627117" class="value_text"><tspan x="39.55" y="57.627117" style="font-size:40px;line-height:1.25" class="value">4</tspan></text>
+    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;line-height:0%;font-family:'Literata', serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" x="39.55" y="57.627117" class="value_text"><tspan x="39.55" y="57.627117" style="font-size:40px;line-height:1.25" class="value">4</tspan></text>
       </g>
   </g>
   <g data-die="d6" inkscape:groupmode="layer" inkscape:label="d6" transform="translate(10,0)" display="none">
@@ -150,7 +150,7 @@ var polyhedron = {
     <g class="draggable tt_colored" filter="url(#app-filter-colorize)"><path id="d6_path_sides" d="m 16.266526,11.455671 c -1.68432,-0.0021 -5.18571,0.117211 -6.23438,1.101563 -1.5957502,1.559372 -1.7272502,2.789824 -1.9062502,8.658203 l -2.88281,55.732422 c 0.0306,2.390289 6.4061402,10.828125 8.3222602,10.828125 h 51.97266 c 1.91612,0 8.29167,-8.437836 8.32227,-10.828125 l -2.88282,-55.732422 c -0.179,-5.868379 -0.3105,-7.098831 -1.90625,-8.658203 -1.04867,-0.984352 -4.55005,-1.103663 -6.23437,-1.101563 z" style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
           <path style="fill:#dedede;fill-opacity:1;stroke:url(#d6_linearGradient10);stroke-width:1.31;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 12.007916,11.667299 h 55.08564 c 1.662,0 2.94377,1.338951 3,3 l 2,59.08564 c 0.0562,1.661049 -1.338,3 -3,3 h -59.08564 c -1.6620002,0 -3.0562302,-1.338951 -3.0000002,-3 l 2,-59.08564 c 0.0562,-1.661049 1.3380002,-3 3.0000002,-3 z" id="d6_topface" />
       </g>
-    <g class="texts"><text style="text-anchor:middle;font-size:50px;line-height:125%;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;" x="39.55" y="62" class="value_text"><tspan x="39.55" y="62" class="value">6</tspan>
+    <g class="texts"><text style="text-anchor:middle;font-size:50px;line-height:125%;font-family:'Literata', serif;fill:#000000;fill-opacity:1;stroke:none;" x="39.55" y="62" class="value_text"><tspan x="39.55" y="62" class="value">6</tspan>
       </text>
     </g>
   </g>
@@ -162,7 +162,7 @@ var polyhedron = {
         <path id="d8_path-6" d="M 78.323832,65.022735 39.525773,1.9502252 0.77762885,65.022735 Z" style="fill:#dedede;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.34612;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
         <path style="fill:#aaffff;fill-opacity:0.15686275;fill-rule:evenodd;stroke:none;stroke-width:5.4000001;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 74.446522,66.737946 39.555083,97.61175 4.654939,66.737946 c 25.747199,8.214117 39.268734,18.338495 69.791583,0 z" id="d8_path_end1" />
         </g>
-    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;line-height:0%;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" x="39.55" y="57.627117" class="value_text"><tspan x="39.55" y="57.627117" style="font-size:40px;line-height:1.25" class="value">8</tspan></text>
+    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;line-height:0%;font-family:'Literata', serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" x="39.55" y="57.627117" class="value_text"><tspan x="39.55" y="57.627117" style="font-size:40px;line-height:1.25" class="value">8</tspan></text>
       </g>
   </g>
   <g data-die="d10" inkscape:groupmode="layer" inkscape:label="d10" display="none">
@@ -174,7 +174,7 @@ var polyhedron = {
         <path id="d10_path867" d="m 52.87145,88.006108 c 6.39653,0 44.11059,-31.719374 44.11059,-31.719374 L 78.85082,59.591363 52.87145,75.349689 Z" style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.31000006;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
         <path style="fill:#e6e6e6;fill-opacity:1;stroke:url(#d10_radialGradient883);stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 52.87145,4.7609777 26.89205,59.648446 52.87142,75.406777 78.85082,59.591363 Z" id="d10_path875" />
         </g>
-    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:34px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="59.0" class="value_text"><tspan x="52.87" y="59.0" style="font-size:34px;text-align:center;text-anchor:middle" class="value">10</tspan></text>
+    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:34px;line-height:1.25;font-family:'Literata', serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="59.0" class="value_text"><tspan x="52.87" y="59.0" style="font-size:34px;text-align:center;text-anchor:middle" class="value">10</tspan></text>
       </g>
   </g>
 
@@ -185,7 +185,7 @@ var polyhedron = {
         <path style="fill:none;stroke:#000000;stroke-width:1.31;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 52.87,17.99 V 6 m 31.4,34.8 11.4,-3.71 m -23.4,40.62 7.05,9.7 m -45.85,-9.7 -7.05,9.7 M 21.47,40.8 10.07,37.09" id="d12_spokes" />
         <path style="fill:#e6e6e6;fill-opacity:1;stroke:url(#d12_radialGradient833);stroke-width:1.31;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 52.87,17.99 q 16.76,9.95 31.4,22.81 -4.29,19.01 -12,36.91 -19.4,1.8 -38.8,0 -7.71,-17.9 -12,-36.91 14.64,-12.86 31.4,-22.81 z" id="d12_face" />
         </g>
-    <g class="texts" id="g19"> <text style="font-style:normal;font-weight:normal;font-size:37.3333px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="64.5" class="value_text" id="text18"><tspan x="52.87" y="64.5" style="font-size:37.3333px;text-align:center;text-anchor:middle" class="value" id="tspan18">12</tspan></text>
+    <g class="texts" id="g19"> <text style="font-style:normal;font-weight:normal;font-size:37.3333px;line-height:1.25;font-family:'Literata', serif;letter-spacing:0px;word-spacing:0px;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="64.5" class="value_text" id="text18"><tspan x="52.87" y="64.5" style="font-size:37.3333px;text-align:center;text-anchor:middle" class="value" id="tspan18">12</tspan></text>
       </g>
   </g>
 
@@ -202,8 +202,8 @@ var polyhedron = {
         <path style="fill:#ffffff;fill-opacity:1;stroke-width:0.13180384" d="m 42.71875,11.576172 c -0.0272,-0.02717 -14.15277,2.513316 -14.8125,2.664062 -0.27995,0.06395 -0.17358,0.314398 2.01367,4.6875 1.27094,2.541069 2.3723,4.599204 2.44727,4.574219 0.075,-0.02502 2.44261,-2.711549 5.25976,-5.970703 2.81716,-3.259162 5.10796,-5.938926 5.0918,-5.955078 z m 1.80859,0 c -0.0482,0.04818 3.14989,9.544852 3.97266,11.796875 0.0386,0.105707 0.13237,0.129654 0.24414,0.06445 0.10005,-0.05835 2.85866,-2.150869 6.12891,-4.650391 l 5.94531,-4.544921 -8.11133,-1.367188 c -4.46162,-0.751919 -8.14279,-1.335735 -8.17969,-1.298828 z m -0.87695,0.140625 c -0.0192,-0.01923 -2.41912,2.721191 -5.33398,6.087891 l -5.30079,6.121093 h 7.44336 7.44141 L 47.75977,23.5625 c -0.0769,-0.199352 -1.02561,-2.93785 -2.10743,-6.085938 -1.08183,-3.148085 -1.98269,-5.740504 -2.00195,-5.759765 z M 27.01562,14.96875 23.6543,20.460938 c -1.84855,3.019711 -3.49096,5.705098 -3.65039,5.96875 l -0.29102,0.478515 5.86133,-1.404297 c 3.22315,-0.773206 5.88262,-1.429714 5.91016,-1.458984 0.0275,-0.02932 -0.96627,-2.083576 -2.20899,-4.564453 z m 13.14454,9.779297 -7.39063,0.0332 2.7207,7.349609 c 1.49642,4.041434 2.75258,7.345898 2.79102,7.34375 0.0385,-0.0019 2.16373,-3.302361 4.72266,-7.332031 2.55892,-4.029661 4.62795,-7.348599 4.59961,-7.376953 -0.0284,-0.02838 -3.37792,-0.03635 -7.44336,-0.01758 z m -8.91797,0.271484 c -0.036,-0.05508 -11.74713,2.769874 -11.84571,2.857422 -0.0578,0.05135 0.49247,2.668112 1.22266,5.814453 1.43371,6.177806 1.4206,6.126273 1.53906,6.007813 0.044,-0.04397 2.11116,-3.359375 4.5918,-7.367188 2.48063,-4.007805 4.50137,-7.298477 4.49219,-7.3125 z m 0.95312,0.34375 c -0.025,-0.07516 -1.99819,3.025845 -4.38476,6.890625 -2.38657,3.86477 -4.54184,7.343643 -4.78907,7.732422 l -0.44921,0.707031 1.03515,-0.07813 c 0.5693,-0.04332 3.73481,-0.171765 7.0332,-0.285156 3.29839,-0.113391 6.21045,-0.247944 6.47266,-0.298828 l 0.47656,-0.0918 -2.67382,-7.220703 C 33.445,28.747938 32.22038,25.438487 32.19531,25.363273 Z" id="dn_path889" />
       </g>
     <g class="texts">
-        <text class="label_text" style="fill:#ffffff;fill-opacity:0.25;stroke:none;font-size:16px;text-anchor:middle" x="52.26" y="92"><tspan class="label" x="52.26" y="92">d100</tspan></text>
-        <text class="value_text" style="font-family:sans-serif;font-size:34px;fill:#000000;fill-opacity:1;stroke:none;text-anchor:middle" x="52.26" y="60"><tspan class="value" x="52.26" y="60" style="font-size:34px">100</tspan></text>
+        <text class="label_text" style="font-family:'Literata', serif;fill:#ffffff;fill-opacity:0.25;stroke:none;font-size:16px;text-anchor:middle" x="52.26" y="92"><tspan class="label" x="52.26" y="92">d100</tspan></text>
+        <text class="value_text" style="font-family:'Literata', serif;font-size:34px;fill:#000000;fill-opacity:1;stroke:none;text-anchor:middle" x="52.26" y="60"><tspan class="value" x="52.26" y="60" style="font-size:34px">100</tspan></text>
       </g>
   </g>
   <g data-die="d20" inkscape:groupmode="layer" inkscape:label="d20">
@@ -218,7 +218,7 @@ var polyhedron = {
         <path id="d20_path937" d="m 91.694063,71.944985 -9.42583,-5.441438 c -4.781118,6.521471 -16.5272,21.104227 -29.39633,31.290717 2.73996,0.19802 36.33261,-21.537255 38.82216,-25.849279 z" style="fill:#9b9b9b;fill-opacity:1;stroke:#000000;stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
         <path style="fill:#e6e6e6;fill-opacity:1;stroke:url(#d20_radialGradient833);stroke-width:1.30999994;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="M 23.47559,66.503546 C 30.26142,50.71849 39.50425,33.965521 52.87191,15.587623 c 13.36766,18.377898 22.6105,35.130867 29.39633,50.915922 -22.59956,2.387785 -41.72948,2.015834 -58.79265,10e-7 z" id="d20_path893-3" />
         </g>
-    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:32px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="61.53933" class="value_text"><tspan x="52.87" y="61.53933" style="font-size:32px;text-align:center;text-anchor:middle" class="value">20</tspan></text>
+    <g class="texts"><text style="text-anchor:middle;font-style:normal;font-weight:normal;font-size:32px;line-height:1.25;font-family:'Literata', serif;letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none" x="52.87" y="61.53933" class="value_text"><tspan x="52.87" y="61.53933" style="font-size:32px;text-align:center;text-anchor:middle" class="value">20</tspan></text>
       </g>
   </g>
 </svg>

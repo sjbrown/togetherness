@@ -8,6 +8,8 @@
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as Y from 'yjs';
 import {
   // ID helpers
@@ -23,7 +25,7 @@ import {
   // Geometry queries
   getGeom, getAnchor, translationOf,
   // Edit schema
-  getTtStateSchema, getTtState, previewEdit,
+  getEditFields, previewEdit,
   // Selection modes / resize
   selectModes, nextSelectMode, computeResize, applyResize, previewResize,
   // Drag context
@@ -290,6 +292,45 @@ describe('computeGridPositions', () => {
 
 // ── DOM operations ────────────────────────────────────────────────────────────
 
+describe('default spacing fits the tile toys', () => {
+  const tile = (file) => {
+    const svg = fs.readFileSync(path.join(process.cwd(), 'src/toy', file), 'utf8');
+    const num = (attr) => Number(svg.match(new RegExp(`\\s${attr}="([\\d.]+)"`))[1]);
+    return { w: num('width'), h: num('height') };
+  };
+  const defaultsOf = (toolName) => BOUN_POS_TYPES[toolName].schema.values;
+  const { w: hexW, h: hexH } = tile('hex_tile.svg');
+
+  test('square grid: one square tile apart', () => {
+    const { w, h } = tile('square_tile.svg');
+    expect(defaultsOf('pos-grid-sq')).toMatchObject({ spacing: w, xSpacing: w, ySpacing: h });
+  });
+
+  test('flat-top hex grid: one hex tile apart', () => {
+    const { xSpacing, ySpacing } = defaultsOf('pos-grid-flat-hex');
+    expect(xSpacing).toBe(Math.round(hexW * 3 / 4));
+    expect(ySpacing).toBe(Math.round(hexH));
+  });
+
+  test('point-top hex grid: one turned hex tile apart', () => {
+    const { xSpacing, ySpacing } = defaultsOf('pos-grid-hex');
+    expect(xSpacing).toBe(Math.round(hexH));
+    expect(ySpacing).toBe(Math.round(hexW * 3 / 4));
+  });
+
+  test('every spacing default is a stop on its own slider', () => {
+    for (const { schema } of Object.values(BOUN_POS_TYPES)) {
+      for (const key of ['spacing', 'xSpacing', 'ySpacing']) {
+        if (!(key in schema.values)) continue;
+        const { minimum, maximum, multipleOf = 1 } = schema.types[key];
+        expect(schema.values[key]).toBeGreaterThanOrEqual(minimum);
+        expect(schema.values[key]).toBeLessThanOrEqual(maximum);
+        expect((schema.values[key] - minimum) % multipleOf).toBe(0);
+      }
+    }
+  });
+});
+
 describe('boundary create / findEl', () => {
   test('boundary is found by id and is a <g>', () => {
     const layer = makeLayer();
@@ -437,7 +478,7 @@ describe('previewEdit', () => {
     const ghostEl = makeGhostPosSet({ x: 0, y: 0, w: 200, h: 200, genType: 'square', xSpacing: 80, ySpacing: 80 });
     // The level previewEdit itself derives off the ghost's own (unmutated)
     // attributes — same call it makes internally.
-    const { snapRadius: level, ySpacing } = getTtStateSchema(ghostEl);
+    const { snapRadius: level, ySpacing } = getEditFields(ghostEl).values;
 
     previewEdit(ghostEl, { xSpacing: 50 });
 
@@ -453,7 +494,7 @@ describe('previewEdit', () => {
 
   test('reads whichever of xSpacing/ySpacing/snapRadius are absent from editData off the ghost’s own attributes', () => {
     const ghostEl = makeGhostPosSet({ x: 0, y: 0, w: 200, h: 200, genType: 'square', xSpacing: 80, ySpacing: 80 });
-    const { snapRadius: level, xSpacing } = getTtStateSchema(ghostEl);
+    const { snapRadius: level, xSpacing } = getEditFields(ghostEl).values;
 
     // Only ySpacing is previewed; xSpacing/snapRadius should come from the
     // ghost's current data-gen-x-spacing/data-snap-radius attributes.
@@ -869,26 +910,37 @@ describe('getSnapPoints', () => {
   });
 });
 
-describe('layerData / getTtState', () => {
-  test('layerData lists every element; getTtState reads the world rect back', () => {
+describe('layerData', () => {
+  test('lists every element', () => {
     const layer = makeLayer();
-    const { id } = addB(layer, { x: 10, y: 20, w: 200, h: 100 });
+    addB(layer, { x: 10, y: 20, w: 200, h: 100 });
     addPS(layer);
     expect(layerData(layer.layerEl).map(d => d.kind)).toEqual(['boundary', 'pos-set']);
-    expect(getTtState(findEl(layer.layerEl, id))).toMatchObject({ x: 10, y: 20, w: 200, h: 100, bounPosType: 'boundary' });
   });
 });
 
 // ── Edit schema ───────────────────────────────────────────────────────────────
 
-describe('getTtStateSchema via rendered DOM', () => {
-  test('boundary schema has a data-tt-matches field with string kind', () => {
+describe('getEditFields via rendered DOM', () => {
+  test('boundary schema has a data-tt-matches field of type string', () => {
     const div = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     div.setAttribute('data-bounpos-type', 'boundary');
     div.setAttribute('data-tt-matches', '.dungeon');
-    const schema = getTtStateSchema(div);
-    expect(schema['data-tt-matches']).toBe('.dungeon');
-    expect(schema.types['data-tt-matches'].kind).toBe('string');
-    expect(schema.types['snap-radius']).toBeUndefined();
+    const fields = getEditFields(div);
+    expect(fields.values['data-tt-matches']).toBe('.dungeon');
+    expect(fields.types['data-tt-matches'].type).toBe('string');
+    expect(fields.types['snap-radius']).toBeUndefined();
+  });
+
+  test('a position set offers its grid, by the type that made it', () => {
+    const layer = makeLayer();
+    const { id } = addPS(layer);
+    const el = findEl(layer.layerEl, id);
+    el.setAttribute('data-gen-type', 'hex');
+    el.setAttribute('data-gen-x-spacing', '70');
+    el.setAttribute('data-gen-y-spacing', '64');
+    const { label, values } = getEditFields(el);
+    expect(label).toBe('Point Top Hex Grid');
+    expect(values).toMatchObject({ type: 'pos-set', xSpacing: 70, ySpacing: 64, snapRadius: expect.any(Number) });
   });
 });

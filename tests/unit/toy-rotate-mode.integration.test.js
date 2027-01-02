@@ -2,7 +2,7 @@
  * tests/unit/toy-rotate-mode.integration.test.js
  *
  * Toy rotation: a toy whose own embedded <svg> declares class
- * "tt_able_rotate" (chip, single_poker_card in the real templates) offers
+ * "tt_mode_rotate" (chip, single_poker_card in the real templates) offers
  * a 'sel-rotate' select mode, cycling in alongside 'sel-action' (and
  * 'sel-resize', for a toy that also has that). Unlike a rect's
  * 'sel-rotate-pivot', a toy always turns about its own fixed centre — no
@@ -14,7 +14,7 @@
  *
  * Same boot fixture as bowstring-resize-mode.integration.test.js: a
  * single real App instance, real Yjs doc, real DOM, a fetch-mocked
- * stand-in SVG (a real toyType so TOY_TYPES lookup succeeds; content pared
+ * stand-in SVG (a real toyType so the registry lookup succeeds; content pared
  * to the one class the whole test cares about). ui.js and canvas.js are
  * mocked.
  */
@@ -24,6 +24,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { _clearSvgTextCache } from '../../src/layer_toys.js'
 import { addToy } from '../helpers/toys.js'
+import { localToyRegistry, clearPageToyRegistry } from '../helpers/local-toy-registry.js'
 
 vi.mock('../../src/ui.js', () => ({
   init:               vi.fn(),
@@ -49,14 +50,14 @@ vi.mock('../../src/canvas.js', () => ({
   syncBackgroundTransform: vi.fn(),
 }))
 
-// A stand-in for chip.svg — real toyType 'chip' (so TOY_TYPES['chip']
+// A stand-in for chip.svg — real toyType 'chip' (so the registry's 'chip'
 // exists and addToy's fetch resolves), pared down to the one thing this
-// test cares about: tt_able_rotate on the root <svg>, and the .tt_rotor
+// test cares about: tt_mode_rotate on the root <svg>, and the .tt_rotor
 // the rotation is drawn on. 100x100 so the
 // centre and corner math below stays readable. The fetch mock below serves
 // this content for whatever toyType is requested.
 const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" overflow="visible" class="chip tt_able_rotate" id="chip">
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" overflow="visible" class="chip tt_mode_rotate" id="chip">
   <g class="tt_rotor">
     <g id="layer1" class="colorable">
       <circle id="chip_face" r="48" cx="50" cy="50"/>
@@ -64,7 +65,7 @@ const ROTATABLE_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
   </g>
 </svg>`
 
-// A second stand-in with NEITHER tt-mode-resize NOR tt_able_rotate — most
+// A second stand-in with NEITHER tt_mode_resize NOR tt_mode_rotate — most
 // toys (dice, meeples, ...) — to prove the class gate actually
 // withholds 'sel-rotate' rather than it always being on.
 const PLAIN_TOY_SVG = `<?xml version="1.0" encoding="UTF-8"?>
@@ -120,11 +121,12 @@ async function bootApp() {
 
   awareness.setLocalState({ user, cursor: null, desired: {} })
 
+  await clearPageToyRegistry()
   boot({
     ydoc,
     awareness, provider: { on: vi.fn(), signalingConns: [] },
     user, tableId: 'test-room', isCreator: true,
-    svgElement: svgEl,
+    svgElement: svgEl, toyRegistry: localToyRegistry(),
   })
 
   return { App, ydoc, svgEl }
@@ -141,7 +143,7 @@ async function inRotateMode() {
 const toyG = (svgEl, id) => svgEl.querySelector(`[data-id="${id}"]`)
 const rotorOf = (g) => g.querySelector(':scope > svg > .tt_rotor')
 
-describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', () => {
+describe('sel-rotate is offered for a tt_mode_rotate toy, gated by the class', () => {
   test('a fresh selection is in neither resize nor rotate mode', async () => {
     const { App } = await bootApp()
     App.select('chip-1')
@@ -161,7 +163,7 @@ describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', (
     expect(App.getRotateModeId()).toBeNull()
   })
 
-  test('a toy with neither tt-mode-resize nor tt_able_rotate never reaches rotate mode', async () => {
+  test('a toy with neither tt_mode_resize nor tt_mode_rotate never reaches rotate mode', async () => {
     _servedSvg = PLAIN_TOY_SVG
     const { App } = await bootApp()
     App.select('chip-1')   // id is just a label here; content is the plain fixture
@@ -170,15 +172,15 @@ describe('sel-rotate is offered for a tt_able_rotate toy, gated by the class', (
     expect(App.getResizeModeId()).toBeNull()
   })
 
-  test('the toys layer’s snap default is 45°, distinct from the drawing layer’s 15°', async () => {
+  test('the toys layer’s snap default is 15°', async () => {
     const { App } = await bootApp()
-    expect(App.getRotateSnapDeg('toys')).toBe(45)
+    expect(App.getRotateSnapDeg('toys')).toBe(15)
     expect(App.getRotateSnapDeg('drawing')).toBe(15)
   })
 })
 
 describe('dragging a toy’s rotate handle', () => {
-  test('commits a snapped angle to the toy’s outer <g> — 45° steps, not 15°', async () => {
+  test('commits a snapped angle to the toy’s outer <g>', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
     App.startRotate(id, 2)               // SE corner, grabbed at 45° from centre (100,100)
@@ -188,14 +190,14 @@ describe('dragging a toy’s rotate handle', () => {
     expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('90')
   })
 
-  test('the committed angle lands on a 45° step, never a 15° one', async () => {
+  test('the committed angle lands on a 15° step', async () => {
     const { App, svgEl } = await inRotateMode()
     const id = 'chip-1'
-    // ~8° past the SE corner's 45° start — well inside 45°'s snap well,
-    // but past what a 15° grain (rects' default) would have kept at 15.
+    // ~8° past the SE corner's 45° start: past halfway to 15°, which a
+    // 45° grain would have snapped back to 0.
     App.startRotate(id, 2)
     App.commitRotate(id, 2, 145, 160)
-    expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('0')
+    expect(toyG(svgEl, id).getAttribute('data-rotate')).toBe('15')
   })
 
   test('the rendered toy turns its .tt_rotor about its own centre, in its own viewBox units', async () => {

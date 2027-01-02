@@ -14,7 +14,7 @@ import { addToy } from '../helpers/toys.js'
 // ── low-level fixture: a "foreign" toyType's scripts, hoisted by hand ──────
 //
 // Scripts hoisted into the document are how a toyType with no local
-// TOY_TYPES entry (a different deployment's custom toy, or one since
+// toy registry entry (a different deployment's custom toy, or one since
 // removed/renamed here) recovers its behavior — see layer_toys.js, "Script
 // hoisting". Seeding the scripts fragment directly here simulates "this
 // namespace was already hoisted by whichever session first placed an

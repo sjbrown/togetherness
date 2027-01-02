@@ -23,11 +23,11 @@ async function trayInRummage(page) {
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
 
-  await page.evaluate(() => window.UI.pillTap('tray_sum'));
+  await page.evaluate(() => window.UI.readyMenuTap('tray_sum'));
   await page.waitForTimeout(100);
   await page.mouse.move(box.x + 400, box.y + 300);
   await page.mouse.down(); await page.mouse.up();
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.waitForTimeout(100);
   await page.mouse.move(box.x + 100, box.y + 100);
   await page.mouse.down(); await page.mouse.up();
@@ -35,7 +35,7 @@ async function trayInRummage(page) {
 
   const trayId = await page.locator('[data-toy-type="tray_sum"]').getAttribute('data-id');
   const dieId  = await page.locator('[data-toy-type="dice_d6"]').getAttribute('data-id');
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.mouse.move(box.x + 100, box.y + 100);
   await page.mouse.down();
   await page.mouse.move(box.x + 400, box.y + 300, { steps: 10 });
@@ -63,11 +63,11 @@ async function trayInRummage(page) {
 const click = async (page, x, y) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); };
 
 test.describe('rummage mode pointer behaviour', () => {
-  test('the pill is a single disabled Rummage button', async () => {
+  test('the readyMenu is a single disabled Rummage button', async () => {
     const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await trayInRummage(page);
-    const btn = page.locator('#pill button');
+    const btn = page.locator('#readyMenu button');
     await expect(btn).toHaveCount(1);
     await expect(btn).toBeDisabled();
     await expect(btn).toHaveText('Rummage');
@@ -125,7 +125,7 @@ async function pileInRummage(page) {
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
   for (let i = 0; i < 5; i++) {
-    await page.evaluate(() => window.UI.pillTap('single_poker_card'));
+    await page.evaluate(() => window.UI.readyMenuTap('single_poker_card'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 80 + i * 110, box.y + 90);
     await page.mouse.down(); await page.mouse.up();
@@ -139,7 +139,7 @@ async function pileInRummage(page) {
   await expect(pile).toHaveCount(1, { timeout: 5000 });
   const pileId = await pile.getAttribute('data-id');
   await page.evaluate((id) => {
-    window.UI.pillTap('select');
+    window.UI.readyMenuTap('select');
     window.App.select(id);
     window.App.nextSelectionMode(id);
   }, pileId);
@@ -174,34 +174,34 @@ test.describe('rummage mode on a card pile', () => {
   });
 });
 
-test('an open radial menu replaces the pill with an input mode indicator', async () => {
+test('an open radial menu replaces the readyMenu with an input mode indicator', async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('bag'));
+  await page.evaluate(() => window.UI.readyMenuTap('bag'));
   await page.waitForTimeout(100);
   await page.mouse.move(box.x + 400, box.y + 300);
   await page.mouse.down(); await page.mouse.up();
   const bag = page.locator('[data-toy-type="bag"]');
   await expect(bag).toHaveCount(1, { timeout: 5000 });
-  await page.evaluate(() => { window.UI.pillTap('select'); window.App.select(document.querySelector('[data-toy-type="bag"]').dataset.id); });
+  await page.evaluate(() => { window.UI.readyMenuTap('select'); window.App.select(document.querySelector('[data-toy-type="bag"]').dataset.id); });
 
   const handle = page.locator('#selection_local .bowstring').first();
   await expect(handle).toHaveCount(1);
   const h = await handle.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await expect(page.locator('#pill .toy-menu-item').first()).toBeVisible();
+  await expect(page.locator('#readyMenu .toy-menu-item').first()).toBeVisible();
 
   await page.mouse.move(h.x, h.y);
   await page.mouse.down();
   await page.mouse.move(h.x - 60, h.y - 60, { steps: 8 });
-  const indicator = page.locator('#pill .input_mode_indicator');
+  const indicator = page.locator('#readyMenu .input_mode_indicator');
   await expect(indicator).toHaveText('Radial menu');
   await expect(indicator).toBeDisabled();
 
   await page.mouse.up();
-  await expect(page.locator('#pill .input_mode_indicator')).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator('#readyMenu .input_mode_indicator')).toHaveCount(0, { timeout: 5000 });
   await browser.close();
 });
 

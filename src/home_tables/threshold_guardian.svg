@@ -159,7 +159,7 @@ var token_glass = {
   menu: {
     'Value +1': {
       eventName: 'value_incr_1',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) =&gt; { return true },
       handler: function(evt) {
         token_glass.increment(this, 1)
@@ -198,7 +198,7 @@ var d6 = {
   menu: {
     'Roll': {
       eventName: 'die_roll',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (dieNode) =&gt; { return true },
       handler: function(evt) {
         return dice.roll_handler(this, 6)

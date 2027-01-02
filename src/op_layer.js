@@ -525,7 +525,6 @@ export function bringToFront(layerEl, el) {
  *   resize(el, x, y, w, h)
  *   rotate(el, deg)                               (optional)
  *   edit(el, editData)
- *   applyTtState(layerEl, state)                  (optional)
  *   list(layerEl)                 → layer-object descriptors
  *   importEl(layerEl, el)         — append one imported element; defaults
  *                                   to re-id on collision, then append
@@ -593,7 +592,6 @@ export function makeOpLayerAPI(layer, ydoc, getLayerEl, user, tableId, isCreator
     }
   }
   if (p.rotate) base.applyRotate = (el, deg) => gesture('rotate', () => p.rotate(el, deg)).op
-  if (p.applyTtState) base.applyTtState = (state) => gesture('edit', () => p.applyTtState(layerEl(), state)).op
 
   return { ...base, ...extras({ gesture, layerEl, base }) }
 }

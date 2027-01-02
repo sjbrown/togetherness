@@ -57,7 +57,7 @@ async function twoPeers(browser) {
 async function placeToy(page, x, y) {
   const before = await page.locator('[data-toy-type]').count();
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.waitForTimeout(100);
   await page.mouse.move(box.x + x, box.y + y);
   await page.mouse.down();
@@ -72,7 +72,7 @@ async function placeToy(page, x, y) {
 // (Located by data-id rather than remembered coordinates, so it works on
 // whichever page regardless of where the toy was originally placed.)
 async function clickToy(page, id, { shift = false } = {}) {
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(100);
   const box = await page.locator(`[data-id="${id}"]`).boundingBox();
   if (shift) await page.keyboard.down('Shift');
@@ -241,7 +241,7 @@ test.describe('soft-lock: two-peer element requests', () => {
     await expect(page1.locator('#selection_shared .remote-sel')).toHaveCount(1, { timeout: 3000 });
 
     // A rubber-bands over both toys (shift-drag from empty canvas corner).
-    await page1.evaluate(() => window.UI.pillTap('select'));
+    await page1.evaluate(() => window.UI.readyMenuTap('select'));
     await page1.waitForTimeout(100);
     const canvasBox = await page1.locator('#canvas').boundingBox();
     await page1.keyboard.down('Shift');

@@ -30,6 +30,7 @@ import { TOYS_LAYER } from '../../src/layer_toys.js'
 import {
   getGeom, applyMove, runGesture, activateLayerToyScripts,
   getSnapPoints, departingPositionEvents, arrivingPositionEvents,
+  seatsOf, vacatedPositionEvents,
   promoteZOrder, moveToyAndStack,
   makeLayerAPI, listEls, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
@@ -111,8 +112,8 @@ function freshLayer() {
   return layerEl
 }
 
-// Reuses the meeple / dice_d6 / bag / tray_sum TOY_TYPES slots
-// (addToy requires a registered TOY_TYPES entry) with custom fetch-stubbed
+// Reuses the meeple / dice_d6 / bag / tray_sum registry slots
+// (addToy requires a toy registry entry) with custom fetch-stubbed
 // SVG — same technique tests/unit/tray.test.js's cross-tray-cycle test
 // uses.
 function stubToyFetch(map) {
@@ -466,6 +467,69 @@ describe('departingPositionEvents / arrivingPositionEvents', () => {
   test('null layerEl/el is handled without throwing', () => {
     expect(departingPositionEvents(null, null)).toEqual([])
     expect(arrivingPositionEvents(null, null, 0, 0)).toEqual([])
+  })
+})
+
+describe('a resize vacates the seats it breaks', () => {
+  // The base fixture with its handlers but no tt_positions of its own, so
+  // an occupant isn't also an owner of the spot it sits on.
+  const recorderFixtureSvg = (opts) => baseFixtureSvg(opts).replace(/<g class="tt_positions"[\s\S]*?<\/g>/, '')
+
+  // owner's circle is at its centre; mover sits exactly on it.
+  async function seated() {
+    vi.stubGlobal('fetch', stubToyFetch({
+      'toy/meeple.svg':  baseFixtureSvg({ id: 'base_fixture', className: 'stacker_class' }),
+      'toy/dice_d6.svg': recorderFixtureSvg({ id: 'stacker_fixture', className: 'stacker_class' }),
+    }))
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    await addToy(ydoc, layerEl, { id: 'owner', toyType: 'meeple',  x: 100, y: 100, color: '#fff' })
+    await addToy(ydoc, layerEl, { id: 'mover', toyType: 'dice_d6', x: 100, y: 100, color: '#fff' })
+    activateLayerToyScripts(ydoc, layerEl)
+    await new Promise(r => setTimeout(r, 0))
+    const api = makeLayerAPI(ydoc, () => layerEl, { id: AUTHOR }, TABLE)
+    const el = id => layerEl.querySelector(`[data-id="${id}"]`)
+    return { ydoc, layerEl, api, el }
+  }
+
+  test('seatsOf lists a toy\u2019s seats as owner and as occupant', async () => {
+    const { layerEl, el } = await seated()
+    const seat = { ownerId: 'owner', positionId: 'owner__pos', movingId: 'mover' }
+    expect(seatsOf(layerEl, el('owner'))).toEqual([seat])
+    expect(seatsOf(layerEl, el('mover'))).toEqual([seat])
+  })
+
+  test('resizing an owner so its circle moves off an occupant vacates it, in the resize\u2019s own op', async () => {
+    const { ydoc, layerEl, api, el } = await seated()
+    const seats = seatsOf(layerEl, el('owner'))
+    const before = getOps(ydoc, TOYS_LAYER).size
+
+    api.applyResize(el('owner'), 60, 60, 160, 160)   // its centre, and circle, move to (140, 140)
+
+    expect(getOps(ydoc, TOYS_LAYER).size - before).toBe(1)
+    expect(el('owner').getAttribute('data-on_position_vacated-count')).toBe('1')
+    expect(el('owner').getAttribute('data-on_position_vacated-last')).toBe('owner__pos:owner:mover')
+    expect(el('mover').getAttribute('data-on_depart_position-count')).toBe('1')
+    expect(el('mover').getAttribute('data-on_depart_position-last')).toBe('owner__pos:owner:mover')
+    expect(getGeom(el('mover'))).toEqual({ x: 60, y: 60, width: 80, height: 80 })   // left where it was
+    expect(vacatedPositionEvents(layerEl, el('owner'), seats)).toEqual([
+      { fnName: 'on_position_vacated', elemId: 'owner', ownerId: 'owner', positionId: 'owner__pos', movingId: 'mover' },
+      { fnName: 'on_depart_position',  elemId: 'mover', ownerId: 'owner', positionId: 'owner__pos', movingId: 'mover' },
+    ])
+  })
+
+  test('a resize that keeps the circle under its occupant vacates nothing', async () => {
+    const { api, el } = await seated()
+    api.applyResize(el('owner'), 20, 20, 160, 160)   // grows about its own centre, (100, 100)
+    expect(el('owner').getAttribute('data-on_position_vacated-count')).toBeNull()
+    expect(el('mover').getAttribute('data-on_depart_position-count')).toBeNull()
+  })
+
+  test('resizing an occupant so its centre moves off the position vacates it too', async () => {
+    const { api, el } = await seated()
+    api.applyResize(el('mover'), 60, 60, 120, 120)   // its centre moves to (120, 120)
+    expect(el('owner').getAttribute('data-on_position_vacated-last')).toBe('owner__pos:owner:mover')
+    expect(el('mover').getAttribute('data-on_depart_position-last')).toBe('owner__pos:owner:mover')
   })
 })
 

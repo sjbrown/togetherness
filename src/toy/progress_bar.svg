@@ -8,7 +8,7 @@
    overflow="visible"
    version="1.1"
    id="progress_bar"
-   class="progress_bar tt_able_rotate tt-mode-resize"
+   class="progress_bar tt_mode_rotate tt_mode_resize"
    data-tt-resize-min="50 36"
    data-tt-resize-max="200 150"
    >
@@ -302,7 +302,7 @@ var progress_bar = {
   // what it was copied with.
   initialize: function(elem, options = {}) {
     const pb = progress_bar
-    pb.set_colors(elem, { full: options.color, empty: options.empty_color, bg: options.bg_color })
+    pb.set_colors(elem, { full: options.fill ?? options.color, empty: options.empty_fill, bg: options.bg_fill })
     if (options.style !== undefined) pb.set_style(elem, options.style)
     if (options.corners !== undefined) pb.set_corners(elem, options.corners)
     if (options.max !== undefined) pb.set_max(elem, options.max)
@@ -319,31 +319,31 @@ var progress_bar = {
     progress_bar.layout(elem)
   },
 
-  editableFields: function(elem) {
+  editableFields: function(elem, defaults) {
     const pb = progress_bar
     const colors = pb.colors_of(elem)
     return {
       values: {
         max:         pb.max_of(elem),
         value:       pb.value_of(elem),
-        full_color:  colors.full,
-        empty_color: colors.empty,
-        bg_color:    colors.bg,
+        fill:        colors.full,
+        empty_fill:  colors.empty,
+        bg_fill:     colors.bg,
         style:       Object.keys(pb.STYLES).indexOf(pb.style_of(elem)),
         corners:     Object.keys(pb.CORNERS).indexOf(pb.corners_of(elem)),
         show_name:   pb.shows_name(elem),
         show_value:  pb.shows_value(elem),
       },
       types: {
-        max:         { kind: 'number', label: 'Max value', min: 1, max: pb.MAX_LIMIT, step: 1, show: ['edit'] },
-        value:       { kind: 'number', label: 'Value', min: 0, max: pb.max_of(elem), step: 1, show: ['edit'] },
-        full_color:  { kind: 'color-hsl', label: 'Full color', show: ['edit'] },
-        empty_color: { kind: 'color-hsl', label: 'Empty color', show: ['edit'] },
-        bg_color:    { kind: 'color-hsl', label: 'Background color', show: ['edit'] },
-        style:       { kind: 'number', label: 'Style', min: 0, max: Object.keys(pb.STYLES).length - 1, step: 1, show: ['edit'] },
-        corners:     { kind: 'number', label: 'Corners', min: 0, max: Object.keys(pb.CORNERS).length - 1, step: 1, show: ['edit'] },
-        show_name:   { kind: 'bool', label: 'Show name', show: ['edit'] },
-        show_value:  { kind: 'bool', label: 'Show value', show: ['edit'] },
+        max:         { ...defaults.max, maximum: pb.MAX_LIMIT },
+        value:       { type: 'integer', title: 'Value', minimum: 0, maximum: pb.max_of(elem), 'x-show': ['edit'] },
+        fill:        defaults.fill,
+        empty_fill:  defaults.empty_fill,
+        bg_fill:     defaults.bg_fill,
+        style:       { ...defaults.style, maximum: Object.keys(pb.STYLES).length - 1 },
+        corners:     { ...defaults.corners, maximum: Object.keys(pb.CORNERS).length - 1 },
+        show_name:   defaults.show_name,
+        show_value:  defaults.show_value,
       },
     }
   },
@@ -351,7 +351,7 @@ var progress_bar = {
   applyEdit: function(elem, editData) {
     const pb = progress_bar
     pb.set_colors(elem, {
-      full: editData.full_color, empty: editData.empty_color, bg: editData.bg_color,
+      full: editData.fill, empty: editData.empty_fill, bg: editData.bg_fill,
     })
     if (editData.style !== undefined) pb.set_style(elem, editData.style)
     if (editData.corners !== undefined) pb.set_corners(elem, editData.corners)
@@ -363,7 +363,7 @@ var progress_bar = {
 
   menu: {
     '±1': {
-      pill: false,
+      readyMenu: false,
       eventName: 'progress_bar_step',
       applicable: (elem) => true,
       handler: function(evt, { delta } = {}) {
@@ -374,7 +374,7 @@ var progress_bar = {
       },
     },
     'Set': {
-      pill: false,
+      readyMenu: false,
       eventName: 'progress_bar_set',
       applicable: (elem) => true,
       handler: function(evt, { value } = {}) {

@@ -1,7 +1,7 @@
 /**
  * tests/unit/placement-reaction-atomic.test.js
  *
- * A drop into a tray and the tray's triggered contents_change_handler
+ * A drop into a tray and the tray's triggered on_contents_changed
  * reaction commit as a SINGLE atomic operation, rather than the reaction
  * landing separately. That is what makes "the loser's divergent state" a
  * well-defined, atomic thing to arbitrate/fork, and removes the "die

@@ -34,14 +34,14 @@ test.describe('two-peer container drop sync', () => {
     const box    = await canvas.boundingBox();
 
     // Place a tray, well away from where the die will start.
-    await page1.evaluate(() => window.UI.pillTap('tray_sum'));
+    await page1.evaluate(() => window.UI.readyMenuTap('tray_sum'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 300, box.y + 300);
     await page1.mouse.down();
     await page1.mouse.up();
 
     // Place a die somewhere clearly outside the tray's bounds.
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 80, box.y + 80);
     await page1.mouse.down();
@@ -54,7 +54,7 @@ test.describe('two-peer container drop sync', () => {
     const dieId  = await page1.locator('[data-toy-type="dice_d6"]').getAttribute('data-id');
 
     // Select the die and drag it onto the tray.
-    await page1.evaluate(() => window.UI.pillTap('select'));
+    await page1.evaluate(() => window.UI.readyMenuTap('select'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 80, box.y + 80);
     await page1.mouse.down();
@@ -102,13 +102,13 @@ test.describe('two-peer container drop sync', () => {
     const canvas = page.locator('#canvas');
     const box    = await canvas.boundingBox();
 
-    await page.evaluate(() => window.UI.pillTap('tray_sum'));
+    await page.evaluate(() => window.UI.readyMenuTap('tray_sum'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 300, box.y + 300);
     await page.mouse.down();
     await page.mouse.up();
 
-    await page.evaluate(() => window.UI.pillTap('d6'));
+    await page.evaluate(() => window.UI.readyMenuTap('d6'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 80, box.y + 80);
     await page.mouse.down();
@@ -118,7 +118,7 @@ test.describe('two-peer container drop sync', () => {
     const dieId = await page.locator('[data-toy-type="dice_d6"]').getAttribute('data-id');
     const xBeforeDrop = await page.locator(`[data-id="${dieId}"] > svg`).getAttribute('x');
 
-    await page.evaluate(() => window.UI.pillTap('select'));
+    await page.evaluate(() => window.UI.readyMenuTap('select'));
     await page.waitForTimeout(100);
     await page.mouse.move(box.x + 80, box.y + 80);
     await page.mouse.down();
@@ -154,7 +154,7 @@ test.describe('adding a toy over a container', () => {
 
     const box = await page1.locator('#canvas').boundingBox();
 
-    await page1.evaluate(() => window.UI.pillTap('tray_sum'));
+    await page1.evaluate(() => window.UI.readyMenuTap('tray_sum'));
     await page1.waitForTimeout(100);
     await page1.mouse.move(box.x + 300, box.y + 300);
     await page1.mouse.down();
@@ -162,7 +162,7 @@ test.describe('adding a toy over a container', () => {
     await expect(page1.locator('[data-toy-type="tray_sum"]')).toHaveCount(1, { timeout: 5000 });
     const trayId = await page1.locator('[data-toy-type="tray_sum"]').getAttribute('data-id');
 
-    await page1.evaluate(() => window.UI.pillTap('d6'));
+    await page1.evaluate(() => window.UI.readyMenuTap('d6'));
     await page1.waitForTimeout(100);
     const ring = page1.locator('.dropTargetRing');
 

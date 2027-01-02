@@ -17,7 +17,7 @@ const AUTHOR = 'tester'
 
 const FIXTURE_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60"
-     id="rs_fixture" class="rs_fixture tt-mode-resize" data-tt-resize-max="200 200">
+     id="rs_fixture" class="rs_fixture tt_mode_resize" data-tt-resize-max="200 200">
   <script type="text/javascript" data-namespace="rs_fixture"><![CDATA[
 var rs_fixture = {
   on_resized: function(elem, size) {
@@ -29,7 +29,7 @@ var rs_fixture = {
 </svg>`
 
 const PLAIN_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" id="rs_plain" class="rs_plain tt-mode-resize">
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" id="rs_plain" class="rs_plain tt_mode_resize">
   <text class="size_label">100x60</text>
 </svg>`
 

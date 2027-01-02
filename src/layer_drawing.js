@@ -26,13 +26,9 @@ function circleGetBBox(a) { return { x: +a.cx - +a.r, y: +a.cy - +a.r, width: 2 
 //   tag     — SVG element name
 //   label   — fn(attrs) → short text for the shape-list row
 //   getBBox — fn(attrs) → {x,y,width,height}
-//   schema  — full ttStateSchema for this type; values are defaults,
-//             types entries carry `show` arrays to control which UI surfaces
-//             render each field:
-//               show absent / []          — never shown (geometry, internal ids)
-//               show includes 'add'       — Tools panel
-//               show includes 'edit'      — Edit panel
-//               show includes 'addQuick'  — toolOpts popup
+//   schema  — the type's fields: { label, values, types }; values are
+//             defaults, types entries are JSON Schema properties (see tools-schema.js).
+//             'x-show': [] keeps geometry and internal ids out of the UI.
 //
 // Adding a shape type = adding one entry here (plus a button).
 
@@ -52,19 +48,19 @@ export const SHAPE_TYPES = {
         fill: '#c8941e', stroke: 'none', 'stroke-width': 1.5, 'corner-r': 8,
       },
       types: {
-        id:             { show: [] },
-        type:           { show: [] },
-        x:              { show: [] },
-        y:              { show: [] },
-        width:          { show: [] },
-        height:         { show: [] },
-        rotate:         { show: [] },
-        'pivot-x':      { show: [] },
-        'pivot-y':      { show: [] },
-        fill:           { kind: 'color-hslo',                          show: ['add', 'edit', 'addQuick'] },
-        stroke:         { kind: 'color-hslo',                          show: ['edit'] },
-        'stroke-width': { kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'] },
-        'corner-r':     { kind: 'number', min: 0, max: 40, step: 2,   show: ['edit'] },
+        id:             { type: 'string', 'x-show': [] },
+        type:           { type: 'string', 'x-show': [] },
+        x:              { type: 'number', 'x-show': [] },
+        y:              { type: 'number', 'x-show': [] },
+        width:          { type: 'number', 'x-show': [] },
+        height:         { type: 'number', 'x-show': [] },
+        rotate:         { type: 'number', 'x-show': [] },
+        'pivot-x':      { type: 'number', 'x-show': [] },
+        'pivot-y':      { type: 'number', 'x-show': [] },
+        fill:           { type: 'string', format: 'color-alpha', 'x-show': ['add', 'edit', 'readyMenu:add'] },
+        stroke:         { type: 'string', format: 'color-alpha', 'x-show': ['edit'] },
+        'stroke-width': { type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'] },
+        'corner-r':     { type: 'integer', minimum: 0, maximum: 40, multipleOf: 2, 'x-show': ['edit'] },
       },
     },
   },
@@ -81,14 +77,14 @@ export const SHAPE_TYPES = {
         fill: '#5a7ea8', stroke: 'none', 'stroke-width': 1.5,
       },
       types: {
-        id:             { show: [] },
-        type:           { show: [] },
-        cx:             { show: [] },
-        cy:             { show: [] },
-        r:              { show: [] },
-        fill:           { kind: 'color-hslo',                          show: ['add', 'edit', 'addQuick'] },
-        stroke:         { kind: 'color-hslo',                          show: ['edit'] },
-        'stroke-width': { kind: 'number', min: 0.5, max: 10, step: 0.5, show: ['edit'] },
+        id:             { type: 'string', 'x-show': [] },
+        type:           { type: 'string', 'x-show': [] },
+        cx:             { type: 'number', 'x-show': [] },
+        cy:             { type: 'number', 'x-show': [] },
+        r:              { type: 'number', 'x-show': [] },
+        fill:           { type: 'string', format: 'color-alpha', 'x-show': ['add', 'edit', 'readyMenu:add'] },
+        stroke:         { type: 'string', format: 'color-alpha', 'x-show': ['edit'] },
+        'stroke-width': { type: 'number', minimum: 0.5, maximum: 10, multipleOf: 0.5, 'x-show': ['edit'] },
       },
     },
   },
@@ -610,82 +606,35 @@ export function layerData(layerEl) {
   return [...layerEl.children].map(shapeData);
 }
 
-// ── ttState / ttStateSchema ───────────────────────────────────────────────────
+// ── Edit fields ───────────────────────────────────────────────────────────────
 
-/**
- * Return the ttStateSchema for a drawing element (or defaults if no element given).
- * When called with an svgEl, values are read from live DOM attributes.
- * When called without an argument (or with a type string), returns schema defaults.
- *
- * The `types` object carries `show` arrays so each UI surface knows which fields
- * to render:
- *   show includes 'add'       → Tools panel
- *   show includes 'edit'      → Edit panel
- *   show includes 'addQuick'  → toolOpts popup
- *   show: []                  → not rendered anywhere (internal/geometry)
- */
-export function getTtStateSchema(svgElOrType) {
-  const type = typeof svgElOrType === 'string'
-    ? svgElOrType
-    : (svgElOrType?.tagName ?? 'rect');
-  const def = SHAPE_TYPES[type];
-  if (!def) {
-    // Unknown type (e.g. 'select', a toy/bounPos tool name) — not a drawing
-    // type, so this module has no schema to offer. Let the caller fall
-    // back to its own tool registry.
-    if (typeof svgElOrType === 'string' || !svgElOrType) return null;
-  }
-  const shapeDef = def ?? SHAPE_TYPES.rect;
-  const { schema } = shapeDef;
-  const reverseMap = Object.fromEntries(Object.entries(shapeDef.attrMap ?? {}).map(([k, v]) => [v, k]));
-  if (!svgElOrType || typeof svgElOrType === 'string') {
-    const { id: _id, type: _type, ...rest } = schema.values;
-    return { label: schema.label, ...rest, types: schema.types };
-  }
-  // Element present — read current values from DOM, mapping SVG attr names back to schema keys.
+/** The schema keys domEl has, mapping SVG attr names back. */
+function readValues(domEl, { schema, attrMap = {} }) {
   const values = {};
   for (const k of Object.keys(schema.types)) {
-    if (k === 'id' || k === 'type') continue;  // internal
-    const svgAttr = (shapeDef.attrMap ?? {})[k] ?? k;
-    values[k] = svgElOrType.getAttribute(svgAttr) ?? schema.values[k];
+    const v = domEl.getAttribute(attrMap[k] ?? k) ?? domEl.getAttribute(k);
+    if (v != null) values[k] = v;
   }
-  return { label: schema.label, ...values, types: schema.types };
+  return values;
 }
 
 /**
- * Snapshot the full serialisable state of a drawing element.
- * Reads all schema keys from its attributes (mapping SVG attr names to schema keys).
+ * A drawing element's Edit-panel fields: { label, values, types }, as in
+ * SHAPE_TYPES' schema, with values read off the element.
  */
-export function getTtState(domEl) {
-  if (!domEl) return null;
-  const type = domEl.tagName;
-  const def  = SHAPE_TYPES[type];
-  if (!def) return null;
-  const state = { type };
-  for (const k of Object.keys(def.schema.types)) {
-    const svgAttr = (def.attrMap ?? {})[k] ?? k;
-    const v = domEl.getAttribute(svgAttr) ?? domEl.getAttribute(k);
-    if (v != null) state[k] = v;
-  }
-  return state;
+export function getEditFields(domEl) {
+  const def = SHAPE_TYPES[domEl.tagName] ?? SHAPE_TYPES.rect;
+  const { label, values, types } = def.schema;
+  return { label, values: { ...values, ...readValues(domEl, def) }, types };
 }
 
 /**
- * Write a ttState snapshot back onto the layer: updates the element if it
- * exists, creates it if not.
+ * A drawing element's state, as addEl attrs, for duplicating it. Null for
+ * an element that isn't one of our shapes.
  */
-export function applyTtState(layerEl, state) {
-  if (!state?.id || !state?.type) return;
-  const existing = findEl(layerEl, state.id);
-  if (!existing) {
-    addEl(layerEl, state);
-    return;
-  }
-  for (const [k, v] of Object.entries(state)) {
-    if (k === 'id' || k === 'type') continue;
-    existing.setAttribute(k, String(v));
-  }
-  syncRotation(existing);
+function shapeState(domEl) {
+  const def = SHAPE_TYPES[domEl?.tagName];
+  return def ? { type: domEl.tagName, ...readValues(domEl, def) } : null;
 }
 
 /**
@@ -762,7 +711,7 @@ const DUPLICATE_OFFSET = 22;
  * addEl attrs. Null for an element that isn't one of our shapes.
  */
 function duplicateAttrs(srcEl, newId) {
-  const state = getTtState(srcEl);
+  const state = shapeState(srcEl);
   if (!state) return null;
   const attrs = { ...state, id: newId };
   for (const [k, v] of Object.entries(state)) {
@@ -790,13 +739,11 @@ export function makeLayerAPI(ydoc, getLayerEl, user, tableId, isCreator = false)
     resize:       applyResize,
     rotate:       applyRotate,
     edit:         editEl,
-    applyTtState,
     list:         layerData,
   }, ({ gesture, layerEl }) => ({
     getGeom,
     getAnchor,
-    getTtState,
-    getTtStateSchema,
+    getEditFields,
     selectModes,
     nextSelectMode,
     computeResize,

@@ -32,7 +32,7 @@ async function rectInMode(page, clicks, { rotate = 0 } = {}) {
   await expect(rect).toHaveCount(1, { timeout: 5000 });
   const id = await rect.getAttribute('data-id');
   await page.evaluate(({ id, clicks, rotate }) => {
-    window.UI.pillTap('select');
+    window.UI.readyMenuTap('select');
     if (rotate) {
       window.App.select(id);
       window.App.nextSelectionMode(id);

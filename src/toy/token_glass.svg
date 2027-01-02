@@ -126,7 +126,7 @@ var token_glass = {
   menu: {
     'Value +1': {
       eventName: 'value_incr_1',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => { return true },
       handler: function(evt) {
         token_glass.increment(this, 1)

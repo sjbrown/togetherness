@@ -6,10 +6,12 @@ import * as Y from 'yjs'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
-  TOYS_LAYER, TOY_TYPES, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
-  getMenuActions, invokeMenuAction, runInitializers, getTtStateSchema, editEl, resizeLimits,
+  TOYS_LAYER, addToyEl, activateLayerToyScripts, findEl, makeLayerAPI,
+  getMenuActions, invokeMenuAction, runInitializers, getEditFields, editEl, resizeLimits,
   applyRotate, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
+import { toyTypeDef } from '../../src/toy_registry.js'
+import { paramDefaults } from '../../src/tools-schema.js'
 import { getOps } from '../../src/op_dag.js'
 import { paramSpec, buildSpokes } from '../../src/ui_radial.js'
 
@@ -20,7 +22,7 @@ const __dir  = path.dirname(fileURLToPath(import.meta.url))
 const BAR_SVG = fs.readFileSync(path.resolve(__dir, '../../src/toy/progress_bar.svg'), 'utf8')
 const TRAY_JS = fs.readFileSync(path.resolve(__dir, '../../src/toy/js/tray.js'), 'utf8')
 
-const DEFAULTS = TOY_TYPES.progress_bar.defaults
+const DEFAULTS = paramDefaults(toyTypeDef('progress_bar').params)
 const placeArgs = (over = {}) => {
   const { fill, ...rest } = DEFAULTS
   return { color: fill, ...rest, ...over }
@@ -60,12 +62,12 @@ describe('progress_bar toy', () => {
   test('declares its resize limits; the toolbar offers its options', async () => {
     const { bar } = await table()
     expect(resizeLimits(bar())).toEqual({ min: { w: 50, h: 36 }, max: { w: 200, h: 150 } })
-    expect(TOY_TYPES.progress_bar.options.map(o => o.key)).toEqual([
-      'fill', 'empty_color', 'bg_color', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
+    expect(Object.keys(toyTypeDef('progress_bar').params.properties)).toEqual([
+      'fill', 'empty_fill', 'bg_fill', 'max', 'style', 'corners', 'name', 'show_name', 'show_value',
     ])
-    const slider = (key) => TOY_TYPES.progress_bar.options.find(o => o.key === key)
-    expect(slider('style')).toMatchObject({ kind: 'number', min: 0, max: Object.keys(globalThis.progress_bar.STYLES).length - 1 })
-    expect(slider('corners')).toMatchObject({ kind: 'number', min: 0, max: 1 })
+    const slider = (key) => toyTypeDef('progress_bar').params.properties[key]
+    expect(slider('style')).toMatchObject({ type: 'integer', minimum: 0, maximum: Object.keys(globalThis.progress_bar.STYLES).length - 1 })
+    expect(slider('corners')).toMatchObject({ type: 'integer', minimum: 0, maximum: 1 })
   })
 
   test('placing it starts full, with the value in the fill line and max in the viewBox', async () => {
@@ -78,7 +80,7 @@ describe('progress_bar toy', () => {
 
   test('placing it writes the colours, name and corners', async () => {
     const { bar } = await table(placeArgs({
-      color: '#112233', empty_color: '#445566', bg_color: '#778899', name: 'Hit points', corners: 'sharp',
+      color: '#112233', empty_fill: '#445566', bg_fill: '#778899', name: 'Hit points', corners: 'sharp',
     }))
     expect(attr(bar(), '.fill', 'stroke')).toBe('#112233')
     expect(attr(bar(), '.track', 'stroke')).toBe('#445566')
@@ -149,7 +151,7 @@ describe('progress_bar toy', () => {
     expect(pb.style_of(bar())).toBe('capsule')
     expect(attr(bar(), '.bg', 'rx')).toBe('8')
     editEl(bar(), { style: 'rail' })
-    expect(getTtStateSchema(bar()).style).toBe(5)
+    expect(getEditFields(bar()).values.style).toBe(5)
   })
 
   test('changing max rewrites the viewBox and track, and clamps the fill', async () => {
@@ -179,7 +181,7 @@ describe('progress_bar toy', () => {
       const x = num(bar(), '.bar', 'x'), w = num(bar(), '.bar', 'width')
       expect(attr(bar(), '.value_text', 'text-anchor')).toBe('start')
       expect(num(bar(), '.value_text', 'x')).toBeCloseTo(x + 0.4 * w + 6, 1)
-      expect(attr(bar(), '.value_ink', 'fill')).toBe(DEFAULTS.empty_color)
+      expect(attr(bar(), '.value_ink', 'fill')).toBe(DEFAULTS.empty_fill)
     })
 
     test('low text starts past a solid fill’s round cap', async () => {
@@ -265,12 +267,12 @@ describe('progress_bar toy', () => {
 
   test('the Edit panel offers every option; name is the built-in field', async () => {
     const { bar } = await table(placeArgs({ name: 'Mana' }))
-    const schema = getTtStateSchema(bar())
-    expect(schema.name).toBe('Mana')
-    expect(schema).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
-    expect(schema.types.style).toMatchObject({ kind: 'number', min: 0, max: 7, step: 1 })
-    expect(schema.types.full_color.kind).toBe('color-hsl')
-    editEl(bar(), { name: 'Stamina', full_color: '#000000', corners: 'sharp' })
+    const fields = getEditFields(bar())
+    expect(fields.values.name).toBe('Mana')
+    expect(fields.values).toMatchObject({ max: 10, value: 10, style: 0, corners: 0, show_name: true, show_value: true })
+    expect(fields.types.style).toMatchObject({ type: 'integer', minimum: 0, maximum: 7 })
+    expect(fields.types.fill).toMatchObject({ type: 'string', format: 'color' })
+    editEl(bar(), { name: 'Stamina', fill: '#000000', corners: 'sharp' })
     expect(own(bar(), '.tt_name').textContent).toBe('Stamina')
     expect(attr(bar(), '.fill', 'stroke')).toBe('#000000')
     expect(attr(bar(), '.bg', 'rx')).toBe('0')
@@ -299,10 +301,10 @@ describe('progress_bar toy', () => {
     expect(paramSpec(items[1].radial).param).toMatchObject({ min: 0, max: 10, default: 10 })
   })
 
-  test('the pill offers neither ±1 nor Set', async () => {
+  test('the readyMenu offers neither ±1 nor Set', async () => {
     const { bar } = await table()
-    const pill = getMenuActions(bar(), { forPill: true }).map(a => a.key)
-    expect(pill).not.toContain('±1')
-    expect(pill).not.toContain('Set')
+    const readyMenu = getMenuActions(bar(), { forReadyMenu: true }).map(a => a.key)
+    expect(readyMenu).not.toContain('±1')
+    expect(readyMenu).not.toContain('Set')
   })
 })

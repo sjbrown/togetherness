@@ -7,7 +7,7 @@
    width="80"
    version="1.1"
    id="chip"
-   class="chip stackable tt_able_rotate"
+   class="chip stackable tt_mode_rotate"
    viewBox="0 0 80 80"
    overflow="visible"
    >
@@ -56,7 +56,7 @@ var chip = {
   menu: {
     'Stack': {
       eventName: 'chip_stack',
-      otherEvents: ['dblclick'],
+      doubleClick: true,
       applicable: (node) => chip.stack_applicable(node),
       handler: function(evt) {
         chip.stack(this)
@@ -180,7 +180,7 @@ var chip = {
     />
     <text x="40" y="60"
       style="font-style:normal;font-variant:normal;font-weight:normal;
-       font-size:55px;line-height:1.25;font-family:sans-serif;
+       font-size:55px;line-height:1.25;font-family:'Literata', serif;
        text-align:center; text-anchor:middle;
        letter-spacing:0px;word-spacing:0px;
        fill:#000;fill-opacity:1"
