@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg
    xmlns="http://www.w3.org/2000/svg"
-   width="140"
-   height="140"
-   viewBox="0 0 140 140"
+   width="122"
+   height="116"
+   viewBox="0 0 122 116"
    id="bag"
    class="bag tt_mode_resize"
+   data-tt-resize-ratio="122 116"
+   overflow="visible"
    version="1.1"
    >
   <defs id="defs_bag">
@@ -89,6 +91,7 @@ var bag = {
   },
 
   on_contents_changed: function(elem) {
+    tray.keep_inside(elem)
     let sum = 0
     tray.visit_contents(elem, (child) => {
       sum += 1
@@ -98,6 +101,10 @@ var bag = {
     const container = tray._findOwn(elem, '.result_container')
     const tspan = container && container.querySelector('.tspan_result')
     if (tspan) tspan.textContent = String(sum)
+  },
+
+  on_resized: function(elem) {
+    tray.keep_inside(elem)
   },
 
   _contents: function(elem) {
@@ -132,18 +139,17 @@ var bag = {
 
     ]]></script>
 
-  <rect class="tt_hit_plate" x="0" y="0" width="100%" height="100%" fill="transparent"/>
+  <rect class="tt_hit_plate tt_wh_follow_resize" x="0" y="0" width="122" height="116" fill="transparent"/>
 
-  <g class="colorable tt_colored" transform="scale(0.5)" filter="url(#app-filter-colorize)">
-    <rect class="tt_wh_follow_resize" x="50%" y="50%" width="140" height="140" rx="4" ry="4"
-      fill="#d7d7d7" stroke="#3b3b3b" stroke-width="2" opacity="0.5"/>
+  <g class="colorable tt_colored" filter="url(#app-filter-colorize)">
+    <rect class="contents_bounds" x="25%" y="25%" width="50%" height="50%" rx="2"
+      fill="#d7d7d7" stroke="#3b3b3b" opacity="0.5"/>
   </g>
 
   <g class="tt_contents"></g>
 
   <svg class="cover_illustration"
-       viewBox="0 0 100 100"
-       preserveAspectRatio="xMidYMid meet"
+       viewBox="6.5 8.5 87 82.7"
        >
     <ellipse class="shadow" cx="50" cy="76" rx="43" ry="15" fill="#000" fill-opacity="0.4"/>
     <g
@@ -161,15 +167,16 @@ var bag = {
     </g>
   </svg>
 
-  <svg class="name_container"
-     x="0" y="0"
-     viewBox="0 0 140 140"
-     preserveAspectRatio="xMidYMid meet"
-    >
-    <g>
-      <text class="text_name" x="70" y="101" font-family="sans-serif" font-size="12"
-        text-anchor="middle" fill="#000"><tspan class="tt_name">bag</tspan></text>
-    </g>
-  </svg>
-
+  <g class="name_container tt_label tt_label_v_bottom tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M71.7 95.6L74.3 95.7L75.8 96.2L76.9 97L77.6 98L78.1 99.5
+             L78.2 102.2L78.2 105.4L78.1 108.1L77.6 109.6L76.9 110.6L75.8 111.4
+             L74.3 111.9L71.7 112L50.3 112L47.7 111.9L46.2 111.4L45.1 110.6
+             L44.4 109.6L43.9 108.1L43.8 105.4L43.8 102.2L43.9 99.5L44.4 98
+             L45.1 97L46.2 96.2L47.7 95.7L50.3 95.6Z"/>
+    <text x="61" y="108" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tt_name" font-size="12">bag</tspan></text>
+  </g>
 </svg>

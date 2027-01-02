@@ -59,11 +59,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  // Restore the real layer_toys.js-bridged lookup — one test below intentionally
-  // overrides globalThis.getNamespacesForType to isolate evaluate_sub_element,
-  // and since layer_toys.js only installs the real one once at module load, it
-  // would otherwise stay stubbed for every later test in this file.
-  globalThis.getNamespacesForType = getNamespacesForType
 })
 
 describe('tray.js + tray_sum — script activation', () => {
@@ -206,23 +201,43 @@ describe('tray.js — get_numeric_value', () => {
     expect(tray.get_numeric_value(wrapper)).toBe(0)
   })
 
-  test('uses the toy type namespace getValue() when one is registered (evaluate_sub_element)', () => {
-    ;(0, eval)(DICE_UTILS_JS)
-    ;(0, eval)(TRAY_JS)
-    globalThis.getNamespacesForType = (toyType) => (toyType === 'dice_d6' ? ['dice'] : [])
-    // dice.getValue sums tspans within the toy's own <svg> — give it two,
-    // so this only passes if evaluate_sub_element (not the raw fallback,
-    // which stops at the first/topmost tspan) is really being used.
+  test('uses the toy type\u2019s getValue() when it has one', async () => {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    await placeAndActivate(ydoc, layerEl, 'tray_sum', 'tray1')
+    await placeAndActivate(ydoc, layerEl, 'dice_d6', 'die1')
+    // dice.getValue sums the tspans, so this only passes if it was asked.
+    const wrapper = makeDieToy(3)
+    wrapper.querySelector('svg').appendChild(document.createElementNS(SVG_NS, 'tspan')).textContent = '4'
+    expect(tray.get_numeric_value(wrapper)).toBe(7)
+  })
+
+  // A toy of a type with no getValue, holding this SVG markup.
+  function makeToy(markup) {
     const wrapper = document.createElementNS(SVG_NS, 'g')
     wrapper.classList.add('toy')
-    wrapper.setAttribute('data-toy-type', 'dice_d6')
-    const svg = document.createElementNS(SVG_NS, 'svg')
-    const t1 = document.createElementNS(SVG_NS, 'tspan'); t1.textContent = '3'
-    const t2 = document.createElementNS(SVG_NS, 'tspan'); t2.textContent = '4'
-    svg.append(t1, t2)
-    wrapper.appendChild(svg)
+    wrapper.setAttribute('data-toy-type', 'unregistered_toy_type')
+    wrapper.innerHTML = `<svg>${markup}</svg>`
+    return wrapper
+  }
 
-    expect(tray.get_numeric_value(wrapper)).toBe(7) // 3 + 4, via dice.getValue
+  test.each([
+    ['the final .tt_value wins over later text', '<text class="tt_value">1</text><text class="tt_value">5</text><text>99</text>', 5],
+    ['a .tt_value is found inside an inner svg', '<svg><text><tspan class="tt_value">8</tspan></text></svg><text>99</text>', 8],
+    ['a name beginning with a number is not the value', '<text><tspan class="tt_value">2</tspan><tspan class="tt_name">7 Wonders</tspan></text>', 2],
+    ['a <text> with no tspan counts', '<text>6</text>', 6],
+    ['text that is not a number is skipped', '<text>5</text><text>HP</text>', 5],
+    ['a .tt_value that is not a number is 0', '<text>5</text><text class="tt_value">none</text>', 0],
+    ['a FATE minus is -1', '<text>-</text>', -1],
+    ['a nested toy does not count', '<text class="tt_value">3</text><g class="toy"><svg><text class="tt_value">50</text></svg></g>', 3],
+  ])('%s', (_name, markup, value) => {
+    ;(0, eval)(TRAY_JS)
+    expect(tray.get_numeric_value(makeToy(markup))).toBe(value)
+  })
+
+  test('a toy sharing the tray namespace, but with no result, is not an error', () => {
+    ;(0, eval)(TRAY_JS)
+    expect(tray.getValue(makeToy('<text>bag</text>'))).toBeNull()
   })
 
   test('a nested tray contributes its own displayed (result tspan) value, not a raw tspan scan', () => {
@@ -329,6 +344,52 @@ describe('tray_sum — on_contents_changed', () => {
 // runContentsChangeCascadeInto): run-once-per-tray, nested trays, and a
 // handler that reaches a tray that ISN'T an ancestor of the original change.
 // ─────────────────────────────────────────────────────────────────────────────
+
+describe('tray_sum — contents stay inside', () => {
+  // A 220 x 130 tray at (0, 0) and a die (80 x 100), dropped centred on (x, y).
+  async function dropAt(x, y, prepare = () => {}) {
+    const ydoc = new Y.Doc()
+    const layerEl = freshLayer()
+    await placeAndActivate(ydoc, layerEl, 'tray_sum', 't1')
+    await placeAndActivate(ydoc, layerEl, 'dice_d6', 'd1')
+    const trayEl = layerEl.querySelector('[data-id="t1"]'), die = layerEl.querySelector('[data-id="d1"]')
+    Toys.applyMove(trayEl, 110, 65)
+    prepare(die)
+    const run = (gesture, fn, opts) => Toys.runGesture(ydoc, layerEl, fn, { gesture, authorId: AUTHOR, tableId: TABLE, ...opts })
+    run('drop', () => Toys.moveIntoContainer(layerEl, 'd1', 't1', x, y))
+    const xy = () => ['x', 'y'].map(a => Number(layerEl.querySelector('[data-id="d1"] > svg').getAttribute(a)))
+    return { ydoc, layerEl, trayEl, run, xy }
+  }
+
+  test.each([
+    ['past the top left',     5,   5,   [0, 0]],
+    ['past the bottom right', 215, 125, [140, 30]],
+    ['past one edge only',    110, 125, [70, 30]],
+    ['already inside',        110, 65,  [70, 15]],
+  ])('a die dropped %s', async (_where, x, y, expected) => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { xy, ydoc } = await dropAt(x, y)
+    expect(xy()).toEqual(expected)
+    expect(errorSpy).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
+    expect(getOps(ydoc, TOYS_LAYER).size).toBe(1)   // the nudge is part of the drop
+  })
+
+  test('a turned toy is measured as it is drawn', async () => {
+    // On its side the die is 100 x 80 about the same centre.
+    const { xy } = await dropAt(0, 0, die => die.setAttribute('data-rotate', '90'))
+    expect(xy()).toEqual([10, -10])
+  })
+
+  test('shrinking the tray brings its contents in, and undo puts them back', async () => {
+    const { ydoc, layerEl, trayEl, run, xy } = await dropAt(215, 65)
+    expect(xy()).toEqual([140, 15])
+    run('resize', () => Toys.applyResize(trayEl, 0, 0, 150, 110), { resizedIds: ['t1'] })
+    expect(xy()).toEqual([70, 10])
+    undoToyGesture(ydoc, layerEl, TABLE, AUTHOR)
+    expect(xy()).toEqual([140, 15])
+  })
+})
 
 describe('invokeMenuAction — the DOM-based cascade itself', () => {
   test('a doubly-nested tray: rolling the innermost die updates both sums, inner then outer, in ONE transaction', async () => {

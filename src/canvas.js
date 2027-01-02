@@ -158,6 +158,8 @@ function applyViewTransform() {
   // Sync dot-grid background position (CSS custom property for the tile pattern)
   document.documentElement.style.setProperty('--bgx', _view.x + 'px');
   document.documentElement.style.setProperty('--bgy', _view.y + 'px');
+  // For the .tt_label rules in ui.css
+  document.documentElement.style.setProperty('--tt-zoom', _view.scale);
 }
 
 function toCanvas(clientX, clientY) {

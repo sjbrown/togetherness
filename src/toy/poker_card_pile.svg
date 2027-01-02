@@ -63,31 +63,26 @@ var poker_card_pile = {
   },
 
   show_pile_name: function(elem) {
-    return elem.querySelector('.pile_name_label')?.getAttribute('display') !== 'none'
+    return poker_card_pile._name_el(elem)?.getAttribute('display') !== 'none'
   },
 
   set_show_pile_name: function(elem, show) {
-    const label = elem.querySelector('.pile_name_label')
-    if (!label) return
-    if (show) label.removeAttribute('display')
-    else      label.setAttribute('display', 'none')
+    const tspan = poker_card_pile._name_el(elem)
+    if (!tspan) return
+    if (show) tspan.removeAttribute('display')
+    else      tspan.setAttribute('display', 'none')
   },
 
-  // The label's tspan is the name; trims what the Edit panel wrote there and
-  // squeezes it into the readyMenu only when it would overflow.
+  // Trims what the Edit panel wrote.
   set_pile_name: function(elem, pileName) {
     const name = String(pileName ?? '').trim()
-    const tspan = elem.querySelector('.tspan_pile_name')
+    const tspan = poker_card_pile._name_el(elem)
     if (tspan && tspan.textContent !== name) tspan.textContent = name
-    const text = elem.querySelector('.text_pile_name_label')
-    if (!text) return
-    if ([...name].length * 5 > 60) {
-      text.setAttribute('textLength', '60')
-      text.setAttribute('lengthAdjust', 'spacingAndGlyphs')
-    } else {
-      text.removeAttribute('textLength')
-      text.removeAttribute('lengthAdjust')
-    }
+  },
+
+  // The pile's own, never that of a toy in its contents.
+  _name_el: function(elem) {
+    return elem.querySelector(':scope > svg > :not(.tt_contents) .tspan_pile_name')
   },
 
   editableFields: function(elem) {
@@ -201,7 +196,7 @@ var poker_card_pile = {
   },
 
   pile_name: function(elem) {
-    return elem.querySelector(':scope > svg > .pile_name_label .tspan_pile_name')?.textContent ?? ''
+    return poker_card_pile._name_el(elem)?.textContent ?? ''
   },
 
   // A named pile of one type of card: a deck holds a single type.
@@ -250,17 +245,19 @@ var poker_card_pile = {
 
   <rect class="tt_hit_plate" x="-10" y="-10" width="120" height="170" fill="transparent" />
   <g class="tt_contents" data-tt-matches=".card"></g>
-  <g class="pile_name_label" display="none">
-    <rect class="rect_pile_name_label" x="1" y="138" width="70" height="16" rx="8" ry="8"
-          fill="#ffffff" stroke="#000" stroke-width="0.5" />
-    <text class="text_pile_name_label" x="6" y="149"
-          style="font-size:8px;font-family:monospace;text-anchor:start;fill:#000000"
-          ><tspan class="tspan_pile_name tt_name"></tspan></text>
-  </g>
-  <g class="pile_summary">
-    <circle cx="96" cy="146" r="11" fill="#fff" fill-opacity="0.85" stroke="#000" stroke-width="0.5" />
-    <text x="96" y="151" text-anchor="middle" font-size="14" font-family="sans-serif"
-          fill="#000"><tspan class="tspan_count">0</tspan></text>
+  <g class="pile_summary tt_label tt_label_v_bottom tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M54 135.4L57.3 135.6L59.2 136.2L60.5 137.1L61.5 138.4L62.1 140.3
+             L62.2 143.6L62.2 147.8L62.1 151.1L61.5 153L60.5 154.3L59.2 155.2
+             L57.3 155.8L54 156L46 156L42.7 155.8L40.8 155.2L39.5 154.3L38.5 153
+             L37.9 151.1L37.8 147.8L37.8 143.6L37.9 140.3L38.5 138.4L39.5 137.1
+             L40.8 136.2L42.7 135.6L46 135.4Z"/>
+    <text x="50" y="152" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tspan_pile_name tt_name" font-size="12" display="none"></tspan><tspan
+          class="tt_label_sep" display="none" font-size="12" fill-opacity="0.6"> • </tspan><tspan
+          class="tspan_count tt_value" font-size="18">0</tspan></text>
   </g>
   <g class="tt_positions" data-bounpos-type="pos-set" data-tt-matches=".card">
     <circle data-pos-index="0" cx="50" cy="65" r="4" fill="#fff" fill-opacity="0.1"></circle>

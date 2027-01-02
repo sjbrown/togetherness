@@ -69,13 +69,28 @@ export function rotatePoint(pt, rot) {
  * width/height clamp between minSize and maxSize so the drag can never
  * cross the fixed corner. Each is a number or { w, h }. minSize has no
  * default -- each layer (rect, toy, boun_pos) picks its own floor.
+ *
+ * With ratio ({ w, h }) the result keeps that proportion: whichever axis
+ * the pointer pulls further sets the size, and the limits stop both axes
+ * together.
  */
-export function computeResizeCornerRect(startRect, corner, px, py, minSize, maxSize = Infinity) {
+export function computeResizeCornerRect(startRect, corner, px, py, minSize, maxSize = Infinity, ratio = null) {
   const { x, y, width, height } = startRect;
   const left = x, top = y, right = x + width, bottom = y + height;
   const minW = minSize?.w ?? minSize, minH = minSize?.h ?? minSize;
   const maxW = maxSize?.w ?? maxSize, maxH = maxSize?.h ?? maxSize;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  if (ratio) {
+    const fromLeft = corner === 0 || corner === 3, fromTop = corner === 0 || corner === 1;
+    const k = clamp(
+      Math.max((fromLeft ? right - px : px - left) / ratio.w, (fromTop ? bottom - py : py - top) / ratio.h),
+      Math.max(minW / ratio.w, minH / ratio.h),
+      Math.min(maxW / ratio.w, maxH / ratio.h));
+    const w = k * ratio.w, h = k * ratio.h;
+    return { x: fromLeft ? right - w : left, y: fromTop ? bottom - h : top, width: w, height: h };
+  }
+
   // A dragged left/top edge stays within [far edge - max, far edge - min].
   const leftOf = () => clamp(px, right - maxW, right - minW);
   const topOf  = () => clamp(py, bottom - maxH, bottom - minH);

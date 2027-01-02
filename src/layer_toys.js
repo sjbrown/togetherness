@@ -37,6 +37,7 @@ import * as Geometry from './geometry.js';
 import { ROTATE_ATTR, CENTER_PIVOT, getRotation, rotationCenter } from './geometry.js';
 import { defaultParams } from './ui_radial.js';
 import { toyTypeDef, registeredToyTypes } from './toy_registry.js';
+import { affectsLabels, layoutLabels } from './toy_labels.js';
 
 // ── ID helpers ────────────────────────────────────────────────────────────────
 
@@ -469,6 +470,7 @@ let _previewSeq = 0
 export function buildToyPreview(toyType, svgText, initArgs, { x = 0, y = 0 } = {}) {
   const { toyEl } = buildToyEl({ id: `preview-${++_previewSeq}`, toyType, x, y, color: initArgs.color }, svgText)
   try { runInitializers(toyEl, toyType, initArgs) } catch (err) { console.warn('[toys] preview initialize failed', err) }
+  layoutLabels(toyEl)
   for (const attr of ['id', 'data-id', 'data-module', 'data-toy-type', 'class']) toyEl.removeAttribute(attr)
   return toyEl
 }
@@ -481,6 +483,7 @@ export function addToyEl(ydoc, layerEl, attrs, svgText) {
   const { toyEl, scripts } = buildToyEl(attrs, svgText)
   hoistInlineScripts(ydoc, attrs.toyType, scripts)
   layerEl.appendChild(toyEl)
+  layoutLabels(toyEl)
   return toyEl
 }
 
@@ -1354,24 +1357,28 @@ function parseWH(attr, fallback) {
 /**
  * A toy's resize limits, from data-tt-resize-min / data-tt-resize-max
  * ("width height") on its own root <svg>; the layer defaults otherwise.
+ * ratio is the proportion data-tt-resize-ratio ("width height") holds it
+ * to, or null.
  */
 export function resizeLimits(domEl) {
   const svg = domEl?.querySelector?.(':scope > svg')
+  const ratio = parseWH(svg?.getAttribute('data-tt-resize-ratio'), 0)
   return {
     min: parseWH(svg?.getAttribute('data-tt-resize-min'), MIN_RESIZE_SIZE),
     max: parseWH(svg?.getAttribute('data-tt-resize-max'), MAX_RESIZE_SIZE),
+    ratio: ratio.w > 0 && ratio.h > 0 ? ratio : null,
   }
 }
 
 /**
- * A toy's own corner-drag resize, within the toy's resize limits. The
+ * A toy's own corner-drag resize, within the toy's limits and ratio. The
  * shared corner-opposite-fixed algorithm lives in geometry.js. Toys have one
  * resize flavor (corner-drag), so `mode` is unused -- it is there so every
  * layer's computeResize takes the same arguments.
  */
 export function computeResize(mode, startRect, corner, px, py, domEl) {
-  const { min, max } = resizeLimits(domEl)
-  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max)
+  const { min, max, ratio } = resizeLimits(domEl)
+  return Geometry.computeResizeCornerRect(startRect, corner, px, py, min, max, ratio)
 }
 
 /**
@@ -1635,6 +1642,7 @@ export function previewEdit(ghostEl, editData) {
     .map(nsName => globalThis[nsName])
     .find(ns => ns && typeof ns.applyEdit === 'function')
   ns?.applyEdit(ghostEl, editData)
+  layoutLabels(ghostEl)
 }
 
 // ── Toy behaviour contract ──────────────────────────────────────────────────
@@ -1686,11 +1694,38 @@ export function getNamespacesForType(toyType) {
 // Bridged onto globalThis because toy behaviour scripts
 // run via indirect eval into global scope (see evalGlobal below) and can't
 // import this module's bindings.
-// Generic containers use this to resolve a contained
-// toy's own value: look up its declared namespaces by data-toy-type, then
-// ask each for getValue().
 // TODO: consider globalThis.getNamespacesForEl which takes a dom element
 globalThis.getNamespacesForType = getNamespacesForType
+
+// The number a toy's text stands for, or null. FATE / FUDGE dice show "-" and
+// "+", which mean -1 and +1.
+function understoodNumber(text) {
+  const str = String(text).trim()
+  const num = parseFloat(str)
+  if (!Number.isNaN(num)) return num
+  return str === '+' ? 1 : str === '-' ? -1 : null
+}
+
+/**
+ * A toy's numerical value, or null if it has none. The first it has of: what
+ * its getValue() returns, its final .tt_value, its final numeric <text> or
+ * <tspan>. Toys nested inside it don't count.
+ */
+export function getToyValue(toyEl) {
+  let returned = null
+  for (const name of getNamespacesForType(toyEl.getAttribute('data-toy-type'))) {
+    returned = globalThis[name]?.getValue?.(toyEl) ?? returned
+  }
+  if (returned !== null) return understoodNumber(returned)
+
+  const own = (selector) => [...toyEl.querySelectorAll(selector)]
+    .filter(el => (el.closest('.toy') ?? toyEl) === toyEl)
+  const marked = own('.tt_value').at(-1)
+  if (marked) return understoodNumber(marked.textContent)
+  return own('text, tspan').map(el => understoodNumber(el.textContent))
+    .findLast(num => num !== null) ?? null
+}
+globalThis.getToyValue = getToyValue
 
 /** Whether a toy type's scripts have already been evaluated this session. */
 export function isToyTypeActivated(toyType) {
@@ -1961,9 +1996,10 @@ function runContentsChangeCascadeInto(allRecords, layerEl) {
       const records = runInEnvelope(containerEl, () => {
         runContentsChangeHandlersFor(containerEl)
       })
-      stepRecords.push(...records)
+      allRecords.push(...records)
+      // A container arranging its own contents has already reacted to that.
+      stepRecords.push(...records.filter(r => immediateContainingId(r.target) !== containerId))
     }
-    allRecords.push(...stepRecords)
     toCheck = stepRecords
   }
 }
@@ -2036,17 +2072,32 @@ function runResizedCascadeInto(allRecords, layerEl, resizedIds) {
   runContentsChangeCascadeInto(allRecords, layerEl)
 }
 
+/**
+ * Lay out the labels of every toy this gesture changed in a way that could
+ * move or refit them. Runs last, once the cascades have settled the toys'
+ * text and sizes, and lands in the gesture's own op.
+ */
+function runLabelLayoutInto(allRecords, layerEl) {
+  const toyEls = new Set(allRecords.filter(affectsLabels)
+    .map(({ target }) => (target.nodeType === 1 ? target : target.parentElement).closest('.toy')))
+  for (const toyEl of toyEls) {
+    if (!toyEl || !layerEl.contains(toyEl)) continue
+    allRecords.push(...runInEnvelope(toyEl, () => layoutLabels(toyEl)))
+  }
+}
+
 export const TOYS_LAYER = defineOpLayer({
   name:     'toys',
   selector: '#toys-layer',
   hooks: {
-    // The contents_change / positions_change / on_resized cascades run inside the
-    // gesture's own op.
+    // The contents_change / positions_change / on_resized cascades, and the
+    // label layout that follows them, run inside the gesture's own op.
     afterCapture: (records, layerEl, opts) => {
       const all = [...records]
       runContentsChangeCascadeInto(all, layerEl)
       runPositionsChangeCascadeInto(all, layerEl, opts.positionEvents)
       runResizedCascadeInto(all, layerEl, opts.resizedIds)
+      runLabelLayoutInto(all, layerEl)
       return all.slice(records.length)
     },
     afterProject: (ydoc, layerEl) => activateLayerToyScripts(ydoc, layerEl),

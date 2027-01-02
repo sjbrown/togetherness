@@ -78,6 +78,7 @@ import {
   previewResize     as previewDrawingResize,
   pivotRayOpacities,
 } from './layer_drawing.js';
+import { layoutLabels } from './toy_labels.js';
 import { normalizeAngle, resolveRotation as elementRotation, rotationTransform } from './geometry.js';
 import { LOCAL_ACTION_FILTER_ID, TOY_OUTLINE_FILTER_ID } from './defs.js';
 import { getBowstringState, chargeOpacityFor, chargeRadiusFor, bowstringOrigin, ACTION_SQUARE_SIDE } from './layer_delight.js';
@@ -514,6 +515,7 @@ export function updateResizeGhost(elId, x, y, width, height) {
     followResize(ghostSvg, elId, w0, h0, width, height);
     // The rotor turns about the viewBox centre, which the new size moves.
     syncToyRotation(entry.ghostEl);
+    layoutLabels(entry.ghostEl);
   } else if (entry.ghostEl.getAttribute?.('data-module') === 'drawing') {
     // Drawing-layer shapes have no embedded <svg> to resize — the ghost
     // clone IS the shape. layer_drawing.js owns which attributes that means,
@@ -562,6 +564,7 @@ export function updateRotateGhost(elId, deg, geo) {
   if (entry.ghostEl.getAttribute('data-module') === 'toys') {
     // A toy turns its .tt_rotor.
     syncToyRotation(entry.ghostEl);
+    layoutLabels(entry.ghostEl);
   } else {
     // The explicit geom keeps this tagName-agnostic across drawing shapes.
     const transform = rotationTransform(elementRotation(entry.ghostEl, geo));

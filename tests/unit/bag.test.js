@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ensureLayerId } from '../../src/op_layers.js'
 import {
   TOYS_LAYER, addToyEl, activateLayerToyScripts, reparentEl, findEl,
-  getRadialItems, invokeMenuAction, _clearSvgTextCache, _resetToyScriptState,
+  getRadialItems, invokeMenuAction, computeResize, applyResize, runGesture, _clearSvgTextCache, _resetToyScriptState,
 } from '../../src/layer_toys.js'
 import { buildSpokes } from '../../src/ui_radial.js'
 import { getOps } from '../../src/op_dag.js'
@@ -104,5 +104,52 @@ describe('bag radial menu', () => {
     invokeMenuAction(ydoc, layerEl, bagEl, 'bag', 'Take', undefined, AUTHOR, TABLE)
 
     expect(loose(layerEl)).toBe(1)
+  })
+})
+
+describe('bag resize', () => {
+  const size = (bagEl) => ['width', 'height'].map(a => Number(bagEl.querySelector('svg').getAttribute(a)))
+
+  test('a corner drag keeps its proportions, however often it is resized', async () => {
+    const { bagEl } = await bagOf(0)
+    const [w0, h0] = size(bagEl)
+    for (const [px, py] of [[400, 150], [120, 500], [0, 0], [330, 170]]) {
+      const [width, height] = size(bagEl)
+      const r = computeResize('sel-resize', { x: 100, y: 100, width, height }, 2, px, py, bagEl)
+      applyResize(bagEl, r.x, r.y, r.width, r.height)
+      const [w, h] = size(bagEl)
+      expect(Math.abs(w * h0 / w0 - h)).toBeLessThanOrEqual(1)
+    }
+    expect(size(bagEl)[0]).toBe(230)
+  })
+
+  test('its artwork follows the new size', async () => {
+    const { bagEl } = await bagOf(0)
+    applyResize(bagEl, 100, 100, 244, 232)
+    expect(bagEl.querySelector('svg').getAttribute('viewBox')).toBe('0 0 244 232')
+    const cover = bagEl.querySelector('.cover_illustration')
+    expect([cover.hasAttribute('width'), cover.hasAttribute('height')]).toEqual([false, false])
+  })
+})
+
+describe('bag contents', () => {
+  const rect = (el) => ['x', 'y', 'width', 'height'].map(a => Number(el.querySelector('svg').getAttribute(a)))
+
+  test('are brought in to its contents_bounds rect, behind the artwork', async () => {
+    const { ydoc, layerEl, bagEl } = await bagOf(1)
+    const chip = bagEl.querySelector('[data-id="chip0"]')
+    const svg = chip.querySelector('svg')
+    const move = (w, x, y) => runGesture(ydoc, layerEl, () => {
+      svg.setAttribute('width', w); svg.setAttribute('height', w)
+      svg.setAttribute('x', x); svg.setAttribute('y', y)
+    }, { gesture: 'test', authorId: AUTHOR, tableId: TABLE })
+
+    // The middle half of a 122 x 116 bag: 30.5..91.5 by 29..87.
+    move(20, 0, 0)
+    expect(rect(chip)).toEqual([30.5, 29, 20, 20])
+    move(20, 110, 110)
+    expect(rect(chip)).toEqual([71.5, 67, 20, 20])
+    move(80, 0, 0)
+    expect(rect(chip)).toEqual([21, 18, 80, 80])
   })
 })

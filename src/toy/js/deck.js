@@ -1,13 +1,10 @@
 /**
- * deck.js — shared helper namespace for card decks (poker_deck,
- * created_deck).
+ * deck.js — shared helper namespace for card decks
+ * (see poker_deck, created_deck)
  *
  * A deck is a literal collection of cards, ordered, so the last is the top
- * card. Its markup provides .tt_contents, .deck_name_label (with
- * .text_deck_name_label > .tt_name) and .deck_summary (with
- * .tspan_count). None of the platform's hook names are defined here, so
- * the platform never calls this namespace on its own; each deck toy calls
- * it from its own hooks.
+ * card. Its markup provides .tt_contents, .deck_name_label (with .tt_name)
+ * and .deck_summary (with .tspan_count), both tt_labels the platform places.
  */
 var deck = {
 
@@ -21,11 +18,6 @@ var deck = {
   MAX_STEP_Y: 3,
   CARD_WIDTH:  100,
   CARD_HEIGHT: 150,
-
-  // The deck-name label's text is 8px monospace, about 0.6em per character.
-  // Past LABEL_MAX it is squeezed to fit the readyMenu.
-  LABEL_ADVANCE: 4.8,
-  LABEL_MAX: 62,
 
   show_count: function(elem) {
     return elem.querySelector('.deck_summary')?.getAttribute('display') !== 'none'
@@ -49,8 +41,6 @@ var deck = {
     else      label.setAttribute('display', 'none')
   },
 
-  // The label's tt_name is the deck name; cards dealt from or taken into the
-  // deck carry it in data-home-deck.
   deck_name: function(elem) {
     return deck._name_el(elem)?.textContent ?? ''
   },
@@ -58,31 +48,12 @@ var deck = {
   set_deck_name: function(elem, deckName) {
     const tspan = deck._name_el(elem)
     if (tspan && tspan.textContent !== deckName) tspan.textContent = deckName
-    deck.fit_label(elem)
   },
 
-  // The deck's own tt_name, never that of a toy in its contents.
   _name_el: function(elem) {
     return elem.querySelector(':scope > svg > .deck_name_label .tt_name')
   },
 
-  // Squeezes the label's text into the readyMenu only when it would overflow.
-  // Counts characters rather than measuring, so the result is plain
-  // attributes in the file.
-  fit_label: function(elem) {
-    const text = elem.querySelector('.text_deck_name_label')
-    if (!text) return
-    const width = [...text.textContent].length * deck.LABEL_ADVANCE
-    if (width > deck.LABEL_MAX) {
-      deck.set(text, 'textLength', deck.LABEL_MAX)
-      deck.set(text, 'lengthAdjust', 'spacingAndGlyphs')
-    } else {
-      text.removeAttribute('textLength')
-      text.removeAttribute('lengthAdjust')
-    }
-  },
-
-  // The Edit-panel toggles every deck has, for its editableFields.
   editable_fields: function(elem, defaults) {
     return {
       values: {
@@ -179,19 +150,8 @@ var deck = {
     return { width: width || deck.CARD_WIDTH, height: height || deck.CARD_HEIGHT }
   },
 
-  // The label and count are drawn for a poker-sized card, at the bottom left
-  // and bottom right; for another size they move to its corners, and the
-  // .deck_outline drawn under the cards takes its size.
-  _place_corners: function(elem, width, height) {
-    const dx = deck.round(width - deck.CARD_WIDTH)
-    const dy = deck.round(height - deck.CARD_HEIGHT)
-    const place = (el, x, y) => {
-      if (!el) return
-      if (x || y) deck.set(el, 'transform', `translate(${x} ${y})`)
-      else el.removeAttribute('transform')
-    }
-    place(elem.querySelector(':scope > svg > .deck_name_label'), 0, dy)
-    place(elem.querySelector(':scope > svg > .deck_summary'), dx, dy)
+  // The .deck_outline drawn under the cards takes their size.
+  _fit_outline: function(elem, width, height) {
     const outline = elem.querySelector(':scope > svg .deck_outline')
     if (outline) {
       deck.set(outline, 'width', width)
@@ -207,7 +167,7 @@ var deck = {
     if (!outerSvg) return
     const { round } = deck
     const { width: CARD_WIDTH, height: CARD_HEIGHT } = deck.card_size(elem)
-    deck._place_corners(elem, CARD_WIDTH, CARD_HEIGHT)
+    deck._fit_outline(elem, CARD_WIDTH, CARD_HEIGHT)
     const n = deck.cards(elem).length
     const step = deck.step(n)
     const extra = Math.max(0, n - 1)

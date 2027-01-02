@@ -7,6 +7,7 @@
    viewBox="0 0 220 130"
    id="tray_sum"
    class="tray_sum tray tt_mode_resize tt_mode_rummage"
+   overflow="visible"
    version="1.1"
    >
   <defs id="defs_tray_sum">
@@ -32,6 +33,7 @@
 var tray_sum = {
 
   on_contents_changed: function(elem) {
+    tray.keep_inside(elem)
     let sum = 0
     tray.visit_contents(elem, (child) => {
       sum += tray.get_numeric_value(child)
@@ -41,6 +43,10 @@ var tray_sum = {
     const container = tray._findOwn(elem, '.result_container')
     const tspan = container && container.querySelector('.tspan_result')
     if (tspan) tspan.textContent = String(sum)
+  },
+
+  on_resized: function(elem) {
+    tray.keep_inside(elem)
   },
 
   eject_all: function(elem) {
@@ -120,78 +126,34 @@ var tray_sum = {
        d="m 214.00522,114.38501 c 0.58279,-0.2563 2.89579,-3.45668 2.86975,-6.07213"
        id="shine_2"
        />
-    <svg class="name_container" x="0" y="0">
-      <text
-       class="text_name"
-       x="110.36244"
-       y="115.27139"
-       style="font-style:normal;font-weight:normal;
-       font-size:6.7px;line-height:1.25;font-family:sans-serif;
-       text-align:center;text-anchor:middle;
-       letter-spacing:0px;word-spacing:0px;
-       fill:#000;fill-opacity:1"
-       xml:space="preserve"><tspan
-         style="font-style:normal;font-variant:normal;font-weight:normal;
-         font-size:6.7px;
-         text-align:center;text-anchor:middle;
-         font-family:sans-serif;
-         fill:#000"
-         class="tt_name"
-         >sum</tspan></text>
-    </svg>
   </svg>
 
 
-  <g id="tt_contents" class="tt_contents" >
+  <g id="tt_contents" class="tt_contents">
   </g>
 
 
-  <svg class="result_container"
-  viewBox="0 0 220 130"
-  preserveAspectRatio="xMidYMin slice"
-  >
-   <g id="group-monochrome-2" class="colorable tt_colored" filter="url(#app-filter-colorize)">
-    <rect
-       id="rect_result"
-       fill="#e3e3e3"
-       style="stroke:#4d4d4d;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"
-       x="99" y="5" width="25" height="25"
-       rx="10"
-       ry="10" />
-   </g>
-    <text
-       id="text_result"
-       class="text_result"
-       xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:normal;
-       font-size:14px;line-height:1.25;font-family:sans-serif;
-       text-align:center; text-anchor:middle;
-       letter-spacing:0px;word-spacing:0px;
-       fill:#000;fill-opacity:1"
-       x="111"
-       y="22.663212"
-       ><tspan
-         id="tspan_result"
-         class="tspan_result"
-         style="font-family:sans-serif;fill:#000;
-         text-align:center;text-anchor:middle;
-         "
-         >0</tspan
-       ></text>
-    <path
-       id="shadow_2"
-       style="color:#000;fill:#000;fill-opacity:0.52;
-       stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
-       "
-       d="m 109.71456,5.9314276 c -5.19683,0 -9.58325,4.1383644 -9.58325,9.3331294 v 0.735561 c 0,-5.194761 4.38642,-9.333125 9.58325,-9.333125 h 3.57089 c 5.19684,0 9.50043,4.138364 9.50043,9.333125 v -0.735561 c 0,-5.194765 -4.30359,-9.3331294 -9.50043,-9.3331294 z M 97.707351,18.83194 v 0.735565 c 0,6.626256 5.378309,12.002415 12.007209,12.002415 h 3.57089 c 6.62891,0 12.0072,-5.376159 12.0072,-12.002415 V 18.83194 c 0,6.626255 -5.37829,12.002418 -12.0072,12.002418 h -3.57089 c -6.6289,0 -12.007209,-5.376163 -12.007209,-12.002418 z"
-       />
-    <path
-       id="shine_3"
-       style="fill:none;
-       stroke:#fff;stroke-width:0.53;stroke-linecap:round;stroke-linejoin:round;
-       stroke-opacity:0.8
-       "
-       d="M 99.552558,10.451271 C 100.0477,9.3229369 101.44876,7.6358012 102.39808,6.9571792 103.7115,6.0182838 104.9064,5.0892489 106.62699,4.8925044"
-       />
-  </svg>
+  <g class="name_container tt_label tt_label_v_top tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M122.7 4L125.4 4.1L126.9 4.6L128 5.4L128.7 6.4L129.2 7.9L129.3 10.6
+             L129.3 13.8L129.2 16.5L128.7 18L128 19L126.9 19.8L125.4 20.3L122.7 20.4
+             L97.3 20.4L94.6 20.3L93.1 19.8L92 19L91.3 18L90.8 16.5L90.7 13.8
+             L90.7 10.6L90.8 7.9L91.3 6.4L92 5.4L93.1 4.6L94.6 4.1L97.3 4Z"/>
+    <text x="110" y="16.4" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tt_name" font-size="12">sum</tspan></text>
+  </g>
+  <g class="result_container tt_label tt_label_v_bottom tt_label_h_mid">
+    <path class="tt_label_plate" fill="#000" fill-opacity="0.8"
+          d="M114 105.4L117.3 105.6L119.2 106.2L120.5 107.1L121.5 108.4L122.1 110.3
+             L122.2 113.6L122.2 117.8L122.1 121.1L121.5 123L120.5 124.3L119.2 125.2
+             L117.3 125.8L114 126L106 126L102.7 125.8L100.8 125.2L99.5 124.3
+             L98.5 123L97.9 121.1L97.8 117.8L97.8 113.6L97.9 110.3L98.5 108.4
+             L99.5 107.1L100.8 106.2L102.7 105.6L106 105.4Z"/>
+    <text class="tt_colored" filter="url(#app-filter-colorize)" x="110" y="122" text-anchor="middle"
+          font-family="'Literata', serif" text-rendering="geometricPrecision"
+          style="font-variant-numeric:tabular-nums" fill="#fff"><tspan
+          class="tspan_result tt_value" font-size="18">0</tspan></text>
+  </g>
 </svg>
