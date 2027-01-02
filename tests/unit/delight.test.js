@@ -6,6 +6,7 @@ import {
   startBowstring,
   moveBowstring,
   endBowstring,
+  getBowstringState,
   MAX_PULL,
   spinSpeedFor,
   stringWidthFor,
@@ -238,5 +239,27 @@ describe('the live gesture', () => {
     expect(handle()).toBeNull()
     // The overlay repaints the charge itself after one render as the gesture starts.
     expect(App.requestOverlayRender).toHaveBeenCalledTimes(1)
+  })
+
+  it('fires a pull as it is released, with its direction, and snaps the handle back afterwards', () => {
+    App.fireBowstring = vi.fn()
+    startBowstring('die-1', { pointerId: 1, clientX: 0, clientY: 0 })
+    // The origin is the ring's SE corner, (46, 46); pull 100 straight down.
+    moveBowstring({ pointerId: 1, clientX: 0, clientY: 100 }, { x: 46, y: 146 })
+    expect(getBowstringState()).toMatchObject({ pull: 100, direction: 90, pick: null })
+    expect(endBowstring({ pointerId: 1 })).toBe(true)
+    expect(App.fireBowstring).toHaveBeenCalledTimes(1)
+    expect(App.fireBowstring.mock.calls[0]).toEqual(['die-1', { charged: true, pull: 100, direction: 90 }])
+    expect(handle()).not.toBeNull()
+    vi.advanceTimersByTime(2000)
+    expect(handle()).toBeNull()
+    expect(App.fireBowstring).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads no pull as 45°, and ignores a release from another pointer', () => {
+    startBowstring('die-1', { pointerId: 1, clientX: 0, clientY: 0 })
+    expect(getBowstringState().direction).toBe(45)
+    expect(endBowstring({ pointerId: 2 })).toBe(false)
+    expect(endBowstring({ pointerId: 1 })).toBe(true)
   })
 })

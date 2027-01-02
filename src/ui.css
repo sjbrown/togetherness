@@ -865,6 +865,10 @@ svg.tt-icon-letter {
   opacity: 0.5;
   animation: ring-skew-1 2.4s ease-in-out infinite;
 }
+/* A toy animating its own press (delight_toy.js) draws itself: the echo and
+ * overlay.js's charge clone would show a second toy. */
+.toy-animates .toy-delight,
+.toy-animates .bowstring-charge-clone { display: none; }
 
 @keyframes ring-skew-0 {
   0%, 100% { transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) skewX(0deg); }
