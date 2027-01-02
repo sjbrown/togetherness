@@ -31,7 +31,9 @@ async function d6Selected(page) {
   await expect.poll(() => page.evaluate(() => typeof window.d6?.menu)).toBe('object');
   await page.evaluate((DOWN_MS) => {
     window.__anim = [];
-    window.d6.animations = {
+    // The d6 declares its own animations through a getter; replace them.
+    window.__setAnimations = (a) => Object.defineProperty(window.d6, 'animations', { value: a, writable: true, configurable: true });
+    window.__setAnimations({
       'menu:Roll': {
         init: (s, d, i) => { s.hideToy(); window.__anim.push({ phase: 'init', d, i }); },
         hold: (s, d, i) => { window.__anim.last = { d, i }; },
@@ -41,7 +43,7 @@ async function d6Selected(page) {
           return (ms) => ms < DOWN_MS;
         },
       },
-    };
+    });
     window.App.on('toy:action:done', ({ ids }) => {
       window.__committed = document.querySelector(`#toys-layer [data-id="${ids[0]}"]`).outerHTML;
     });
@@ -104,9 +106,45 @@ test('a double-click runs only down, and hiding the tab ends it at once', async 
 test('an animation that writes to its toy is caught, and the toy restored from the doc', async ({ page }) => {
   const { die, square } = await d6Selected(page);
   await page.evaluate(() => {
-    window.d6.animations = { 'menu:Roll': { down: () => { document.querySelector('#toys-layer [data-toy-type="dice_d6"]').setAttribute('data-sneaky', '1'); } } };
+    window.__setAnimations({ 'menu:Roll': { down: () => { document.querySelector('#toys-layer [data-toy-type="dice_d6"]').setAttribute('data-sneaky', '1'); } } });
   });
   await page.mouse.click(square.x, square.y);
   await expect(die).not.toHaveAttribute('data-sneaky', '1');
   expect(await die.evaluate(el => el.outerHTML)).toBe(await page.evaluate(() => window.__committed));
+});
+
+test('the d6 and the poker card play their own animations, and leave no trace', async ({ page }) => {
+  await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
+  await waitForPeerCount(page, 0);
+  const box = await page.locator('#canvas').boundingBox();
+  for (const [tool, x] of [['d6', 250], ['single_poker_card', 500]]) {
+    await page.evaluate((t) => window.UI.pillTap(t), tool);
+    await page.waitForTimeout(100);
+    await page.mouse.click(box.x + x, box.y + 250);
+  }
+  await expect(page.locator('#toys-layer > [data-toy-type]')).toHaveCount(2, { timeout: 5000 });
+  await page.evaluate(() => {
+    window.UI.pillTap('select');
+    window.__done = [];
+    window.App.on('toy:action:done', ({ key, how }) => window.__done.push(`${key} ${how}`));
+  });
+  for (const [type, key] of [['dice_d6', 'Roll'], ['single_poker_card', 'Flip']]) {
+    const toy = page.locator(`#toys-layer > [data-toy-type="${type}"]`);
+    await page.waitForTimeout(400);
+    const b = await toy.boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(page.locator('#selection_local .bowstring')).toHaveCount(1, { timeout: 3000 });
+    const sq = await page.locator('#selection_local .bowstring rect').boundingBox();
+    await page.mouse.move(sq.x + sq.width / 2, sq.y + sq.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sq.x + sq.width / 2 - 120, sq.y + sq.height / 2 + 160, { steps: 12 });
+    await page.waitForTimeout(300);
+    expect(await toy.evaluate(el => getComputedStyle(el).opacity)).toBe('0');
+    await expect(page.locator('#delight-layer .toy-stage')).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.locator('#delight-layer .toy-stage')).toHaveCount(0, { timeout: 3000 });
+    expect(await toy.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    expect(await page.evaluate(() => window.__done.at(-1))).toBe(`${key} charged`);
+    await page.mouse.click(box.x + 80, box.y + 80);
+  }
 });

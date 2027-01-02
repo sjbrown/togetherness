@@ -48,6 +48,9 @@
 
 var d6 = {
 
+  // Its delight animations (TOY_ANIMATIONS.md), shared with the polyhedron.
+  get animations() { return globalThis.dice?.lean_and_tumble },
+
   menu: {
     'Roll': {
       eventName: 'die_roll',
