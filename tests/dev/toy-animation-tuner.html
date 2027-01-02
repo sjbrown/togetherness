@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Toy Animation Tuner</title>
+<!-- Served at /dev/ beside the app (bin/dev.sh). layer_toys.js fetches
+     toy/<file> relative to the page, so the base is the app's root. -->
+<base href="/">
+<link rel="stylesheet" href="/ui.css">
+<script type="importmap">
+{ "imports": { "yjs": "/lib/yjs.js" } }
+</script>
+<style>
+  /* ui.css locks the page for the app's canvas; this page lays out its own panel and stage. */
+  :root {
+    --t-bg: #f4f5f3; --t-panel: #ffffff; --t-text: #2c302d; --t-muted: #6f7570;
+    --t-border: #d9ddd8; --t-accent: #2f7d5b; --t-bad: #c0392b; --t-good: #2f7d5b;
+    --t-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --t-bg: #181a19; --t-panel: #222524; --t-text: #e2e5e2; --t-muted: #98a09a; --t-border: #3a3f3c;
+            --t-accent: #5fbf8f; --t-bad: #f07060; --t-good: #5fbf8f; }
+  }
+  html, body { user-select: auto; -webkit-user-select: auto; }
+  body { display: flex; font-size: 13px; background: var(--t-bg); color: var(--t-text);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #tuner-panel { width: 400px; flex: none; overflow-y: auto; background: var(--t-panel); border-right: 1px solid var(--t-border);
+           padding: 14px 16px 40px; touch-action: auto; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .subtitle, .note { color: var(--t-muted); line-height: 1.4; margin: 2px 0 6px; }
+  h2 { font-size: 11px; letter-spacing: 0.07em; margin: 18px 0 6px; text-transform: uppercase; color: var(--t-muted); }
+  button { font: inherit; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--t-border);
+           background: var(--t-bg); color: var(--t-text); cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--t-accent); outline-offset: 1px; }
+  select { font: inherit; width: 100%; }
+  fieldset { border: 1px solid var(--t-border); border-radius: 4px; padding: 4px 8px 8px; margin: 8px 0 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .row { display: grid; grid-template-columns: 1fr 130px 48px; gap: 6px; align-items: center; margin-top: 4px; }
+  .row.two { grid-template-columns: 1fr 178px; }
+  .row .v { font-family: var(--t-mono); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+  .check { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  table.read { width: 100%; border-collapse: collapse; font-family: var(--t-mono); font-size: 11px; }
+  table.read td { padding: 1px 4px; border-bottom: 1px solid var(--t-border); vertical-align: top; }
+  table.read td:first-child { color: var(--t-muted); font-family: inherit; width: 48%; }
+  .good { color: var(--t-good); font-weight: 600; }
+  .bad { color: var(--t-bad); font-weight: 600; }
+  textarea { width: 100%; font-family: var(--t-mono); font-size: 11px; background: var(--t-bg); color: var(--t-text);
+             border: 1px solid var(--t-border); border-radius: 4px; }
+  #log { font-family: var(--t-mono); font-size: 11px; color: var(--t-muted); max-height: 160px; overflow-y: auto; white-space: pre-wrap; }
+  #log .error { color: var(--t-bad); }
+  #log .end { opacity: 0.75; }
+
+  #stage { user-select: none; -webkit-user-select: none; position: relative; flex: 1; min-width: 0; inset: auto; right: auto;
+           background: #1d1b26 url('/img/bg_slatehex.png') center/cover; }
+  #stage > svg { cursor: default; }
+  #stage > svg#compass { position: absolute; inset: 14px 14px auto auto; width: 96px; height: 96px; z-index: 2; pointer-events: none; }
+  #hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 2; pointer-events: none;
+          background: rgba(0,0,0,0.5); color: #fff; padding: 6px 12px; border-radius: 14px; font-size: 12px; text-align: center; }
+  /* Brief §4: the bowstring's generic toy echo steps aside when the toy animates itself,
+     and so does overlay.js's charge clone, which would otherwise show the toy at rest. */
+  #canvas.toy-animates #delight-layer .toy-delight,
+  #canvas.toy-animates #selection_local .bowstring-charge-clone { display: none; }
+</style>
+</head>
+<body>
+
+<div id="tuner-panel">
+  <h1>Toy animation tuner</h1>
+  <div class="subtitle">
+    Candidate <code>animations</code> for real toys, run with the platform's own code: toy files and
+    handlers in a real Y.Doc, the real bowstring, overlay, radial menu and puffs. The stage runtime is
+    <code>/dev/toy_animation_runtime.js</code>, built to <code>src/TOY_ANIMATIONS.md</code>.
+    Edit <code>tests/dev/toy_animation_candidates.js</code>, then reload candidates.
+  </div>
+
+  <h2>Candidates</h2>
+  <div id="candidates"></div>
+  <div class="btns">
+    <button id="reload-candidates">Reload candidates</button>
+    <button id="reset-params">Reset values</button>
+    <button id="copy-values">Copy values</button>
+    <span id="copy-status" class="note"></span>
+  </div>
+
+  <h2>Trigger</h2>
+  <div class="note">Click a toy to select it. Press its action square to tap, or pull and release.
+    Double-click a toy for its double-click action.</div>
+  <div class="btns" id="menu-buttons"></div>
+  <div class="btns"><button id="group-roll">Roll both dice (group)</button></div>
+  <fieldset>
+    <legend>Scripted pull on the selected toy</legend>
+    <div class="row"><span>Direction (deg from +x)</span><input type="range" id="demo-dir" min="-180" max="180" step="5" value="45"><span class="v" id="demo-dir-v"></span></div>
+    <div class="row"><span>Intensity (screen px)</span><input type="range" id="demo-int" min="0" max="320" step="5" value="160"><span class="v" id="demo-int-v"></span></div>
+    <div class="row"><span>Held for (ms)</span><input type="range" id="demo-hold" min="0" max="3000" step="50" value="900"><span class="v" id="demo-hold-v"></span></div>
+    <div class="btns">
+      <button id="demo-play">Play pull</button>
+      <button id="demo-tap">Play tap</button>
+      <label class="check"><input type="checkbox" id="demo-loop"> Loop</label>
+    </div>
+  </fieldset>
+
+  <h2>Live</h2>
+  <table class="read" id="live"></table>
+
+  <h2>Guarantees</h2>
+  <div class="note">Each action should commit once; nothing an animation does should reach the doc
+    or leave anything behind once its stage ends.</div>
+  <table class="read" id="guarantees"></table>
+  <div class="btns">
+    <button id="sim-hide" title="Ends every stage as a hidden tab does (a real alt-tab works too)">Simulate alt-tab</button>
+    <button id="delete-toy">Delete selected toy</button>
+    <button id="reload" title="The doc is kept in localStorage, so this is a crash and reload">Crash and reload</button>
+    <button id="reset-table">Reset table</button>
+    <button id="enable-all">Re-enable disabled types</button>
+  </div>
+  <label class="check" style="margin-top:8px">Hide rules (<code>#toy-animation-hide-rules</code>)</label>
+  <textarea id="hide-rules" rows="3" readonly></textarea>
+
+  <h2>Settings</h2>
+  <div class="row"><span>Animation speed</span><input type="range" id="speed" min="0.05" max="1" step="0.05" value="1"><span class="v" id="speed-v"></span></div>
+  <div class="row"><span>MAX_DOWN_MS</span><input type="range" id="maxdown" min="200" max="5000" step="100" value="2000"><span class="v" id="maxdown-v"></span></div>
+  <div class="row"><span>Zoom</span><input type="range" id="zoom" min="0.4" max="2.5" step="0.1" value="1"><span class="v" id="zoom-v"></span></div>
+  <div class="row"><span>Card rotation (deg)</span><input type="range" id="card-rot" min="-180" max="180" step="15" value="0"><span class="v" id="card-rot-v"></span></div>
+  <div class="row two"><span>Player</span><select id="player"></select></div>
+  <label class="check"><input type="checkbox" id="suppress-echo" checked> Hide the bowstring's toy echo and charge clone while a toy animates itself</label>
+  <label class="check"><input type="checkbox" id="reduced"> Reduced motion</label>
+
+  <h2>Values</h2>
+  <textarea id="values" rows="6" readonly></textarea>
+
+  <h2>Log</h2>
+  <div id="log"></div>
+</div>
+
+<div id="stage">
+  <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+    <defs id="canvas-defs"></defs>
+    <g id="toys-layer"></g>
+    <g id="selection_shared" pointer-events="none"></g>
+    <g id="awareness" pointer-events="none"></g>
+    <g id="selection_local" pointer-events="none"></g>
+    <g id="delight-layer" pointer-events="none"></g>
+  </svg>
+  <svg id="compass" width="96" height="96" viewBox="-48 -48 96 96" aria-label="Pull direction"></svg>
+  <div id="hint">Click a toy, then press or pull its action square</div>
+</div>
+
+<script type="module">
+import * as Y from 'yjs';
+import * as Toys from '/layer_toys.js';
+import * as Delight from '/layer_delight.js';
+import * as Overlay from '/overlay.js';
+import * as Radial from '/ui_radial.js';
+import * as Plop from '/delight_plop.js';
+import { spawnPuff } from '/delight_puff.js';
+import { localActionFilterSVG, glowFilterSVG, toyOutlineFilterSVG } from '/defs.js';
+import { entityGradient } from '/entity_gradient.js';
+import { upsertUserGradient } from '/user.js';
+import * as OpDag from '/op_dag.js';
+import { loadToyRegistry, setToyRegistry, toyTypeDef, LOCAL_TOY_REGISTRY_URL } from '/toy_registry.js';
+import { HEAD_MARKER } from '/op_layer.js';
+import * as RT from '/dev/toy_animation_runtime.js';
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const svgEl = $('canvas');
+const stageEl = $('stage');
+const layerEl = $('toys-layer');
+const delightLayer = $('delight-layer');
+const TRANSFORMED = ['toys-layer', 'selection_shared', 'awareness', 'selection_local', 'delight-layer'].map($);
+
+const TOY_KINDS = [
+  { toyType: 'dice_d6',           label: 'd6',   x: -180, y: 0 },
+  { toyType: 'polyhedron',        label: 'd20',  x: 0,    y: 0 },
+  { toyType: 'single_poker_card', label: 'Card', x: 180,  y: 0 },
+];
+const DOC_KEY = 'toy-animation-tuner-doc';
+const VALUES_KEY = 'toy-animation-tuner-values';
+
+// ── Player ────────────────────────────────────────────────────────────────
+const PLAYERS = ['tuner-player', 'amber-otter', 'violet-heron', 'teal-fox', 'rose-lynx'];
+let user = null;
+function setPlayer(name) {
+  const grad = entityGradient(name);
+  user = { id: name, name, color: grad.c1, gradient: grad };
+  upsertUserGradient(user);
+  App.user = user;
+  Overlay.init(App, svgEl, user);
+  Overlay.render();
+}
+
+// ── View ──────────────────────────────────────────────────────────────────
+const view = { x: 0, y: 0, z: 1 };
+function layoutView() {
+  const r = svgEl.getBoundingClientRect();
+  view.x = r.width / 2; view.y = r.height / 2 - 20;
+  const tf = `translate(${view.x} ${view.y}) scale(${view.z})`;
+  for (const l of TRANSFORMED) l.setAttribute('transform', tf);
+  Overlay.render();
+}
+function toCanvas(clientX, clientY) {
+  const r = svgEl.getBoundingClientRect();
+  return { x: (clientX - r.left - view.x) / view.z, y: (clientY - r.top - view.y) / view.z };
+}
+function toClient(p) {
+  const r = svgEl.getBoundingClientRect();
+  return { x: r.left + view.x + p.x * view.z, y: r.top + view.y + p.y * view.z };
+}
+
+// ── Doc (kept in localStorage, so a reload is a crash and recovery) ────────
+let ydoc = new Y.Doc();
+let tableId = null;
+const AUTHOR = () => user.id;
+const gestureOpts = (gesture) => ({ gesture, authorId: AUTHOR(), tableId });
+const docStats = { updates: 0, atLastCommit: 0, lastAction: '—' };
+ydoc.on('update', () => {
+  docStats.updates++;
+  try {
+    const bytes = Y.encodeStateAsUpdate(ydoc);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    localStorage.setItem(DOC_KEY, JSON.stringify({ tableId, update: btoa(bin) }));
+  } catch (err) { console.warn('[tuner] could not save the doc', err); }
+});
+
+// A gesture that isn't an action still commits; later updates count from it.
+function noteCommit(what) {
+  docStats.atLastCommit = docStats.updates;
+  docStats.lastAction = what;
+}
+
+const findToy = (id) => layerEl.querySelector(`:scope > [data-id="${id}"]`);
+const toyOfType = (toyType) => layerEl.querySelector(`:scope > [data-toy-type="${toyType}"]`);
+
+async function buildTable() {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(DOC_KEY)); } catch { return null; } })();
+  if (saved?.update && saved.tableId) {
+    tableId = saved.tableId;
+    Y.applyUpdate(ydoc, Uint8Array.from(atob(saved.update), c => c.charCodeAt(0)));
+    Toys.projectLayer(ydoc, layerEl, { tableId, authorId: AUTHOR(), isCreator: true });
+    await Promise.all(TOY_KINDS.map(k => Toys.activateToyScripts(ydoc, k.toyType)));
+    if (TOY_KINDS.every(k => toyOfType(k.toyType))) { logLine('restored the table from localStorage'); return; }
+    logLine('saved table was incomplete; starting fresh');
+    layerEl.replaceChildren();
+  }
+  tableId = `tuner-${Math.random().toString(36).slice(2, 8)}`;
+  Toys.projectLayer(ydoc, layerEl, { tableId, authorId: AUTHOR(), isCreator: true });
+  for (const k of TOY_KINDS) {
+    const def = toyTypeDef(k.toyType);
+    const defaults = Object.fromEntries(Object.entries(def.params.properties).map(([key, p]) => [key, p.default]));
+    const id = Toys.newToyId();
+    const toyEl = await Toys.placeToy(ydoc, layerEl, { id, toyType: k.toyType, x: k.x, y: k.y, color: defaults.color }, gestureOpts('place'));
+    await Toys.activateToyScripts(ydoc, k.toyType);
+    Toys.initializeToy(ydoc, layerEl, toyEl, k.toyType, AUTHOR(), tableId, Toys.toolInitArgs(def, defaults, user.color));
+  }
+  logLine('placed a d6, a d20 and a card');
+}
+
+// ── App bus, for the real layer_delight.js and overlay.js ──────────────────
+const bus = new EventTarget();
+const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
+const App = {
+  user: null,
+  on: (type, fn) => { const h = (e) => fn(e.detail); bus.addEventListener(type, h); return () => bus.removeEventListener(type, h); },
+  getViewScale: () => view.z,
+  getBBox: (id) => Toys.getGeom(findToy(id)),
+  getRotation: (id) => { const el = findToy(id); return el ? Toys.resolveRotation(el) : null; },
+  hasToyActions: (id) => Toys.getMenuActions(findToy(id)).length > 0,
+  getGroupAction: () => null,
+  getRadialMenu: (id) => {
+    const items = Toys.getRadialItems(findToy(id));
+    if (!items.some(it => it.radial !== undefined && it.radial !== false)) return null;
+    const built = Radial.buildSpokes(items);
+    if (built.error) { logLine(`radial error: ${built.error}`, 'error'); return null; }
+    return { spokes: built.spokes, paint: { grad: `url(#grad-${user.id})`, stop: user.gradient?.c1 ?? user.color } };
+  },
+  broadcastBowstring: () => {},
+  requestOverlayRender: () => Overlay.render(),
+  fireBowstring: (id, opts) => fireBowstring(id, opts),
+  getTool: () => null, getToolParams: () => ({}), getToolPreviewMarkup: () => null, toolPreview: () => null,
+};
+
+// ── Helpers handed to candidates ──────────────────────────────────────────
+const lerp = (a, b, t) => a + (b - a) * t;
+const HELPERS = {
+  lerp,
+  ease: {
+    out:   Radial.cubicBezier(0.2, 0.7, 0.3, 1),
+    in:    Radial.cubicBezier(0.55, 0, 0.9, 0.45),
+    inOut: Radial.cubicBezier(0.6, 0, 0.4, 1),
+    back:  Radial.cubicBezier(0.34, 1.56, 0.64, 1),
+  },
+  plop: { releaseDeform: Plop.releaseDeform, releaseMs: Plop.releaseMs, scaleFor: Plop.scaleFor, pressDeform: Plop.pressDeform },
+  /** Screen px as the stage's viewBox units. */
+  px: (stage, screenPx) => screenPx / stage.scale,
+  /**
+   * Set stage.pose's transform about the toy's centre: offset (dx, dy),
+   * rotation rot (deg), uniform scale s, and flip, a scale of flip along
+   * direction flipAxis (deg). All in viewBox units, screen-aligned.
+   */
+  pose(stage, { dx = 0, dy = 0, rot = 0, s = 1, flip = 1, flipAxis = 0 } = {}) {
+    const { cx, cy } = stage.box;
+    stage.pose.setAttribute('transform',
+      `translate(${cx + dx} ${cy + dy}) rotate(${rot}) rotate(${flipAxis}) scale(${flip} 1) rotate(${-flipAxis}) scale(${s}) translate(${-cx} ${-cy})`);
+  },
+  /** A soft shadow under the pose, in stage.under. */
+  shadow(stage) {
+    const { cx, cy, width, height } = stage.box;
+    const e = document.createElementNS(SVGNS, 'ellipse');
+    for (const [k, v] of Object.entries({ cx, cy: cy + height * 0.05, rx: width * 0.5, ry: height * 0.5, fill: '#000', opacity: 0, filter: 'url(#delight-plop-shadow)' })) e.setAttribute(k, v);
+    stage.under.appendChild(e);
+    return e;
+  },
+  /** delight_puff.js's puff round the toy, in #delight-layer so it outlives the stage. */
+  puff(stage, overrides = {}) {
+    const c = stage.toLayer(stage.box.cx, stage.box.cy);
+    const k = stage.scale / view.z;
+    spawnPuff(delightLayer, { x: c.x, y: c.y, w: stage.box.width * k, h: stage.box.height * k }, view.z, overrides);
+  },
+  /** layer_delight.js's sparks at the toy's centre. */
+  sparks(stage) {
+    const c = stage.toLayer(stage.box.cx, stage.box.cy);
+    Delight.spawnSparks(c.x, c.y, view.z);
+  },
+};
+
+// ── Candidates ────────────────────────────────────────────────────────────
+let CANDIDATES = [];
+let chosen = {};     // toyType -> candidate id
+let values = {};     // toyType -> candidate id -> live params object
+function loadValues() {
+  try { ({ chosen = {}, values = {} } = JSON.parse(localStorage.getItem(VALUES_KEY)) ?? {}); } catch { chosen = {}; values = {}; }
+}
+function saveValues() {
+  localStorage.setItem(VALUES_KEY, JSON.stringify({ chosen, values }));
+  $('values').value = JSON.stringify(currentValues(), null, 2);
+}
+function currentValues() {
+  return Object.fromEntries(TOY_KINDS.map(k => [k.toyType, { candidate: chosen[k.toyType], params: paramsFor(k.toyType, chosen[k.toyType]) }]));
+}
+const candidatesFor = (toyType) => CANDIDATES.filter(c => c.toys.includes(toyType));
+const candidateById = (id) => CANDIDATES.find(c => c.id === id);
+function paramsFor(toyType, candId) {
+  const cand = candidateById(candId);
+  values[toyType] ??= {};
+  const P = values[toyType][candId] ??= {};
+  for (const p of cand?.params ?? []) if (!(p.key in P)) P[p.key] = p.def;
+  return P;
+}
+const ownNamespace = (toyType) => Toys.getNamespacesForType(toyType).at(-1);
+
+function install(toyType) {
+  for (const ns of Toys.getNamespacesForType(toyType)) if (globalThis[ns]) delete globalThis[ns].animations;
+  const cand = candidateById(chosen[toyType]);
+  const toyEl = toyOfType(toyType);
+  if (toyEl) RT.gone(toyEl.getAttribute('data-id'));
+  const ns = ownNamespace(toyType);
+  if (!cand || !ns) return;
+  const animations = cand.animations(paramsFor(toyType, cand.id), HELPERS);
+  if (animations) globalThis[ns].animations = animations;
+}
+
+function renderCandidates() {
+  const host = $('candidates');
+  host.replaceChildren();
+  for (const k of TOY_KINDS) {
+    const list = candidatesFor(k.toyType);
+    if (!list.some(c => c.id === chosen[k.toyType])) chosen[k.toyType] = list[0]?.id;
+    const fs = document.createElement('fieldset');
+    const lg = document.createElement('legend');
+    lg.textContent = `${k.label} (${k.toyType}, on ${ownNamespace(k.toyType) ?? '?'}.animations)`;
+    fs.appendChild(lg);
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', `${k.label} candidate`);
+    for (const c of list) sel.add(new Option(c.name, c.id, false, c.id === chosen[k.toyType]));
+    sel.addEventListener('change', () => { chosen[k.toyType] = sel.value; install(k.toyType); renderCandidates(); saveValues(); });
+    fs.appendChild(sel);
+    const cand = candidateById(chosen[k.toyType]);
+    if (cand?.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = cand.note; fs.appendChild(n); }
+    const P = cand ? paramsFor(k.toyType, cand.id) : {};
+    for (const p of cand?.params ?? []) fs.appendChild(paramRow(p, P));
+    host.appendChild(fs);
+  }
+  saveValues();
+}
+
+function paramRow(p, P) {
+  const row = document.createElement('div');
+  const label = document.createElement('span');
+  label.textContent = p.label;
+  row.appendChild(label);
+  if (p.type === 'bool') {
+    row.className = 'row two';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!P[p.key];
+    cb.setAttribute('aria-label', p.label);
+    cb.addEventListener('change', () => { P[p.key] = cb.checked; saveValues(); });
+    row.appendChild(cb);
+    return row;
+  }
+  if (p.type === 'select') {
+    row.className = 'row two';
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', p.label);
+    for (const [v, t] of p.opts) sel.add(new Option(t, v, false, v === P[p.key]));
+    sel.addEventListener('change', () => { P[p.key] = sel.value; saveValues(); });
+    row.appendChild(sel);
+    return row;
+  }
+  row.className = 'row';
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'range', min: p.min, max: p.max, step: p.step, value: P[p.key] });
+  input.setAttribute('aria-label', p.label);
+  const v = document.createElement('span');
+  v.className = 'v';
+  const show = () => { v.textContent = String(+(+P[p.key]).toFixed(3)); };
+  input.addEventListener('input', () => { P[p.key] = +input.value; show(); saveValues(); });
+  show();
+  row.append(input, v);
+  return row;
+}
+
+async function reloadCandidates() {
+  const mod = await import(`/dev/toy_animation_candidates.js?v=${Date.now()}`);
+  CANDIDATES = mod.CANDIDATES;
+  renderCandidates();
+  for (const k of TOY_KINDS) install(k.toyType);
+  logLine(`loaded ${CANDIDATES.length} candidates`);
+}
+
+// ── Selection ─────────────────────────────────────────────────────────────
+let selectedId = null;
+function select(id) {
+  selectedId = id;
+  Overlay.SelectionModeLocal.clear();
+  if (id) Overlay.SelectionModeLocal.set(id, { mode: 'sel-action', color: user.color, grad: user.gradient });
+  Overlay.render();
+  renderMenuButtons();
+  $('hint').textContent = id ? 'Press the action square to tap; pull it back and release to throw' : 'Click a toy, then press or pull its action square';
+}
+function renderMenuButtons() {
+  const host = $('menu-buttons');
+  host.replaceChildren();
+  const toyEl = selectedId && findToy(selectedId);
+  if (!toyEl) { host.textContent = 'No toy selected'; return; }
+  for (const a of Toys.getMenuActions(toyEl, { forPill: true })) {
+    const b = document.createElement('button');
+    b.textContent = `Menu: ${a.label}`;
+    b.addEventListener('click', () => invoke(toyEl, a, { how: 'menu' }));
+    host.appendChild(b);
+  }
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────
+function invoke(toyEl, { namespace, key }, { how, charged = false, direction = RT.NO_PULL_DIRECTION, intensity = 0, params } = {}) {
+  RT.before(toyEl, { namespace, key });
+  const updatesBefore = docStats.updates;
+  try {
+    Toys.invokeMenuAction(ydoc, layerEl, toyEl, namespace, key, undefined, AUTHOR(), tableId, params);
+  } catch (err) {
+    RT.fail(toyEl);
+    logLine(`action failed: ${err.message}`, 'error');
+    return;
+  }
+  docStats.atLastCommit = docStats.updates;
+  docStats.lastAction = `${key} (${how}): ${docStats.updates - updatesBefore} doc update(s)`;
+  RT.done(toyEl, { key, how, charged, direction, intensity, params, t: Math.min(intensity / Delight.MAX_PULL, 1) });
+  logLine(`${how} → ${namespace}.${key}  direction ${direction.toFixed(0)}°, intensity ${intensity.toFixed(0)}`);
+  Overlay.render();
+}
+
+// Called by the real bowstring: on a tap straight away, after a charged release's snap-back.
+let lastRelease = null;
+function fireBowstring(id, { charged = false, pull = 0, namespace, key, params } = {}) {
+  const toyEl = findToy(id);
+  if (!toyEl) return;
+  if (!key) ({ namespace, key } = Toys.getMenuActions(toyEl)[0] ?? {});
+  if (!key) return;
+  const how = params ? 'radial' : charged ? 'charged' : 'tap';
+  const pulled = how !== 'tap';
+  invoke(toyEl, { namespace, key }, {
+    how, charged, params,
+    direction: pulled ? lastRelease?.direction ?? RT.NO_PULL_DIRECTION : RT.NO_PULL_DIRECTION,
+    intensity: pulled ? pull : 0,
+  });
+}
+
+// ── The press: real bowstring, plus the runtime's press/release signals ────
+let pressing = null, pressSeq = 0;
+const live = { direction: RT.NO_PULL_DIRECTION, intensity: 0, t: 0, pick: null };
+
+function onActionSquare(e) {
+  if (!selectedId) return false;
+  const geo = App.getBBox(selectedId);
+  if (!geo) return false;
+  const o = toClient(Delight.bowstringOrigin(geo, App.getRotation(selectedId)));
+  return Math.max(Math.abs(e.clientX - o.x), Math.abs(e.clientY - o.y)) <= Delight.ACTION_SQUARE_SIDE / 2 + 2;
+}
+
+function startPress(e) {
+  const id = selectedId;
+  const toyEl = findToy(id);
+  const action = Toys.getMenuActions(toyEl)[0];
+  if (!action) return false;
+  const origin = Delight.bowstringOrigin(App.getBBox(id), App.getRotation(id));
+  const menu = App.getRadialMenu(id);
+  pressing = { pressId: ++pressSeq, id, origin, spokes: menu?.spokes ?? null, pointerId: e.pointerId };
+  Object.assign(live, { direction: RT.NO_PULL_DIRECTION, intensity: 0, t: 0, pick: null });
+  const animates = RT.press(pressing.pressId, toyEl, action, () => ({ ...live }));
+  svgEl.classList.toggle('toy-animates', animates && $('suppress-echo').checked);
+  if (!Delight.startBowstring(id, e, stageEl)) { pressing = null; RT.teardownAll('bowstring refused'); return false; }
+  return true;
+}
+
+function movePress(e) {
+  const p = toCanvas(e.clientX, e.clientY);
+  Delight.moveBowstring(e, p);
+  const dx = (p.x - pressing.origin.x) * view.z, dy = (p.y - pressing.origin.y) * view.z;
+  Object.assign(live, RT.pullOf(dx, dy));
+  live.t = Math.min(live.intensity / Delight.MAX_PULL, 1);
+  live.pick = pressing.spokes ? Radial.pickAt(pressing.spokes, dx, dy)?.spoke?.key ?? null : null;
+}
+
+function endPress(e) {
+  if (!pressing) return;
+  const { pressId } = pressing;
+  lastRelease = { ...live };
+  pressing = null;
+  RT.release(pressId, { ...lastRelease }, Delight.snapDurationFor(lastRelease.intensity) + 500);
+  Delight.endBowstring(e);
+  svgEl.classList.remove('toy-animates');
+}
+
+svgEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  // Captured only for a press: a capture would retarget the dblclick that follows a click.
+  if (onActionSquare(e) && startPress(e)) { svgEl.setPointerCapture(e.pointerId); return; }
+  const toyEl = e.target.closest?.('#toys-layer > .toy');
+  select(toyEl ? toyEl.getAttribute('data-id') : null);
+});
+svgEl.addEventListener('pointermove', (e) => { if (pressing && e.pointerId === pressing.pointerId) movePress(e); });
+svgEl.addEventListener('pointerup', (e) => { if (pressing && e.pointerId === pressing.pointerId) endPress(e); });
+svgEl.addEventListener('pointercancel', (e) => { if (pressing && e.pointerId === pressing.pointerId) endPress(e); });
+svgEl.addEventListener('dblclick', (e) => {
+  const toyEl = e.target.closest?.('#toys-layer > .toy');
+  const action = toyEl && Toys.getDoubleClickAction(toyEl);
+  if (action) invoke(toyEl, action, { how: 'dblclick' });
+});
+
+// ── Scripted pull ─────────────────────────────────────────────────────────
+let demoTimer = null;
+function playDemo(tap) {
+  clearTimeout(demoTimer);
+  if (!selectedId) select(toyOfType('dice_d6')?.getAttribute('data-id') ?? null);
+  if (!selectedId || pressing) return;
+  const origin = toClient(Delight.bowstringOrigin(App.getBBox(selectedId), App.getRotation(selectedId)));
+  const dir = +$('demo-dir').value * Math.PI / 180;
+  const dist = tap ? 0 : +$('demo-int').value;
+  const holdMs = tap ? 60 : +$('demo-hold').value;
+  const ev = (f) => ({ pointerId: 9999, clientX: origin.x + Math.cos(dir) * dist * f, clientY: origin.y + Math.sin(dir) * dist * f, button: 0 });
+  if (!startPress(ev(0))) return;
+  const t0 = performance.now();
+  const reach = Math.min(holdMs * 0.4, 350);
+  const stepDemo = () => {
+    if (!pressing || pressing.pointerId !== 9999) return;
+    const t = performance.now() - t0;
+    if (t < holdMs) {
+      movePress(ev(reach ? HELPERS.ease.out(Math.min(1, t / reach)) : 1));
+      requestAnimationFrame(stepDemo);
+      return;
+    }
+    endPress(ev(1));
+    if ($('demo-loop').checked) demoTimer = setTimeout(() => playDemo(tap), 1600 + (Delight.snapDurationFor(dist)));
+  };
+  requestAnimationFrame(stepDemo);
+}
+
+// ── Readouts ──────────────────────────────────────────────────────────────
+function renderCompass() {
+  const c = $('compass');
+  const a = live.direction * Math.PI / 180;
+  const r = 14 + 26 * live.t;
+  c.innerHTML = `<circle r="40" fill="rgba(0,0,0,0.45)"/><circle r="40" fill="none" stroke="rgba(255,255,255,0.25)"/>
+    <line x1="0" y1="0" x2="${(40 * Math.cos(Math.PI / 4)).toFixed(1)}" y2="${(40 * Math.sin(Math.PI / 4)).toFixed(1)}" stroke="rgba(255,255,255,0.3)" stroke-dasharray="3 3"/>
+    <line x1="0" y1="0" x2="${(Math.cos(a) * r).toFixed(1)}" y2="${(Math.sin(a) * r).toFixed(1)}" stroke="${user.color}" stroke-width="3" stroke-linecap="round"/>
+    <text y="-28" text-anchor="middle" font-size="10" fill="#fff">${live.direction.toFixed(0)}°  ${live.intensity.toFixed(0)}px</text>`;
+}
+function rows(table, entries) {
+  table.innerHTML = entries.map(([k, v, cls]) => `<tr><td>${k}</td><td class="${cls ?? ''}">${v}</td></tr>`).join('');
+}
+function renderReadouts() {
+  const snap = RT.snapshot();
+  const stage = snap.stages[0];
+  rows($('live'), [
+    ['direction', `${live.direction.toFixed(1)}°`],
+    ['intensity', `${live.intensity.toFixed(1)} px`],
+    ['t', live.t.toFixed(2)],
+    ['pick', live.pick ?? '—'],
+    ['stage', snap.stages.map(s => `${s.toyType}: ${s.phase}${s.hidden ? ' (toy hidden)' : ''}`).join('<br>') || '—'],
+  ]);
+  const since = docStats.updates - docStats.atLastCommit;
+  const stageNodes = delightLayer.querySelectorAll('.toy-anim-stage').length;
+  rows($('guarantees'), [
+    ['ops in the toys layer', OpDag.getOps(ydoc, Toys.TOYS_LAYER).size],
+    ['last action', docStats.lastAction],
+    ['doc updates since it committed', since, since ? 'bad' : 'good'],
+    ['stage nodes in #delight-layer', stageNodes, !snap.stages.length && stageNodes ? 'bad' : ''],
+    ['hidden toys', snap.stages.filter(s => s.hidden).length, !snap.stages.length && snap.hideRules ? 'bad' : ''],
+    ['disabled by the tripwire', snap.disabled.join(', ') || 'none', snap.disabled.length ? 'bad' : ''],
+  ]);
+  $('hide-rules').value = snap.hideRules || '(empty)';
+  renderCompass();
+  requestAnimationFrame(renderReadouts);
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────
+function logLine(text, kind = '') {
+  const log = $('log');
+  const d = document.createElement('div');
+  d.className = kind;
+  d.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+  log.prepend(d);
+  while (log.childNodes.length > 60) log.lastChild.remove();
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────
+function bindRange(id, fmt, onInput) {
+  const input = $(id), out = $(`${id}-v`);
+  const show = () => { out.textContent = fmt(+input.value); };
+  input.addEventListener('input', () => { show(); onInput?.(+input.value); });
+  show();
+}
+bindRange('demo-dir', v => `${v}°`);
+bindRange('demo-int', v => `${v}`);
+bindRange('demo-hold', v => `${v}`);
+bindRange('speed', v => `${v}×`, v => { RT.settings.speed = v; });
+bindRange('maxdown', v => `${v}`, v => { RT.settings.MAX_DOWN_MS = v; });
+bindRange('zoom', v => `${v}×`, v => { view.z = v; layoutView(); });
+bindRange('card-rot', v => `${v}°`, v => {
+  const card = toyOfType('single_poker_card');
+  if (!card) return;
+  RT.gone(card.getAttribute('data-id'));
+  Toys.runGesture(ydoc, layerEl, () => Toys.applyRotate(card, v), gestureOpts('rotate'));
+  noteCommit('rotate the card');
+  Overlay.render();
+});
+$('reduced').addEventListener('change', (e) => { RT.settings.reducedMotion = e.target.checked; });
+for (const p of PLAYERS) $('player').add(new Option(p, p));
+$('player').addEventListener('change', (e) => setPlayer(e.target.value));
+
+$('reload-candidates').addEventListener('click', reloadCandidates);
+$('reset-params').addEventListener('click', () => {
+  for (const k of TOY_KINDS) { if (values[k.toyType]) delete values[k.toyType][chosen[k.toyType]]; }
+  renderCandidates();
+  for (const k of TOY_KINDS) install(k.toyType);
+});
+$('copy-values').addEventListener('click', async () => {
+  const text = JSON.stringify(currentValues(), null, 2);
+  try { await navigator.clipboard.writeText(text); $('copy-status').textContent = 'Copied'; }
+  catch { $('values').select(); $('copy-status').textContent = 'Select and copy below'; }
+  setTimeout(() => { $('copy-status').textContent = ''; }, 1500);
+});
+$('demo-play').addEventListener('click', () => playDemo(false));
+$('demo-tap').addEventListener('click', () => playDemo(true));
+$('group-roll').addEventListener('click', () => {
+  for (const toyType of ['dice_d6', 'polyhedron']) {
+    const toyEl = toyOfType(toyType);
+    const roll = toyEl && Toys.getMenuActions(toyEl).find(a => a.key === 'Roll');
+    if (roll) invoke(toyEl, roll, { how: 'group' });
+  }
+});
+$('sim-hide').addEventListener('click', () => RT.teardownAll('visibilitychange (simulated)'));
+$('delete-toy').addEventListener('click', () => {
+  const toyEl = selectedId && findToy(selectedId);
+  if (!toyEl) return;
+  const g = Toys.getGeom(toyEl);
+  emit('toy:gone', { toys: [{ id: selectedId, x: g.x + g.width / 2, y: g.y + g.height / 2, w: g.width, h: g.height }] });
+  RT.gone(selectedId);
+  Toys.runGesture(ydoc, layerEl, () => Toys.deleteEl(layerEl, selectedId), gestureOpts('delete'));
+  noteCommit('delete a toy');
+  select(null);
+  logLine('deleted a toy; Reset table brings it back');
+});
+$('reload').addEventListener('click', () => location.reload());
+$('reset-table').addEventListener('click', () => { localStorage.removeItem(DOC_KEY); location.reload(); });
+$('enable-all').addEventListener('click', () => { RT.enableAll(); logLine('re-enabled all toy types'); });
+window.addEventListener('resize', layoutView);
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+$('canvas-defs').innerHTML = localActionFilterSVG + glowFilterSVG + toyOutlineFilterSVG;
+setPlayer(PLAYERS[0]);
+Delight.init(App, svgEl);
+RT.init(svgEl, {
+  log: logLine,
+  paint: () => `url(#grad-${user.id})`,
+  // The tripwire found a write: put the toys layer back the way the doc has it.
+  onViolation: () => {
+    layerEl.removeAttribute(HEAD_MARKER);
+    Toys.projectLayer(ydoc, layerEl, { tableId, authorId: AUTHOR(), isCreator: true });
+    select(null);
+  },
+});
+layoutView();
+loadValues();
+try {
+  setToyRegistry(await loadToyRegistry([LOCAL_TOY_REGISTRY_URL]));
+  await buildTable();
+} catch (err) {
+  logLine(`could not build the table: ${err.message}`, 'error');
+  console.error(err);
+}
+await reloadCandidates();
+docStats.atLastCommit = docStats.updates;
+select(toyOfType('dice_d6')?.getAttribute('data-id') ?? null);
+requestAnimationFrame(renderReadouts);
+window.__tuner = { RT, Toys, ydoc: () => ydoc, select, playDemo, invoke, toyOfType, docStats, live };
+</script>
+</body>
+</html>

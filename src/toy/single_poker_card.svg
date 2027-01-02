@@ -37,6 +37,9 @@
      id="single_poker_card"><![CDATA[
 
 var single_poker_card = {
+  // Its delight animations (TOY_ANIMATIONS.md).
+  get animations() { return globalThis.card?.lift_and_flip },
+
   SUITS:       ['♥', '♣', '♦', '♠'],
   SUIT_NAMES:  ['Hearts', 'Clubs', 'Diamonds', 'Spades'],
   SUIT_CODES:  ['h', 'c', 'd', 's'],

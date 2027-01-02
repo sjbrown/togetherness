@@ -39,8 +39,9 @@ import * as Plop from './delight_plop.js';
 import * as Skid from './delight_skid.js';
 import * as Cloudburst from './delight_cloudburst.js';
 import * as Clack from './delight_clack.js';
+import * as Toy from './delight_toy.js';
 
-const DELIGHT_EFFECTS = [Plop, Skid, Cloudburst, Clack];
+const DELIGHT_EFFECTS = [Plop, Skid, Cloudburst, Clack, Toy];
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -143,10 +144,13 @@ export function init(appBus, svgElement) {
  *   t      — pull normalized to 0..1 against MAX_PULL
  *   heldMs — ms since pointerdown; it advances with no pointer event, so
  *            overlay.js repaints the charge every frame
+ *   direction — the pull's angle, degrees from +x, clockwise on screen;
+ *            45 with no pull (delight_toy.js's pullOf)
+ *   pick   — the key of the radial spoke under the pointer, or null
  */
 export function getBowstringState() {
   if (!_active) return null;
-  const { elId, origin, current, scale, startTime } = _active;
+  const { elId, origin, current, scale, startTime, radial } = _active;
   const pull = Math.hypot(current.x - origin.x, current.y - origin.y) * scale;
   return {
     elId,
@@ -154,6 +158,8 @@ export function getBowstringState() {
     pull,
     t: Math.min(pull / MAX_PULL, 1),
     heldMs: performance.now() - startTime,
+    direction: Toy.pullOf((current.x - origin.x) * scale, (current.y - origin.y) * scale).direction,
+    pick: radial?.pick?.spoke.key ?? null,
   };
 }
 
@@ -428,9 +434,13 @@ function updateParallax() {
   }
 }
 
-/** Called from canvas.js on pointerup/pointercancel. */
+/**
+ * Called from canvas.js on pointerup/pointercancel. Fires the action now,
+ * for a pull as for a tap; a pull's handle snaps back afterwards. True if
+ * this ended the gesture.
+ */
 export function endBowstring(e) {
-  if (!_active || (e && e.pointerId !== _active.pointerId)) return;
+  if (!_active || (e && e.pointerId !== _active.pointerId)) return false;
   const a = _active;
 
   // Release effects cut instantly rather than easing out — deliberate: the
@@ -444,11 +454,12 @@ export function endBowstring(e) {
     resetHandleInstant();
     teardown();
     App.fireBowstring(a.elId, { charged: false, pull: 0 });
-    return;
+    return true;
   }
 
   setPressed(false);
   const pull = Math.hypot(a.current.x - a.origin.x, a.current.y - a.origin.y) * a.scale;
+  const { direction } = Toy.pullOf((a.current.x - a.origin.x) * a.scale, (a.current.y - a.origin.y) * a.scale);
   // A release on a spoke fires that spoke's action; anywhere else fires
   // the default action, as a charged pull.
   const pick = a.radial?.pick ?? null;
@@ -457,10 +468,11 @@ export function endBowstring(e) {
     Radial.launchChosen(a.radial, _layerEl, { ...a.current }, snapDurationFor(pull), Radial.cubicBezier(...SNAP_EASE));
   }
   if (a.radial) Radial.close(a.radial);
-  snapBack(pull, () => {
-    teardown();
-    App.fireBowstring(a.elId, { charged: true, pull, ...target });
-  });
+  // Fired at release: waiting for the snap-back left a toy's own animation
+  // with nothing to play for its length.
+  App.fireBowstring(a.elId, { charged: true, pull, direction, ...target });
+  snapBack(pull, teardown);
+  return true;
 }
 
 function fireClickPop() {

@@ -40,6 +40,7 @@ import * as UI                                    from './ui.js';
 import * as Canvas                                from './canvas.js';
 import * as Overlay                               from './overlay.js';
 import * as Delight                               from './layer_delight.js';
+import { NO_PULL_DIRECTION }                     from './delight_toy.js';
 import * as Radial                                from './ui_radial.js';
 import * as Rummage                               from './rummage.js';
 import * as Attention                             from './layer_attention.js';
@@ -143,6 +144,26 @@ function _emit(type, detail) {
 
 // Pairs a :press signal with the release, place or cancel that follows it.
 let _pressSeq = 0;
+let _bowstringPressId = null;
+
+// Run a menu action between its toy:action:before and :done (or :fail).
+// how is { how, charged, direction, intensity } (App.invokeToyMenuAction).
+function _invokeWithSignals(ids, namespace, key, params, how, run) {
+  const { how: by = 'menu', charged = false, direction = NO_PULL_DIRECTION, intensity = 0 } = how ?? {};
+  _emit('toy:action:before', { ids, namespace, key, how: by });
+  try {
+    run();
+  } catch (err) {
+    _emit('toy:action:fail', { ids });
+    UI.toast(`Action failed: ${err.message}`, 'warn');
+    App.addLog(`toy action failed: ${err.message}`, 'del');
+    return;
+  }
+  _emit('toy:action:done', {
+    ids, namespace, key, how: by, charged, direction, intensity,
+    t: Math.min(intensity / Delight.MAX_PULL, 1), params: params ?? {},
+  });
+}
 
 // A multi-drag element as a toy:move:* signal's { id, from }.
 function _moveFrom(el) {
@@ -1211,32 +1232,39 @@ const App = {
   /**
    * Invoke one of a toy's menu actions by (namespace, key)
    * Runs the handler inside an envelope and commits its DOM mutations,
-   * plus any triggered reactions, as a single op.
+   * plus any triggered reactions, as a single op. how says what fired it
+   * ('menu' unless a caller says otherwise), for the toy:action:* signals
+   * along with the pull that did, if any: { how, charged, direction, intensity }.
    */
-  invokeToyMenuAction: (id, namespace, key, params) => {
+  invokeToyMenuAction: (id, namespace, key, params, how) => {
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl) return;
     const layerEl = layerElOf('toys');
     if (!layerEl) return;
-    try {
-      Toys.invokeMenuAction(_ydoc, layerEl, svgEl, namespace, key, undefined, App.user.id, _tableId, params);
-    } catch (err) {
-      UI.toast(`Action failed: ${err.message}`, 'warn');
-      App.addLog(`toy action failed: ${err.message}`, 'del');
-    }
+    _invokeWithSignals([id], namespace, key, params, how, () =>
+      Toys.invokeMenuAction(_ydoc, layerEl, svgEl, namespace, key, undefined, App.user.id, _tableId, params));
   },
 
   /** invokeToyMenuAction across several toys, as one op and one history entry. */
-  invokeToyMenuActions: (ids, namespace, key) => {
+  invokeToyMenuActions: (ids, namespace, key, how = { how: 'group' }) => {
     const svgEls = ids.map(id => _svgEl?.querySelector(`[data-id="${id}"]`));
     const layerEl = layerElOf('toys');
     if (!layerEl || svgEls.some(svgEl => !svgEl)) return;
-    try {
-      Toys.invokeMenuActionOn(_ydoc, layerEl, svgEls, namespace, key, undefined, App.user.id, _tableId);
-    } catch (err) {
-      UI.toast(`Action failed: ${err.message}`, 'warn');
-      App.addLog(`toy action failed: ${err.message}`, 'del');
-    }
+    _invokeWithSignals(ids, namespace, key, undefined, how, () =>
+      Toys.invokeMenuActionOn(_ydoc, layerEl, svgEls, namespace, key, undefined, App.user.id, _tableId));
+  },
+
+  /**
+   * Re-project the toys layer from the doc, discarding anything in its DOM
+   * that no op put there. delight_toy.js calls this when an animation wrote
+   * to a toy.
+   */
+  reprojectToys: () => {
+    const layerEl = layerElOf('toys');
+    if (!layerEl) return;
+    layerEl.removeAttribute(OpLayer.HEAD_MARKER);
+    _Layers.toys.render(layerEl, tablesAPI.getJoinSequenceArray(_ydoc));
+    Overlay.render();
   },
 
   /**
@@ -1297,6 +1325,18 @@ const App = {
    * Deleting isn't a pointer gesture, so it has one signal, no phases:
    *   toy:gone         { toys: [{ id, x, y, w, h }] } — the player deleted
    *                    these toys; each was centred on (x, y), w×h
+   * Menu actions, and the bowstring press that fires one:
+   *   toy:action:press   { pressId, id, namespace, key, pull } — a press on
+   *                      id's action square, whose default action is
+   *                      (namespace, key); pull() is the live
+   *                      { direction, intensity, t, pick }
+   *   toy:action:release { pressId, direction, intensity }
+   *   toy:action:before  { ids, namespace, key, how } — just before the
+   *                      handler runs; how is tap, charged, radial,
+   *                      dblclick, menu or group
+   *   toy:action:done    { ids, namespace, key, how, charged, direction,
+   *                      intensity, t, params } — it committed
+   *   toy:action:fail    { ids } — it threw
    */
   on: (type, handler) => {
     const listener = (e) => handler(e.detail);
@@ -1669,7 +1709,17 @@ const App = {
     // otherwise avoids intercepting a corner that no longer shows it.
     if (defaultMode !== 'sel-action' || SelectionLocal.activeMode()?.mode !== defaultMode) return false;
     if (!App.hasToyActions(id)) return false;
-    return Delight.startBowstring(id, e, _svgEl);
+    if (!Delight.startBowstring(id, e, _svgEl)) return false;
+    const action = Toys.getMenuActions(domEl)[0];
+    _bowstringPressId = action ? ++_pressSeq : null;
+    if (action) _emit('toy:action:press', {
+      pressId: _bowstringPressId, id, namespace: action.namespace, key: action.key,
+      pull: () => {
+        const bs = Delight.getBowstringState();
+        return bs && { direction: bs.direction, intensity: bs.pull, t: bs.t, pick: bs.pick };
+      },
+    });
+    return true;
   },
 
   /**
@@ -1704,7 +1754,7 @@ const App = {
   fireGroupAction: () => {
     const group = App.getGroupAction();
     if (!group) return false;
-    App.invokeToyMenuActions(group.ids, group.namespace, group.key);
+    App.invokeToyMenuActions(group.ids, group.namespace, group.key, { how: 'group' });
     App.addLog(`group ${group.key} × ${group.ids.length}`, 'local');
     return true;
   },
@@ -1759,7 +1809,12 @@ const App = {
   },
 
   moveBowstring: (e, canvasPoint) => Delight.moveBowstring(e, canvasPoint),
-  endBowstring:  (e)              => Delight.endBowstring(e),
+  endBowstring:  (e) => {
+    const bs = Delight.getBowstringState();
+    if (!Delight.endBowstring(e) || _bowstringPressId == null) return;
+    _emit('toy:action:release', { pressId: _bowstringPressId, direction: bs?.direction ?? NO_PULL_DIRECTION, intensity: bs?.pull ?? 0 });
+    _bowstringPressId = null;
+  },
 
   standingRadialActive: ()     => Radial.standingActive(),
   standingRadialMove:   (x, y) => Radial.moveStanding({ x, y }),
@@ -1793,7 +1848,7 @@ const App = {
     if (!domEl) return;
     const action = layer?.doubleClickAction?.(domEl);
     if (action) {
-      App.invokeToyMenuAction(id, action.namespace, action.key);
+      App.invokeToyMenuAction(id, action.namespace, action.key, undefined, { how: 'dblclick' });
       App.addLog(`double-click → ${action.key}`, 'local');
       UI.toast(`Double click - ${action.label ?? action.key}`, 'info');
       return;
@@ -1806,12 +1861,13 @@ const App = {
   },
 
   /**
-   * Called by layer_delight.js when a bowstring resolves — on click, or on the
-   * far end of a charged pull's snap-back. A release on a radial spoke
-   * names its action and params; otherwise the default action (the first
-   * applicable one) runs with its radial defaults.
+   * Called by layer_delight.js when a bowstring resolves — on click, or as
+   * a pull is released, while its handle snaps back. A release on a radial
+   * spoke names its action and params; otherwise the default action (the
+   * first applicable one) runs with its radial defaults. direction is the
+   * pull's angle at release.
    */
-  fireBowstring: (id, { charged = false, pull = 0, namespace, key, params } = {}) => {
+  fireBowstring: (id, { charged = false, pull = 0, direction = NO_PULL_DIRECTION, namespace, key, params } = {}) => {
     const svgEl = _svgEl?.querySelector(`[data-id="${id}"]`);
     if (!svgEl) return;
     if (!key) {
@@ -1819,8 +1875,11 @@ const App = {
       if (!first) return;
       ({ namespace, key } = first);
     }
-    App.invokeToyMenuAction(id, namespace, key, params);
     const how = params ? 'radial' : charged ? 'charged' : 'tap';
+    const pulled = how !== 'tap' && pull > 0;
+    App.invokeToyMenuAction(id, namespace, key, params, {
+      how, charged, direction: pulled ? direction : NO_PULL_DIRECTION, intensity: pulled ? pull : 0,
+    });
     App.addLog(`bowstring ${how} → ${key}${params ? ` ${JSON.stringify(params)}` : ''}`, 'local');
   },
 

@@ -1869,6 +1869,46 @@ function resolveRadial(entry, svgEl) {
   return typeof entry.radial === 'function' ? entry.radial(svgEl) : entry.radial
 }
 
+// ── animations ───────────────────────────────────────────────────────────
+
+export const ANIMATION_PHASES = ['init', 'hold', 'down']
+const _checkedAnimations = new WeakSet()
+
+/**
+ * The delight animations svgEl's toy type declares for menu action key, as
+ * { init, hold, down }, each { fn, ctx, ns } or absent. Each phase resolves
+ * on its own: a 'menu:<key>' context in any namespace beats '*' in any;
+ * between namespaces, ownerNs (the action's own) comes first, then script
+ * order. See TOY_ANIMATIONS.md.
+ */
+export function getAnimations(svgEl, key, ownerNs) {
+  const toyType = svgEl?.getAttribute?.('data-toy-type')
+  if (!toyType) return {}
+  const names = getNamespacesForType(toyType)
+  const order = names.includes(ownerNs) ? [ownerNs, ...names.filter(n => n !== ownerNs)] : names
+  for (const name of order) checkAnimations(toyType, name, globalThis[name]?.animations)
+  const out = {}
+  for (const phase of ANIMATION_PHASES) {
+    for (const ctx of [`menu:${key}`, '*']) {
+      const ns = order.find(n => typeof globalThis[n]?.animations?.[ctx]?.[phase] === 'function')
+      if (ns) { out[phase] = { fn: globalThis[ns].animations[ctx][phase], ctx, ns }; break }
+    }
+  }
+  return out
+}
+
+// Warns once per animations object about contexts and phases nothing reads.
+function checkAnimations(toyType, ns, animations) {
+  if (!animations || typeof animations !== 'object' || _checkedAnimations.has(animations)) return
+  _checkedAnimations.add(animations)
+  for (const [ctx, phases] of Object.entries(animations)) {
+    if (ctx !== '*' && !ctx.startsWith('menu:')) console.warn(`[toys] ${toyType} ${ns}.animations: unknown context '${ctx}'`)
+    for (const phase of Object.keys(phases ?? {})) {
+      if (!ANIMATION_PHASES.includes(phase)) console.warn(`[toys] ${toyType} ${ns}.animations['${ctx}']: unknown phase '${phase}'`)
+    }
+  }
+}
+
 // ── gesture-triggered cascade ─────────────────────────────────────────────
 //
 // TOYS_LAYER's afterCapture hook runs these for every gesture.

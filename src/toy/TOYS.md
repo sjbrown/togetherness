@@ -178,6 +178,8 @@ entire public contract. Recognized members:
 
 - **`menu`** — the actions your toy offers, surfaced as buttons when the
   toy is selected. See below.
+- **`animations`** — delight animations for those actions, played for the
+  player who acts. See "Animations", below.
 - **`initialize(elem, options)`** — called when an instance is placed, and
   again on every clone of it (a supply's copy), with no `options`. Not
   called on load, import, or remote sync. A clone is already initialized, so
@@ -341,6 +343,91 @@ Layout rules worth knowing when you design a menu:
   shift around.
 - **Keep labels and enum labels short.** Space along each spoke is
   tight, especially near the centre.
+
+## Animations
+
+A toy can animate its own actions: a die that tumbles before it shows its
+new face, a card that lifts and flips. Animations are decoration for the
+player who acts. They play on copies of your toy, in a layer of their own,
+and never reach the document.
+
+```js
+animations: {
+  '*': {
+    init: function (stage, direction, intensity, info) { /* on press */ },
+    hold: function (stage, direction, intensity, info) { /* every frame held */ },
+  },
+  'menu:Roll': {
+    down: function (stage, direction, intensity, info) { /* the action landed */ },
+  },
+},
+```
+
+The keys are **contexts**: `'*'` for any action, or `'menu:<key>'` for one
+menu action (its key, not its `uiLabel`). Each phase resolves on its own,
+the more specific context winning, so `'*'` can supply `init`/`hold` while
+`'menu:Roll'` supplies `down`. A die type can share one set from a helper
+namespace with a getter:
+`get animations() { return globalThis.dice?.lean_and_tumble }`.
+
+### When each phase runs
+
+- **`init`** once, when the player presses your toy's action square.
+- **`hold`** on every frame while they hold it.
+- **`down`** once the action's handler has run and committed: after a tap,
+  a pull's release, a double-click, a menu button or a radial pick, and for
+  each toy of a group action. It doesn't run when another toy calls your
+  handler directly (a tray's Roll All), on undo, or for a peer's action.
+
+`direction` is the pull's angle in degrees from +x, clockwise on screen;
+`intensity` is its length in screen px. With no pull, they are 45 (from
+your toy's centre towards its action square) and 0. Both can be ignored.
+`info` has `key` in every phase; `hold` adds `heldMs`, `t` (the pull as a
+fraction of full) and `pick` (a radial spoke's key, or null); `down` adds
+`how` (`'tap'`, `'charged'`, `'radial'`, `'dblclick'`, `'menu'`, `'group'`),
+`charged`, `t` and `params`.
+
+`init` and `down` may return a **painter**, `function (ms, direction,
+intensity)`, called every frame until it returns false. `init`'s painter
+gets the live pull, since the player may pull before it finishes. `down`
+ends after 2 seconds whatever its painter says.
+
+### The stage
+
+Every phase gets the same `stage` for one press, so `down` can carry on
+from the pose `hold` left:
+
+| Member | What it is |
+|--------|------------|
+| `pose` | A `<g>` holding the copy of your toy that is showing. Transform it, or use `setPose`. |
+| `copy` | That copy: your `<svg>`, with every `id` removed. Find its parts by class. |
+| `under`, `fx` | `<g>`s below and above the pose, for shadows and effects. |
+| `box` | `{ x, y, width, height, cx, cy }` in your viewBox units, which everything on the stage uses. |
+| `scale`, `px(n)` | Screen px per viewBox unit, and `n` screen px in viewBox units. |
+| `data` | A frozen copy of your toy's `data-*` attributes. |
+| `state` | `{}`, yours for the stage's life. |
+| `hideToy()` | Hides the real toy until the stage ends. Call it before you move the copy. |
+| `show('before' \| 'after')` | In `down`: the copy starts as your toy was before the handler; `'after'` swaps in its result. |
+| `setPose({ dx, dy, rot, s, flip, flipAxis })` | Offset, rotation, scale, and a squash along `flipAxis` (deg), about your toy's centre. |
+| `ease`, `spring` | Easing curves (`out`, `in`, `inOut`, `back`) and the landing spring (`releaseDeform`, `releaseMs`, `scaleFor`). |
+| `puff(opts)`, `shadow()` | The platform's dust puff round your toy, and a soft shadow in `under`. |
+| `end()` | Ends the stage now. |
+
+### The rules
+
+- **Touch only the stage.** Your animation gets copies, never your toy.
+  A write to `#toys-layer` during a phase or painter call is caught: your
+  toy type's animations are switched off and the table is put back from the
+  document. A write from a timer your animation started escapes that check,
+  but it is just as wrong.
+- **Leave nothing to clean up.** When a stage ends (its painter finishes,
+  the player moves or deletes the toy, hides the tab, or reloads), its
+  nodes go and your toy reappears as the action left it.
+- **Animation functions may use timers and the Web Animations API**,
+  unlike menu handlers, but anything they start must finish by the time the
+  stage ends.
+
+See `js/dice_utils.js` and `js/card.js` for working examples.
 
 ## Identity: don't hardcode ids from other toys
 

@@ -64,6 +64,9 @@
      data-namespace="polyhedron"
      id="script_polyhedron"><![CDATA[
 var polyhedron = {
+  // Its delight animations (TOY_ANIMATIONS.md), shared with the d6.
+  get animations() { return globalThis.dice?.lean_and_tumble },
+
   _standard: [4, 6, 8, 10, 12, 20],
 
   num_faces: function(elem) {
