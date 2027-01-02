@@ -87,6 +87,10 @@ bowstring square). `down` belongs to the action itself.
   `down` straight after, and no `hold` frames. Its context is the toy's
   default action (its first applicable action), the same one a tap would
   fire.
+- **A pull's action fires at release.** The handle still snaps back to the
+  square, but the action, and with it `down`, doesn't wait for it to get
+  there. Waiting left the die frozen for the length of the snap-back (about
+  330 ms at full pull), with nothing driving it.
 - **`hold`** runs on every frame from press to release. Once a context has
   been resolved for `init`/`hold`, it stays fixed for the whole press. If the
   pointer moves onto a radial spoke, `hold` sees that spoke in `info.pick`
@@ -118,11 +122,14 @@ stage.pose       <g> to transform: rotate, scale, translate. It holds the copy
 stage.copy       that copy: the toy's own <svg>, deep-cloned, ids removed.
                  Select its parts by class.
 stage.fx         <g> above the pose for particles and extra marks; not clipped.
+stage.under      <g> below the pose, for a shadow.
 stage.box        { x, y, width, height, cx, cy } in the toy's viewBox units.
 stage.scale      screen px per viewBox unit, for sizes that should stay
                  constant on screen.
 stage.rotation   the toy's own rotation in degrees, 0 when unrotated.
 stage.paint      the local player's gradient url, or their colour.
+stage.data       a frozen copy of the toy's data-* attributes, for reading
+                 state such as data-num-faces.
 stage.state      {}: scratch space, shared by the press's init → hold → down.
 stage.hideToy()  hides the real toy until the stage ends (§3.3).
 stage.show(which)  'before' | 'after' (down only): swaps which copy the pose
@@ -130,10 +137,29 @@ stage.show(which)  'before' | 'after' (down only): swaps which copy the pose
 stage.end()      ends the stage now.
 ```
 
-All drawing happens in the **toy's own viewBox units**. The pose and fx groups
-sit under a transform that puts the toy's container, rotation and position
-back in place, using `delight_plop.js`'s `relativeMatrix`. An author never
-needs to think about canvas coordinates.
+Toy scripts can't import modules, so the platform's helpers ride on the stage
+too:
+
+```
+stage.setPose({ dx, dy, rot, s, flip, flipAxis })
+                 sets the pose's transform about the toy's centre: offset
+                 (dx, dy), rotation rot (deg), uniform scale s, and flip, a
+                 scale along direction flipAxis (deg). viewBox units.
+stage.px(n)      n screen px in viewBox units.
+stage.ease       { out, in, inOut, back }: easing curves on 0..1.
+stage.spring     delight_plop.js's landing: { releaseDeform(ms, d0),
+                 releaseMs(), scaleFor(d) }.
+stage.puff(opts) delight_puff.js's dust round the toy, in #delight-layer so
+                 it outlives the stage.
+stage.shadow()   a soft ellipse in stage.under, to move and fade.
+```
+
+All drawing happens in the **toy's own viewBox units**. The stage sits under a
+transform that puts the toy's container and position back in place, using
+`delight_plop.js`'s `relativeMatrix`. An author never needs to think about
+canvas coordinates. The toy's own rotation lives on its `.tt_rotor`, inside
+the copy, so the pose itself is screen-aligned: `direction` applies to it
+as it is.
 
 The copy keeps any `url(#…)` reference it had. Those references still resolve
 against the real toy's `<defs>`, because id lookup covers the whole document,
@@ -247,7 +273,8 @@ platform. None of them relies on toy authors behaving well.
   - that toy type's animations are disabled for the rest of the session;
   - the stage ends;
   - the toys layer is re-projected from the doc, which discards the stray
-    write.
+    write. The layer's projected-at marker has to be cleared first:
+    `projectLayer` skips a layer already marked as showing the doc's tips.
   Writes that come from a timer the author started later escape the
   tripwire. Those are an authoring error, and `TOYS.md` will say so.
 - **Not sent anywhere.** Nothing goes to awareness, `localStorage` or the
@@ -268,7 +295,7 @@ Teardown is instant, with no fade-out. Each of these triggers it:
 | Event | Why |
 |-------|-----|
 | The painter finishes, or `MAX_DOWN_MS` is reached | Normal end |
-| The press releases and no `down` follows within the bowstring's snap-back time plus slack, or the action throws | No `down` will come |
+| The press releases and no `down` follows within `RELEASE_SLACK_MS`, or the action throws | No `down` will come |
 | A phase function or painter throws | The error is logged once per toy type; the action itself is unaffected, because `down` runs after it has committed |
 | `toy:gone` for the toy, or the local player starts moving it | The copy would be stale |
 | A new stage starts for the same toy | One stage per toy, so a rapid double-roll restarts instead of stacking |
@@ -316,19 +343,18 @@ would be a doc mutation.
   stages, the hide stylesheet, the tripwire and the teardown triggers in
   §3.2. It skips everything under `prefers-reduced-motion`, and the action is
   unaffected when it does.
-- **The cloning code is shared.** `layer_delight.js`'s `spawnDelights`
-  already deep-clones a toy's `<svg>` and removes its ids. That code becomes
-  one exported helper, used by both modules.
 - **New local signals** (`App.on`, through `_emit`):
 
   | Signal | Emitted from | Carries |
   |--------|--------------|---------|
-  | `toy:action:press`   | `Delight.startBowstring` | `{ pressId, id, key }` |
-  | `toy:action:release` | `Delight.endBowstring`, on every path | `{ pressId }` |
+  | `toy:action:press`   | `App.startBowstring`, once the bowstring has started | `{ pressId, id, namespace, key, pull }` |
+  | `toy:action:release` | `App.endBowstring`, before the bowstring resolves | `{ pressId, direction, intensity }` |
   | `toy:action:before`  | `App.invokeToyMenuAction(s)`, before the handler | `{ pressId?, ids, namespace, key, how }` |
   | `toy:action:done`    | the same, after success | `{ pressId?, ids, namespace, key, how, charged, direction, intensity, params }` |
   | `toy:action:fail`    | the same, on throw | `{ pressId?, ids }` |
 
+  `pull()` returns the live `{ direction, intensity, t, pick }`, read from
+  `getBowstringState()`, the way `toy:add:press` carries `preview()`.
   `toy:action:before` is the only signal that has to be handled synchronously.
   It is the last moment a **before** copy can be taken. The copy is made only
   when the toy resolves a `down` for that key.
@@ -339,10 +365,17 @@ would be a doc mutation.
   `direction`. Its existing `pull` is passed as `intensity`. `hold` is driven
   by `delight_toy.js`'s own painter, not by pointermove, so it keeps running
   while the pointer is still.
-- **The bowstring's generic toy echo is skipped** (the skewing `toyDelight`
-  clone) when the toy resolves an `init` or `hold`. The toy is drawing itself,
-  and a second copy would fight it. The ring echoes, string, handle and
-  sparks stay.
+- **The bowstring fires at release.** `endBowstring` calls
+  `App.fireBowstring` as the pointer comes up, for a charged release and a
+  radial pick alike, and the snap-back plays on alongside. `fireBowstring`
+  gains `direction`, the pull's angle at release.
+- **Two copies of the toy step aside** while a toy animates its own press:
+  the bowstring's skewing toy echo (`.toy-delight`) and `overlay.js`'s charge
+  clone (`.bowstring-charge-clone`), which would otherwise show the toy at
+  rest. A class on the canvas while such a press is live hides both. The ring
+  echoes, string, handle, charge ring and sparks stay.
+- **Stages draw under the bowstring.** A stage's root is inserted first in
+  `#delight-layer`, so the handle, string and radial menu stay on top.
 
 ---
 
@@ -380,19 +413,37 @@ a known time:
 Each commit lands on its own, with tests green:
 
 1. `layer_toys.js`: `getAnimations` and its validation, with unit tests.
-2. Shared toy-copy helper, factored out of `spawnDelights`. No change in
-   behaviour.
-3. `delight_toy.js` with `down` only, the `toy:action:before/done/fail`
-   signals, and `how` threaded through `app.js`. Unit and e2e tests.
-4. `init`/`hold`: `toy:action:press/release`, `pick` and `direction` added
-   to `getBowstringState`, and the toy echo skipped when a toy animates itself.
-5. The tripwire.
-6. First consumer: a `dice.animations['*']` tumble in `dice_utils.js`.
-7. A new "Animations" section in `TOYS.md`.
+2. `delight_toy.js`: stages, phases, guarantees and the tripwire, driven by
+   the `toy:action:*` signals, with unit tests.
+3. Wiring: the signals and `how` in `app.js`; the bowstring firing at
+   release, its press and release signals, and the copies stepping aside.
+   e2e tests.
+4. First consumers: the dice and the card (§7).
+5. A new "Animations" section in `TOYS.md`.
 
 ---
 
-## 7. Open questions
+## 7. Chosen animations
+
+Settled in the playground (`tests/dev/toy_animation_candidates.js` holds the
+tuner's copies):
+
+- **d6 and polyhedron: Lean and tumble.** Pressing dips the die; pulling
+  leans it along the string, with a wobble. From 85% of the bowstring's full
+  pull the number wobbles on its own, and from 95% a turbulence filter
+  distorts the die. Release tumbles it home, the face changes early, and it
+  lands with plop's squash and a puff. Values: press dip 0.9 over 90 ms;
+  lean 55 px, reached at 400 px of pull; wobble 5° at 7 Hz; 1 turn; tumble
+  240 ms plus 3 ms per px of pull; hop 0.4; face changes at 15%; squash
+  0.15; text wobble 8°, 1 px, 9.5 Hz; turbulence 4 px of fractal noise,
+  frequency 0.05, 5 octaves, still, drifting at 0.6 Hz.
+- **Poker card: Lift and flip along the throw.** Pressing lifts the card, its
+  shadow growing; pulling tilts it along the string. Release flips it along
+  the launch direction, lifting as it turns. Values: lift 0.06 over 140 ms;
+  tilt 0.18 at 200 px; flip 320 ms plus 0.6 ms per px; lift during flip
+  0.12; shadow offset 30 px per unit of lift.
+
+## 8. Open questions
 
 - **Peers.** Should a peer see the tumble? Remote `down` could be driven by an
   incoming op whose gesture is `menu:<ns>.<key>`, and remote `init`/`hold` by
