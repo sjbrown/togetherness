@@ -18,11 +18,11 @@ async function d6Selected(page) {
   await openAsCreator(page, { appUrl: APP_URL, signalingUrl: SIGNALING_URL });
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
-  await page.evaluate(() => window.UI.pillTap('d6'));
+  await page.evaluate(() => window.UI.readyMenuTap('d6'));
   await page.waitForTimeout(100);
   await page.mouse.click(box.x + 300, box.y + 250);
   await expect(page.locator('#toys-layer > [data-toy-type="dice_d6"]')).toHaveCount(1, { timeout: 5000 });
-  await page.evaluate(() => window.UI.pillTap('select'));
+  await page.evaluate(() => window.UI.readyMenuTap('select'));
   await page.waitForTimeout(400);
   const die = page.locator('#toys-layer > [data-toy-type="dice_d6"]');
   const b = await die.boundingBox();
@@ -118,13 +118,13 @@ test('the d6 and the poker card play their own animations, and leave no trace', 
   await waitForPeerCount(page, 0);
   const box = await page.locator('#canvas').boundingBox();
   for (const [tool, x] of [['d6', 250], ['single_poker_card', 500]]) {
-    await page.evaluate((t) => window.UI.pillTap(t), tool);
+    await page.evaluate((t) => window.UI.readyMenuTap(t), tool);
     await page.waitForTimeout(100);
     await page.mouse.click(box.x + x, box.y + 250);
   }
   await expect(page.locator('#toys-layer > [data-toy-type]')).toHaveCount(2, { timeout: 5000 });
   await page.evaluate(() => {
-    window.UI.pillTap('select');
+    window.UI.readyMenuTap('select');
     window.__done = [];
     window.App.on('toy:action:done', ({ key, how }) => window.__done.push(`${key} ${how}`));
   });

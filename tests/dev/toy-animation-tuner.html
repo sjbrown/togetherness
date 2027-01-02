@@ -159,6 +159,7 @@ import { localActionFilterSVG, glowFilterSVG, toyOutlineFilterSVG } from '/defs.
 import { entityGradient } from '/entity_gradient.js';
 import { upsertUserGradient } from '/user.js';
 import * as OpDag from '/op_dag.js';
+import { loadToyRegistry, setToyRegistry, toyTypeDef, LOCAL_TOY_REGISTRY_URL } from '/toy_registry.js';
 import { HEAD_MARKER } from '/op_layer.js';
 import * as RT from '/dev/toy_animation_runtime.js';
 
@@ -247,11 +248,12 @@ async function buildTable() {
   tableId = `tuner-${Math.random().toString(36).slice(2, 8)}`;
   Toys.projectLayer(ydoc, layerEl, { tableId, authorId: AUTHOR(), isCreator: true });
   for (const k of TOY_KINDS) {
-    const def = Toys.TOY_TYPES[k.toyType];
+    const def = toyTypeDef(k.toyType);
+    const defaults = Object.fromEntries(Object.entries(def.params.properties).map(([key, p]) => [key, p.default]));
     const id = Toys.newToyId();
-    const toyEl = await Toys.placeToy(ydoc, layerEl, { id, toyType: k.toyType, x: k.x, y: k.y, color: def.defaults.fill }, gestureOpts('place'));
+    const toyEl = await Toys.placeToy(ydoc, layerEl, { id, toyType: k.toyType, x: k.x, y: k.y, color: defaults.color }, gestureOpts('place'));
     await Toys.activateToyScripts(ydoc, k.toyType);
-    Toys.initializeToy(ydoc, layerEl, toyEl, k.toyType, AUTHOR(), tableId, Toys.toolInitArgs(def, def.defaults, user.color));
+    Toys.initializeToy(ydoc, layerEl, toyEl, k.toyType, AUTHOR(), tableId, Toys.toolInitArgs(def, defaults, user.color));
   }
   logLine('placed a d6, a d20 and a card');
 }
@@ -703,6 +705,7 @@ RT.init(svgEl, {
 layoutView();
 loadValues();
 try {
+  setToyRegistry(await loadToyRegistry([LOCAL_TOY_REGISTRY_URL]));
   await buildTable();
 } catch (err) {
   logLine(`could not build the table: ${err.message}`, 'error');
